@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>謎匣｜每日一題推理小遊戲</title>
+<meta name="description" content="每天一只謎匣，讀線索、找答案。台北時間每天午夜換題，來挑戰你的推理力！">
+<meta property="og:type" content="website">
+<meta property="og:title" content="謎匣｜每日一題推理小遊戲">
+<meta property="og:description" content="每天一只謎匣，讀線索、找答案。台北時間每天午夜換題，來挑戰你的推理力！">
+<meta property="og:url" content="https://redwakame.github.io/factory/">
+<meta property="og:image" content="https://redwakame.github.io/factory/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="謎匣｜每日一題推理小遊戲">
+<meta name="twitter:description" content="每天一只謎匣，讀線索、找答案。台北時間每天午夜換題，來挑戰你的推理力！">
+<meta name="twitter:image" content="https://redwakame.github.io/factory/og.png">
+<meta name="theme-color" content="#1B2340">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span aria-hidden="true">🏮</span> 謎匣</div>
+    <div class="top-n" id="topN" aria-live="off">#1</div>
+    <nav class="top-actions" aria-label="功能">
+      <button type="button" class="icon-btn" id="btnHelp" aria-label="玩法說明" title="玩法說明">？</button>
+      <button type="button" class="icon-btn" id="btnStats" aria-label="統計" title="統計"><span aria-hidden="true">📊</span></button>
+      <button type="button" class="icon-btn" id="btnShareTop" aria-label="分享成績" title="分享成績" hidden><span aria-hidden="true">↗</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="app" id="app">
+  <section class="load-error card" id="loadError" hidden>
+    <p>謎匣卡住了，請重新整理</p>
+  </section>
+
+  <section class="puzzle" id="puzzleView" hidden>
+    <div class="puzzle-head">
+      <div class="puzzle-no">
+        <span id="puzzleNo">謎匣 #1</span>
+        <span class="badge-trial" id="trialBadge" hidden>試玩</span>
+      </div>
+      <h1 class="puzzle-title" id="puzzleTitle"></h1>
+      <div class="difficulty" id="difficulty" aria-label="難度"></div>
+      <p class="trial-note" id="trialNote" hidden>試玩版：正式上線前的搶先體驗，結果不計入統計。</p>
+    </div>
+
+    <article class="card scene-card">
+      <p class="scene" id="scene"></p>
+      <p class="question" id="question"></p>
+    </article>
+
+    <section class="scroll" aria-labelledby="cluesTitle">
+      <h2 class="section-title" id="cluesTitle"><span aria-hidden="true">📜</span> 初始線索</h2>
+      <ol class="clues" id="clues"></ol>
+      <div class="bonus-list" id="bonusList"></div>
+    </section>
+
+    <section class="answer-zone" aria-labelledby="answerTitle">
+      <div class="answer-head">
+        <h2 class="section-title light" id="answerTitle">你的推理</h2>
+        <div class="chances" id="chances" role="img" aria-label="剩餘機會"></div>
+      </div>
+      <p class="note-tip">點選項卡選擇；點角落的 ✎ 或長按選項卡可畫刪除線做筆記。</p>
+      <div class="options" id="options" role="group" aria-labelledby="answerTitle"></div>
+
+      <div class="submit-bar" id="submitBar">
+        <button type="button" class="btn btn-primary btn-submit" id="btnSubmit" disabled>開匣指認</button>
+      </div>
+    </section>
+
+    <section class="result card" id="resultPanel" hidden aria-labelledby="resultTitle">
+      <div class="chest" id="chest" aria-hidden="true">
+        <div class="chest-lid"><span class="chest-lock"></span></div>
+        <div class="chest-body"><span class="chest-glow"></span></div>
+      </div>
+      <p class="result-status" id="resultStatus"></p>
+      <h2 class="result-title" id="resultTitle"></h2>
+      <div class="lantern-grid" id="lanternGrid" aria-label="燈籠成績格"></div>
+      <p class="result-answer" id="resultAnswer"></p>
+      <details class="explanation" id="explanationBox">
+        <summary>查看詳解</summary>
+        <div class="explanation-text" id="explanationText"></div>
+      </details>
+      <div class="result-actions">
+        <button type="button" class="btn btn-primary" id="btnShare">分享成績</button>
+        <div class="result-actions-row">
+          <button type="button" class="btn btn-secondary" id="btnCopy">複製文字</button>
+          <button type="button" class="btn btn-secondary" id="btnSaveImg">儲存圖片</button>
+          <button type="button" class="btn btn-secondary" id="btnStats2">查看統計</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-gold btn-newday" id="btnNewDay" hidden>新的謎匣送到了</button>
+    </section>
+
+    <p class="countdown" id="countdown" aria-live="off"></p>
+  </section>
+
+  <footer class="footer">
+    <p>本遊戲不收集任何個人資料。</p>
+    <p class="footer-sub">每天台北時間 00:00 換上新的謎匣</p>
+  </footer>
+</main>
+
+<div class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog class="modal" id="helpModal" aria-labelledby="helpTitle">
+  <div class="modal-body">
+    <h2 id="helpTitle" class="modal-title">怎麼玩《謎匣》</h2>
+    <ol class="help-steps">
+      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong>讀線索</strong><p>讀情境和全部初始線索。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">🔍</span><div><strong>選答案指認</strong><p>點一個選項，再按「開匣指認」送出。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">💡</span><div><strong>猜錯會打開加碼提示</strong><p>猜錯的選項會被排除，並打開一條加碼提示。</p></div></li>
+    </ol>
+    <p>每題有 <strong>3 次</strong>指認機會，畫面上用 3 盞小燈籠表示。</p>
+    <div class="help-legend">
+      <p><span aria-hidden="true">🏮</span> 這次答對</p>
+      <p><span aria-hidden="true">🌑</span> 這次猜錯</p>
+      <p><span aria-hidden="true">🕯️</span> 三次都沒猜中</p>
+    </div>
+    <div class="help-example">
+      <p class="help-example-label">燈籠格範例（第 2 次指認答對）</p>
+      <pre class="share-preview">🏮 謎匣 #3　推理高手
+🌑
+🏮
+https://redwakame.github.io/factory</pre>
+    </div>
+    <p>每天<strong>台北時間 00:00</strong> 換上新的謎匣，大家同一天看到同一題。</p>
+    <p class="privacy-note">本遊戲不收集任何個人資料。</p>
+    <button type="button" class="btn btn-primary btn-block" id="btnHelpClose" data-close>知道了</button>
+  </div>
+</dialog>
+
+<dialog class="modal" id="statsModal" aria-labelledby="statsTitle">
+  <div class="modal-body">
+    <h2 id="statsTitle" class="modal-title">統計</h2>
+    <p class="stats-empty" id="statsEmpty" hidden>還沒有紀錄，先來開今天的謎匣吧！</p>
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><span class="stat-num" id="statPlayed">0</span><span class="stat-label">已玩</span></div>
+      <div class="stat-card"><span class="stat-num" id="statWinRate">0%</span><span class="stat-label">勝率</span></div>
+      <div class="stat-card"><span class="stat-num" id="statStreak">0</span><span class="stat-label">目前連勝</span></div>
+      <div class="stat-card"><span class="stat-num" id="statMaxStreak">0</span><span class="stat-label">最長連勝</span></div>
+    </div>
+    <h3 class="stats-sub">指認次數分布</h3>
+    <div class="dist" id="distChart"></div>
+    <p class="stats-today" id="statsToday" hidden></p>
+    <button type="button" class="btn btn-primary btn-block" id="btnStatsClose" data-close>關閉</button>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="shareSheet" aria-labelledby="shareTitle">
+  <div class="sheet-body">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 id="shareTitle" class="modal-title">分享成績</h2>
+    <pre class="share-preview" id="sharePreview"></pre>
+    <div class="share-image-wrap" id="shareImageWrap" hidden>
+      <img id="shareImage" alt="燈籠成績圖片，可長按儲存">
+      <p class="share-image-tip">長按圖片即可儲存</p>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-primary btn-block" id="btnShareX">分享到 X</button>
+      <div class="result-actions-row">
+        <button type="button" class="btn btn-secondary" id="btnSheetCopy">複製</button>
+        <button type="button" class="btn btn-secondary" id="btnNativeShare" hidden>系統分享</button>
+        <button type="button" class="btn btn-secondary" id="btnSheetSaveImg">儲存圖片</button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-block" id="btnShareClose" data-close>關閉</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal modal-small" id="newDayModal" aria-labelledby="newDayTitle">
+  <div class="modal-body center">
+    <div class="newday-icon" aria-hidden="true">🏮</div>
+    <h2 id="newDayTitle" class="modal-title">新的謎匣送到了！</h2>
+    <p>台北時間已經跨日，來打開今天的謎匣吧。</p>
+    <button type="button" class="btn btn-primary btn-block" id="btnNewDayOk">確定</button>
+  </div>
+</dialog>
+
+<noscript><p style="color:#F3ECDD;padding:20px;text-align:center">《謎匣》需要開啟 JavaScript 才能遊玩。</p></noscript>
+
+<script src="./puzzles.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

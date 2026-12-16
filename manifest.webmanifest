@@ -1,0 +1,12 @@
+{
+  "name": "謎匣｜每日一題推理小遊戲",
+  "short_name": "謎匣",
+  "description": "每天一只謎匣，讀線索、找答案。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1B2340",
+  "theme_color": "#1B2340",
+  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
