@@ -1,7 +1,7 @@
 // Run from the repository root on Node 22.7+ with node color/verify_color.js
 import assert from 'node:assert/strict';
 import { targetHex, hslToHex, hexToLab, deltaE00, matchPercent, directionHints } from './color-math.js';
-import { LAUNCH_DATE, dayAt, newRound, submitMix, bestAttempt, statistics, shareText } from './game.js';
+import { LAUNCH_DATE, dayAt, countdownText, newRound, submitMix, bestAttempt, verdict, statistics, shareText } from './game.js';
 
 const seeds = [
   ['2026-12-18', '#B58D36'],
@@ -85,6 +85,32 @@ for (const [date, hex] of seeds) {
   assert.equal(dayAt(Date.parse(date + 'T00:00:00+08:00')).target, hex);
 }
 console.log('PASS Taipei midnight, launch and trial');
+
+const boundary = Date.parse('2026-12-17T16:00:00Z');
+assert.equal(dayAt(boundary - 1).target, '#6040BF');
+assert.equal(dayAt(boundary).target, '#B58D36');
+for (const [offset, expected] of [
+  [-45296000, '12:34:56'], [-3723500, '01:02:04'], [-2000, '00:00:02'],
+  [-1000, '00:00:01'], [-1, '00:00:01'], [0, '24:00:00'], [1000, '23:59:59']
+]) {
+  const now = boundary + offset;
+  assert.equal(countdownText(dayAt(now).midnight - now), expected);
+}
+console.log('PASS countdown to Taipei midnight and unchanged preview color');
+
+for (const [scores, zh, en] of [
+  [[98, 99, 100], '完美拾色', 'Perfect match'],
+  [[95, 96, 97], '幾乎一模一樣', 'Almost identical'],
+  [[85, 90, 94], '很接近', 'Very close'],
+  [[70, 75, 84], '有點像', 'Getting there'],
+  [[0, 60, 69], '明天再挑戰', 'Try again tomorrow']
+]) {
+  for (const score of scores) {
+    assert.equal(verdict(score, 'zh'), zh);
+    assert.equal(verdict(score, 'en'), en);
+  }
+}
+console.log('PASS all five verdicts in zh/en including boundary scores');
 
 const first = seeds[0][1];
 const round = newRound();

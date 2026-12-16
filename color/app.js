@@ -1,9 +1,10 @@
 import { hslToHex, directionHints } from './color-math.js';
 import {
-  dayAt, newRound, submitMix, bestAttempt, statistics, shareText, MAX_ATTEMPTS, SUCCESS
+  dayAt, countdownText, newRound, submitMix, bestAttempt, verdict, statistics, shareText, MAX_ATTEMPTS
 } from './game.js';
 
 const $ = id => document.getElementById(id);
+const helpDialog = $('helpDialog');
 const channels = [...document.querySelectorAll('.channel')].map(node => ({
   range: node.querySelector('input'),
   buttons: node.querySelectorAll('button'),
@@ -38,6 +39,14 @@ function write(key, value) {
   }
   // 儲存空間用完時，只暫存寫入失敗的項目，舊成績仍能讀取。
   memory.set(key, value);
+}
+
+function loadSettings() {
+  try {
+    const settings = JSON.parse(read('huenote:settings') || '{}');
+    if (settings && typeof settings === 'object' && !Array.isArray(settings)) return settings;
+  } catch { /* 設定損毀時仍可閱讀玩法。 */ }
+  return {};
 }
 
 function loadRound(key) {
@@ -168,17 +177,17 @@ function render() {
   $('copyStatus').textContent = '';
   $('shareText').textContent = done ? shareText(round.attempts.map(a => a.score), day.number, lang) : '';
   $('mixLabel').textContent = done ? t('最佳色', 'Best mix') : t('你的調色', 'Your mix');
+  $('verdict').textContent = done ? verdict(best.score, lang) : '';
   if (done) {
     $('prompt').textContent = t('最佳吻合度 ', 'Best match ');
     $('accent').textContent = best.score + '%';
     $('mix').style.backgroundColor = best.hex;
-    const verdict = day.trial ? t('試玩不計分', 'Preview · Unscored') :
-      best.score >= SUCCESS ? t('挑戰成功', 'You won') : t('明天再試一次', 'Try again tomorrow');
-    $('subtitle').textContent = (returning ? t('今天已完成 · ', 'Already played · ') : '') + verdict;
+    $('progress').textContent = (returning ? t('今天已完成 · ', 'Already played · ') : '') +
+      (day.trial ? t('試玩不計分 · ', 'Unscored · ') : '');
   } else {
     $('prompt').textContent = t('調出今天的', 'Match today’s ');
     $('accent').textContent = t('顏色', 'color');
-    $('subtitle').textContent = best
+    $('progress').textContent = best
       ? t('目前最佳 ', 'Best so far ') + best.score + '% · ' +
         t('剩下 ' + (MAX_ATTEMPTS - round.attempts.length) + ' 次機會', (MAX_ATTEMPTS - round.attempts.length) + ' of 5 tries left')
       : t('你有 5 次機會，吻合度達 85% 就算成功。', 'Five tries. Match 85% or more to win.');
@@ -205,25 +214,32 @@ function renderStats() {
   for (const id of ['rate', 'record', 'average']) $(id).textContent = stats[id] + '%';
 }
 
-// 背景分頁的計時器可能暫停，回到頁面與動手操作前也要檢查日期。
-function syncDay() {
-  const next = dayAt();
-  if (next.date === day.date) return false;
-  day = next;
+function enterNewDay(now) {
+  day = dayAt(now);
   round = loadRound(day.key);
   returning = round.finished;
-  scheduleMidnight();
+  lastSubmit = null;
   render();
-  if ($('statsDialog').open) renderStats();
-  $('live').textContent = t('已換上今天的目標色。', 'Today’s new color is ready.');
-  return true;
+  $('live').textContent = '';
+  if ($('statsDialog').open) $('statsDialog').close();
+  if (helpDialog.open) helpDialog.close('rollover');
+  if (!$('newDayDialog').open) $('newDayDialog').showModal();
 }
 
-function scheduleMidnight() {
+// 背景分頁的計時器可能暫停，回到頁面和操作前也要依台北午夜重新計算。
+function syncDay() {
+  const now = Date.now();
+  const changed = now < day.start || now >= day.midnight;
+  if (changed) enterNewDay(now);
+  const remaining = countdownText(day.midnight - now);
+  if ($('timeLeft').textContent !== remaining) $('timeLeft').textContent = remaining;
+  return changed;
+}
+
+function refreshClock() {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    if (!syncDay()) scheduleMidnight();
-  }, Math.max(1, day.midnight - Date.now()));
+  syncDay();
+  timer = setTimeout(refreshClock, document.hidden ? 60000 : 1000 - Date.now() % 1000);
 }
 
 function changeMix(i, value) {
@@ -281,11 +297,27 @@ languageButtons.forEach(btn => btn.addEventListener('click', () => {
 }));
 
 $('statsBtn').addEventListener('click', () => {
-  syncDay();
+  if (syncDay()) return;
   renderStats();
   $('statsDialog').showModal();
 });
-$('helpBtn').addEventListener('click', () => $('helpDialog').showModal());
+$('helpBtn').addEventListener('click', () => {
+  if (!syncDay()) helpDialog.showModal();
+});
+helpDialog.addEventListener('close', () => {
+  // 跨日提示取代了玩法視窗，玩家尚未親自關閉說明。
+  if (helpDialog.returnValue === 'rollover') {
+    helpDialog.returnValue = '';
+    return;
+  }
+  const settings = loadSettings();
+  if (settings.seenHelp !== true) {
+    write('huenote:settings', JSON.stringify({ ...settings, seenHelp: true }));
+  }
+});
+$('newDayDialog').addEventListener('close', () => {
+  $('headline').scrollIntoView({ block: 'nearest' });
+});
 document.querySelectorAll('.dismiss').forEach(btn =>
   btn.addEventListener('click', () => btn.closest('dialog').close()));
 
@@ -307,9 +339,9 @@ $('shareX').addEventListener('click', () => {
   window.open(url, '_blank', 'noopener,noreferrer');
 });
 
-window.addEventListener('focus', syncDay);
-window.addEventListener('pageshow', syncDay);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncDay(); });
+window.addEventListener('focus', refreshClock);
+window.addEventListener('pageshow', refreshClock);
+document.addEventListener('visibilitychange', refreshClock);
 window.addEventListener('storage', event => {
   if (event.key === day.key && event.newValue) {
     memory.delete(day.key);
@@ -322,4 +354,5 @@ window.addEventListener('storage', event => {
 
 translate();
 render();
-scheduleMidnight();
+if (loadSettings().seenHelp !== true) helpDialog.showModal();
+refreshClock();

@@ -14,13 +14,29 @@ export function dayAt(now = Date.now()) {
   const local = new Date(now + TAIPEI_OFFSET);
   const date = local.toISOString().slice(0, 10);
   const number = (Date.parse(date) - Date.parse(LAUNCH_DATE)) / DAY + 1;
+  const start = Date.parse(date) - TAIPEI_OFFSET;
   const trial = number < 1;
   return {
-    date, number, trial,
+    date, number, trial, start,
     key: (trial ? 'huenote:trial:' : 'huenote:day:') + date,
     target: targetHex(date),
-    midnight: Date.parse(date) + DAY - TAIPEI_OFFSET
+    midnight: start + DAY
   };
+}
+
+export function countdownText(milliseconds) {
+  const seconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(value => String(value).padStart(2, '0')).join(':');
+}
+
+export function verdict(score, lang) {
+  const zh = lang === 'zh';
+  if (score >= 98) return zh ? '完美拾色' : 'Perfect match';
+  if (score >= AUTO_FINISH) return zh ? '幾乎一模一樣' : 'Almost identical';
+  if (score >= SUCCESS) return zh ? '很接近' : 'Very close';
+  if (score >= 70) return zh ? '有點像' : 'Getting there';
+  return zh ? '明天再挑戰' : 'Try again tomorrow';
 }
 
 export function newRound() {

@@ -131,6 +131,14 @@ em::after {
 }
 #subtitle, .quiet, footer, dialog p { color: var(--muted); font-size: 14px; }
 #subtitle { min-height: 1.5em; }
+#verdict { color: var(--indigo); white-space: nowrap; }
+#countdown {
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#countdown svg { display: inline-block; vertical-align: -3px; width: 15px; }
+#timeLeft { color: var(--indigo); font: 600 14px/1.4 var(--mono); letter-spacing: .035em; }
 
 .pair {
   position: relative;
@@ -334,6 +342,8 @@ dialog {
   box-shadow: 0 16px 64px #26231f33;
 }
 dialog::backdrop { background: #241d1866; }
+#newDayDialog { max-width: 360px; text-align: center; }
+#newDayDialog img { display: block; margin: 0 auto 14px; }
 .close { position: absolute; top: 12px; right: 12px; font-size: 26px; }
 .dismiss { width: 100%; margin-top: 20px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 8px; margin: 22px 0; }

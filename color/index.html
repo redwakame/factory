@@ -41,7 +41,11 @@
     <div class="intro">
       <div class="edition"><span id="issue"></span><i></i><time id="date"></time></div>
       <h1 id="headline"><span id="prompt"></span><em id="accent"></em></h1>
-      <p id="subtitle"></p>
+      <p id="subtitle"><span id="progress"></span><strong id="verdict"></strong></p>
+      <p id="countdown" role="timer">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></svg>
+        <span data-en="Next color in">距離換色</span> <span id="timeLeft"></span>
+      </p>
     </div>
 
     <div class="pair">
@@ -131,6 +135,12 @@
     <p id="live" class="sr-only" role="status"></p>
   </main>
   <footer><span data-en="A new color every midnight in Taipei">每天台北時間 00:00 換色</span></footer>
+
+  <dialog id="newDayDialog" aria-labelledby="newDayTitle">
+    <img src="./mark.svg" alt="" width="62" height="60">
+    <h2 id="newDayTitle" data-en="Today's color is here!">今天的顏色來了！</h2>
+    <button class="primary dismiss" data-en="Start mixing">開始調色</button>
+  </dialog>
 
   <dialog id="statsDialog" aria-labelledby="statsTitle">
     <form method="dialog"><button class="close" aria-label="關閉">×</button></form>
