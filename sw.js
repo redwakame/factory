@@ -1,11 +1,11 @@
 /* 《謎匣》離線快取：只快取本站檔案，不做任何追蹤 */
-const CACHE = 'mizia-v1';
-const ASSETS = ['./', './index.html', './style.css', './app.js', './puzzles.js', './favicon.svg', './manifest.webmanifest', './og.png'];
+const CACHE = 'mizia-v1.1';
+const ASSETS = ['./', './index.html', './style.css', './app.js', './puzzles.js', './puzzles.en.js', './village.svg', './paper.svg', './stars.svg', './favicon.svg', './manifest.webmanifest', './og.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('mizia-v') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;

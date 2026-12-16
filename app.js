@@ -10,7 +10,10 @@
   const KEEP_DAYS = 30;
   const PUZZLES = Array.isArray(window.MIZIA_PUZZLES) ? window.MIZIA_PUZZLES : [];
 
-  const RATINGS = { 1: '一眼看穿', 2: '推理高手', 3: '驚險破案', fail: '明天再挑戰' };
+  const RATINGS = {
+    zh: { 1: '一眼看穿', 2: '推理高手', 3: '驚險破案', fail: '明天再挑戰' },
+    en: { 1: 'First try!', 2: 'Great deduction', 3: 'Just in time', fail: 'Try again tomorrow' }
+  };
   const STARS = { 1: '★★★', 2: '★★☆', 3: '★☆☆' };
 
   // ===== 日期與題號（一律以台北時間 UTC+8 計算）=====
@@ -152,11 +155,11 @@
   const $ = function (id) { return document.getElementById(id); };
   const el = {
     loadError: $('loadError'), puzzleView: $('puzzleView'),
-    topN: $('topN'), puzzleNo: $('puzzleNo'), trialBadge: $('trialBadge'), trialNote: $('trialNote'),
+    puzzleNo: $('puzzleNo'), trialBadge: $('trialBadge'), trialNote: $('trialNote'),
     title: $('puzzleTitle'), difficulty: $('difficulty'), scene: $('scene'), question: $('question'),
     clues: $('clues'), bonusList: $('bonusList'), chances: $('chances'), options: $('options'),
     submitBar: $('submitBar'), btnSubmit: $('btnSubmit'),
-    result: $('resultPanel'), chest: $('chest'), resultStatus: $('resultStatus'), resultTitle: $('resultTitle'),
+    result: $('resultPanel'), resultStatus: $('resultStatus'), resultTitle: $('resultTitle'),
     lanternGrid: $('lanternGrid'), resultAnswer: $('resultAnswer'), explanationBox: $('explanationBox'), explanationText: $('explanationText'),
     btnShare: $('btnShare'), btnCopy: $('btnCopy'), btnSaveImg: $('btnSaveImg'), btnStats2: $('btnStats2'), btnNewDay: $('btnNewDay'),
     countdown: $('countdown'), live: $('liveRegion'), toast: $('toast'),
@@ -177,7 +180,59 @@
   let suppressClick = false;
   let busy = false;
 
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // 語言只影響顯示。答案、猜測和筆記一律使用原題庫的選項 ID。
+  const savedLang = lsGet('mizia:lang');
+  let lang = ['zh', 'en'].includes(savedLang) ? savedLang : (/^zh/i.test(navigator.language) ? 'zh' : 'en');
+  const copy = Array.from(document.querySelectorAll('[data-en]'), node => ({
+    node, zh: node.textContent, en: node.dataset.en
+  }));
+  const languageButtons = document.querySelectorAll('[data-lang]');
+
+  function t(zh, en) { return lang === 'zh' ? zh : en; }
+
+  function localizedPuzzle(n) {
+    const base = PUZZLES[bankIndex(n, PUZZLES.length)];
+    if (lang === 'zh') return base;
+    const en = window.MIZIA_PUZZLES_EN.find(item => item.bankId === base.bankId);
+    return {
+      ...base, ...en,
+      options: base.options.map((opt, i) => ({ ...opt, label: en.labels[i] }))
+    };
+  }
+
+  function translateInterface() {
+    document.documentElement.lang = t('zh-Hant-TW', 'en');
+    languageButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === lang)));
+    document.querySelector('.lang').setAttribute('aria-label', t('語言', 'Language'));
+    copy.forEach(entry => { entry.node.textContent = entry[lang]; });
+    $('brand').textContent = t('謎匣', 'Mystery Box');
+    $('example').textContent = buildShareText(3, ['wrong', 'correct'], RATINGS[lang][2]);
+    el.shareImage.alt = t('燈籠成績圖片，可長按儲存', 'Score card. Touch and hold to save.');
+    for (const [button, label] of [
+      [el.btnHelp, t('玩法說明', 'How to play')],
+      [$('closeHelp'), t('關閉', 'Close')],
+      [el.btnStats, t('統計', 'Statistics')],
+      [el.btnShareTop, t('分享成績', 'Share results')]
+    ]) {
+      button.title = label;
+      button.setAttribute('aria-label', label);
+    }
+  }
+
+  languageButtons.forEach(button => button.addEventListener('click', () => {
+    lang = button.dataset.lang;
+    lsSet('mizia:lang', lang);
+    translateInterface();
+    if (!puzzle) return;
+    const wasOpen = el.explanationBox.open;
+    puzzle = localizedPuzzle(today.n);
+    renderAll();
+    el.explanationBox.open = wasOpen;
+    el.toast.hidden = true;
+    el.live.textContent = '';
+  }));
 
   function announce(msg) {
     el.live.textContent = '';
@@ -210,11 +265,11 @@
   }
 
   function renderHeader() {
-    el.topN.textContent = '#' + today.n + (today.trial ? ' 試玩' : '');
-    el.puzzleNo.textContent = '謎匣 #' + today.n;
+    el.puzzleNo.textContent = t('謎匣 #', 'Puzzle #') + today.n;
     el.trialBadge.hidden = !today.trial;
     el.trialNote.hidden = !today.trial;
-    document.title = '謎匣 #' + today.n + '｜每日一題推理小遊戲';
+    document.title = t('謎匣 #' + today.n + '｜每日一題推理小遊戲',
+      'Mystery Box #' + today.n + ' | Daily logic puzzle');
   }
 
   function renderChances() {
@@ -223,11 +278,11 @@
     for (let i = 0; i < MAX_GUESSES; i++) {
       const s = document.createElement('span');
       s.className = 'chance' + (i < left ? '' : ' out');
-      s.textContent = i < left ? '🏮' : '⚪';
+      s.innerHTML = '<svg viewBox="0 0 120 190"><use href="#lantern"/></svg>';
       s.setAttribute('aria-hidden', 'true');
       el.chances.appendChild(s);
     }
-    el.chances.setAttribute('aria-label', '剩餘機會 ' + Math.max(left, 0) + ' 次，共 ' + MAX_GUESSES + ' 次');
+    el.chances.setAttribute('aria-label', t('剩餘機會 ' + left + ' 次，共 ' + MAX_GUESSES + ' 次', left + ' of ' + MAX_GUESSES + ' tries left'));
   }
 
   function renderClues() {
@@ -248,10 +303,10 @@
   function addBonus(idx, animate) {
     const card = document.createElement('div');
     card.className = 'bonus';
-    if (!animate || reducedMotion) card.style.animation = 'none';
+    if (!animate || motion.matches) card.style.animation = 'none';
     const tag = document.createElement('span');
     tag.className = 'bonus-tag';
-    tag.textContent = '加碼提示 ' + (idx + 1);
+    tag.textContent = t('加碼提示 ', 'Hint ') + (idx + 1);
     const p = document.createElement('p');
     p.textContent = puzzle.bonusHints[idx];
     card.appendChild(tag); card.appendChild(p);
@@ -265,8 +320,8 @@
 
   function renderOptions(anim) {
     anim = anim || {};
+    const focus = el.options.contains(document.activeElement) ? document.activeElement.dataset : null;
     el.options.innerHTML = '';
-    el.options.classList.toggle('two-col', puzzle.options.length === 4);
     const finished = state.finished;
     puzzle.options.forEach(function (opt) {
       const excluded = state.guesses.indexOf(opt.id) !== -1 && opt.id !== puzzle.answerId;
@@ -292,24 +347,23 @@
       main.appendChild(icon); main.appendChild(label);
       const locked = finished || excluded;
       main.setAttribute('aria-pressed', selected === opt.id && !finished ? 'true' : 'false');
-      if (locked) main.setAttribute('aria-disabled', 'true');
+      main.disabled = locked;
       let desc = opt.label;
-      if (excluded) desc += '，已排除';
-      if (isCorrectPick) desc += '，答對';
-      if (noted && !excluded) desc += '，已做筆記刪除線';
+      if (excluded) desc += t('，已排除', ', ruled out');
+      if (isCorrectPick) desc += t('，答對', ', correct');
+      if (noted && !excluded) desc += t('，已做筆記刪除線', ', crossed out');
       main.setAttribute('aria-label', desc);
       if (excluded) {
         const st = document.createElement('span');
         st.className = 'stamp';
-        st.textContent = '✗ 排除';
+        st.textContent = '✗';
         st.setAttribute('aria-hidden', 'true');
-        if (anim.shake !== opt.id || reducedMotion) st.style.animation = 'none';
         wrap.appendChild(st);
       }
       if (isCorrectPick) {
         const cm = document.createElement('span');
         cm.className = 'correct-mark';
-        cm.textContent = '✓ 答對';
+        cm.textContent = '✓';
         cm.setAttribute('aria-hidden', 'true');
         wrap.appendChild(cm);
       }
@@ -318,17 +372,22 @@
       note.type = 'button';
       note.className = 'option-note';
       note.dataset.note = opt.id;
-      note.innerHTML = '✎';
-      note.setAttribute('aria-label', '筆記：替「' + opt.label + '」' + (noted ? '取消' : '加上') + '刪除線');
+      note.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 12-12q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4"/></svg>';
+      note.setAttribute('aria-label', t('筆記：替「' + opt.label + '」' + (noted ? '取消' : '加上') + '刪除線',
+        (noted ? 'Restore ' : 'Cross out ') + opt.label));
       note.setAttribute('aria-pressed', noted ? 'true' : 'false');
-      if (locked) note.setAttribute('aria-disabled', 'true');
+      note.disabled = locked;
+      note.hidden = locked;
 
       wrap.appendChild(main); wrap.appendChild(note);
       el.options.appendChild(wrap);
       attachLongPress(main, opt.id);
+      if (focus && focus.id === opt.id) main.focus({ preventScroll: true });
+      if (focus && focus.note === opt.id) note.focus({ preventScroll: true });
     });
     el.btnSubmit.disabled = finished || !selected || busy;
     el.submitBar.hidden = finished;
+    $('howTip').hidden = settings.seenHelp || state.guesses.length > 0;
   }
 
   function resultRows() {
@@ -342,36 +401,37 @@
   }
   function rowEmoji(r) { return r === 'correct' ? '🏮' : r === 'wrong' ? '🌑' : '🕯️'; }
   function ratingKey() { return state.solved ? state.guesses.length : 'fail'; }
-  function ratingText() { return RATINGS[ratingKey()]; }
+  function ratingText() { return RATINGS[lang][ratingKey()]; }
 
   function renderResult(animate) {
     const win = state.solved;
     el.result.hidden = false;
+    el.puzzleView.classList.toggle('won', win);
     el.result.classList.toggle('win', win);
     el.result.classList.toggle('lose', !win);
-    el.result.classList.toggle('animate', !!animate && !reducedMotion);
+    el.result.classList.toggle('animate', !!animate && !motion.matches);
     const answerLabel = (puzzle.options.filter(function (o) { return o.id === puzzle.answerId; })[0] || {}).label || '';
     if (win) {
       const k = state.guesses.length;
-      el.resultStatus.textContent = '謎匣打開了！第 ' + k + ' 次指認答對';
-      el.resultTitle.textContent = RATINGS[k] + '！' + STARS[k];
+      el.resultStatus.textContent = t('謎匣打開了！第 ' + k + ' 次指認答對', 'Box unlocked on try ' + k + '!');
+      el.resultTitle.textContent = ratingText() + t('！', ' ') + STARS[k];
     } else {
-      el.resultStatus.textContent = '3 次機會都用完了';
-      el.resultTitle.textContent = '今天差一點點';
+      el.resultStatus.textContent = t('3 次機會都用完了', 'All three lanterns are out');
+      el.resultTitle.textContent = t('今天差一點點', 'So close!');
     }
     el.lanternGrid.innerHTML = '';
     resultRows().forEach(function (r, i) {
       const s = document.createElement('span');
       s.textContent = rowEmoji(r);
-      s.style.animationDelay = (animate && !reducedMotion ? 300 + i * 150 : 0) + 'ms';
-      if (!animate || reducedMotion) s.style.animation = 'none';
+      s.style.animationDelay = (animate && !motion.matches ? 300 + i * 150 : 0) + 'ms';
+      if (!animate || motion.matches) s.style.animation = 'none';
       el.lanternGrid.appendChild(s);
     });
-    el.lanternGrid.setAttribute('aria-label', '燈籠成績格：' + resultRows().map(function (r) {
-      return r === 'correct' ? '答對' : r === 'wrong' ? '猜錯' : '三次都沒猜中';
-    }).join('、'));
+    el.lanternGrid.setAttribute('aria-label', t('燈籠成績格：', 'Results: ') + resultRows().map(function (r) {
+      return r === 'correct' ? t('答對', 'correct') : r === 'wrong' ? t('猜錯', 'miss') : t('三次都沒猜中', 'out of tries');
+    }).join(t('、', ', ')));
     el.resultAnswer.innerHTML = '';
-    el.resultAnswer.appendChild(document.createTextNode(win ? '答案：' : '正確答案：'));
+    el.resultAnswer.appendChild(document.createTextNode(t(win ? '答案：' : '正確答案：', 'Answer: ')));
     const strong = document.createElement('strong');
     strong.textContent = answerLabel;
     el.resultAnswer.appendChild(strong);
@@ -391,15 +451,15 @@
       s.textContent = i <= puzzle.difficulty ? '★' : '☆';
       el.difficulty.appendChild(s);
     }
-    el.difficulty.setAttribute('aria-label', '難度 ' + puzzle.difficulty + ' 顆星，共 5 顆星');
+    el.difficulty.setAttribute('aria-label', t('難度 ' + puzzle.difficulty + ' 顆星，共 5 顆星', 'Difficulty: ' + puzzle.difficulty + ' of 5'));
     el.scene.textContent = puzzle.scene;
-    el.question.textContent = '問題：' + puzzle.question;
+    el.question.textContent = puzzle.question;
     renderClues();
     renderBonus(false);
     renderChances();
     renderOptions();
     if (state.finished) renderResult(false);
-    else { el.result.hidden = true; el.btnShareTop.hidden = true; }
+    else { el.result.hidden = true; el.btnShareTop.hidden = true; el.puzzleView.classList.remove('won'); }
     updateCountdown();
   }
 
@@ -411,7 +471,7 @@
       el.puzzleView.hidden = true;
       return;
     }
-    puzzle = PUZZLES[bankIndex(today.n, PUZZLES.length)];
+    puzzle = localizedPuzzle(today.n);
     state = loadDay(today);
     // 防呆：若儲存內容不一致，重新校正完成狀態
     if (state.guesses.indexOf(puzzle.answerId) !== -1) { state.solved = true; state.finished = true; }
@@ -480,6 +540,7 @@
     if (!selected || state.finished || busy) return;
     checkDayChange();
     if (pendingDay && el.newDayModal.open) return;
+    markHelpSeen();
     const pick = selected;
     selected = null;
     state.guesses.push(pick);
@@ -497,28 +558,29 @@
       renderOptions();
       renderChances();
       vibrate([20, 40, 20]);
-      announce('答對了！' + ratingText());
+      announce(t('答對了！', 'Correct! ') + ratingText());
       setTimeout(function () {
         busy = false;
         renderOptions();
         renderResult(true);
-        el.result.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-      }, reducedMotion ? 0 : 600);
+        el.result.scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth', block: 'start' });
+      }, motion.matches ? 0 : 600);
     } else {
       const left = MAX_GUESSES - wrongCount();
       renderOptions({ shake: pick });
       renderChances();
       vibrate(30);
       if (state.finished) {
-        announce('猜錯了，3 次機會用完，今天差一點點');
+        announce(t('猜錯了，3 次機會用完，今天差一點點', 'Incorrect. You’re out of tries.'));
         setTimeout(function () {
           renderOptions();
           renderResult(true);
-          el.result.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-        }, reducedMotion ? 0 : 450);
+          el.result.scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth', block: 'start' });
+        }, motion.matches ? 0 : 450);
       } else {
         renderBonus(true);
-        announce('猜錯了，剩下 ' + left + ' 次機會，打開加碼提示 ' + wrongCount());
+        announce(t('猜錯了，剩下 ' + left + ' 次機會，打開加碼提示 ' + wrongCount(),
+          'Incorrect. ' + left + (left === 1 ? ' try left. ' : ' tries left. ') + 'Hint ' + wrongCount() + ' revealed.'));
       }
     }
     checkDayChange();
@@ -528,9 +590,10 @@
   // ===== 倒數 =====
   function pad(n) { return String(n).padStart(2, '0'); }
   function updateCountdown() {
-    const t = Math.ceil(msUntilTaipeiMidnight(Date.now()) / 1000);
-    const hh = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = t % 60;
-    el.countdown.textContent = '下一只謎匣：' + pad(hh) + ':' + pad(mm) + ':' + pad(ss) + ' 後';
+    const seconds = Math.ceil(msUntilTaipeiMidnight(Date.now()) / 1000);
+    const hh = Math.floor(seconds / 3600), mm = Math.floor((seconds % 3600) / 60), ss = seconds % 60;
+    const time = [hh, mm, ss].map(pad).join(':');
+    el.countdown.textContent = t('下一只謎匣：' + time + ' 後', 'Next box in ' + time);
   }
 
   // ===== 跨日處理 =====
@@ -565,7 +628,7 @@
     pendingDay = null;
     loadToday();
     window.scrollTo({ top: 0, behavior: 'auto' });
-    announce('已載入新的謎匣，謎匣 #' + today.n);
+    announce(t('已載入新的謎匣，謎匣 #', 'New puzzle loaded. Mystery Box #') + today.n);
   }
   el.btnNewDayOk.addEventListener('click', goToNewDay);
   el.btnNewDay.addEventListener('click', goToNewDay);
@@ -585,7 +648,7 @@
     el.statWinRate.textContent = (s.played ? Math.round(s.wins / s.played * 100) : 0) + '%';
     el.statStreak.textContent = String(displayStreak(s, today));
     el.statMaxStreak.textContent = String(s.maxStreak);
-    const rows = [['1', '1 次'], ['2', '2 次'], ['3', '3 次'], ['fail', '失敗']];
+    const rows = [['1', t('1 次', '1 try')], ['2', t('2 次', '2 tries')], ['3', t('3 次', '3 tries')], ['fail', t('失敗', 'Miss')]];
     const max = Math.max(1, s.dist['1'], s.dist['2'], s.dist['3'], s.dist.fail);
     const todayKey = (!today.trial && state.finished) ? String(ratingKey()) : null;
     el.distChart.innerHTML = '';
@@ -600,12 +663,14 @@
       bar.appendChild(fill);
       const cnt = document.createElement('span'); cnt.className = 'dist-count'; cnt.textContent = String(v);
       row.appendChild(lab); row.appendChild(bar); row.appendChild(cnt);
-      row.setAttribute('aria-label', r[1] + '：' + v + ' 次' + (todayKey === r[0] ? '（今天的結果）' : ''));
+      row.setAttribute('aria-label', r[1] + t('：' + v + ' 次', ': ' + v) + (todayKey === r[0] ? t('（今天的結果）', ' (today)') : ''));
       el.distChart.appendChild(row);
     });
     if (todayKey) {
       el.statsToday.hidden = false;
-      el.statsToday.textContent = '今天（謎匣 #' + today.n + '）：' + (state.solved ? '成功・' : '') + ratingText() + (state.solved ? '（第 ' + state.guesses.length + ' 次指認答對）' : '');
+      el.statsToday.textContent = t(
+        '今天（謎匣 #' + today.n + '）：' + (state.solved ? '成功・' : '') + ratingText() + (state.solved ? '（第 ' + state.guesses.length + ' 次指認答對）' : ''),
+        'Today’s box #' + today.n + ' · ' + ratingText() + (state.solved ? ' (try ' + state.guesses.length + ')' : ''));
     } else {
       el.statsToday.hidden = true;
     }
@@ -614,8 +679,8 @@
 
   // ===== 分享 =====
   function buildShareText(n, results, rating) {
-    const rows = results.map(function (r) { return r === 'correct' ? '🏮' : r === 'wrong' ? '🌑' : '🕯️'; });
-    return ['🏮 謎匣 #' + n + '　' + rating].concat(rows, [SITE_URL]).join('\n');
+    const heading = t('🏮 謎匣 #' + n + '　', '🏮 Mystery Box #' + n + '  ');
+    return [heading + rating, ...results.map(rowEmoji), SITE_URL].join('\n');
   }
   function currentShareText() {
     return buildShareText(today.n, resultRows(), ratingText());
@@ -639,7 +704,8 @@
     } catch (e) { return false; }
   }
   function copyText(text) {
-    const done = function (ok) { toast(ok ? '已複製，去分享吧！' : '複製失敗，請長按上方文字手動複製'); };
+    const done = function (ok) { toast(ok ? t('已複製，去分享吧！', 'Copied!') :
+      t('複製失敗，請長按上方文字手動複製', 'Touch and hold the text to copy it.')); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
     } else {
@@ -708,7 +774,7 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#F3ECDD';
       ctx.font = '700 84px ' + getComputedStyle(document.body).getPropertyValue('--serif');
-      ctx.fillText('🏮 謎匣 #' + today.n + (today.trial ? ' 試玩' : ''), 540, 190);
+      ctx.fillText(t('🏮 謎匣 #', '🏮 Mystery Box #') + today.n + (today.trial ? t(' 試玩', ' Preview') : ''), 540, 190, 980);
       ctx.strokeStyle = 'rgba(233, 180, 76, .6)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(340, 270); ctx.lineTo(740, 270); ctx.stroke();
       const rows = resultRows();
@@ -718,10 +784,10 @@
       ctx.fillStyle = '#E9B44C';
       ctx.font = '700 76px ' + getComputedStyle(document.body).getPropertyValue('--serif');
       const k = ratingKey();
-      ctx.fillText(ratingText() + (k !== 'fail' ? ' ' + STARS[k] : ''), 540, 1040);
+      ctx.fillText(ratingText() + (k !== 'fail' ? ' ' + STARS[k] : ''), 540, 1040, 980);
       ctx.fillStyle = '#F3ECDD';
       ctx.font = '40px ' + getComputedStyle(document.body).fontFamily;
-      ctx.fillText('每天一只謎匣，你推理得出來嗎？', 540, 1170);
+      ctx.fillText(t('每天一只謎匣，你推理得出來嗎？', 'One mystery a day. Can you crack it?'), 540, 1170, 980);
       ctx.fillStyle = '#CFC6B4';
       ctx.font = '36px ' + getComputedStyle(document.body).fontFamily;
       ctx.fillText(SITE_URL.replace('https://', ''), 540, 1240);
@@ -734,7 +800,7 @@
   }
   function saveImage() {
     const c = makeShareImage();
-    if (!c) { toast('這個瀏覽器無法產生圖片'); return; }
+    if (!c) { toast(t('這個瀏覽器無法產生圖片', 'This browser can’t create an image.')); return; }
     const name = 'mizia-#' + today.n + '.png';
     const showInline = function (url) {
       el.shareImage.src = url;
@@ -750,7 +816,7 @@
         a.href = url; a.download = name;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-        toast('圖片已儲存');
+        toast(t('圖片已儲存', 'Image saved.'));
       }, 'image/png');
     } else {
       showInline(c.toDataURL('image/png'));
@@ -778,7 +844,19 @@
   el.btnSheetSaveImg.addEventListener('click', saveImage);
 
   // ===== 玩法、統計彈窗 =====
-  el.btnHelp.addEventListener('click', function () { openDialog(el.helpModal); });
+  // 第一次開啟時以行內提示介紹玩法，讓玩家可立即選擇語言。
+  const settings = readJSON('mizia:settings', {});
+  function markHelpSeen() {
+    if (!settings.seenHelp) {
+      settings.seenHelp = true;
+      writeJSON('mizia:settings', settings);
+      $('howTip').hidden = true;
+    }
+  }
+  el.btnHelp.addEventListener('click', function () {
+    markHelpSeen();
+    openDialog(el.helpModal);
+  });
   el.btnStats.addEventListener('click', openStats);
   el.btnStats2.addEventListener('click', openStats);
   document.querySelectorAll('[data-close]').forEach(function (b) {
@@ -790,13 +868,8 @@
   });
 
   // ===== 啟動 =====
+  translateInterface();
   loadToday();
-  const settings = readJSON('mizia:settings', {});
-  if (!settings.seenHelp && PUZZLES.length) {
-    openDialog(el.helpModal);
-    settings.seenHelp = true;
-    writeJSON('mizia:settings', settings);
-  }
 
   // 離線快取（可選）：只快取本站檔案
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

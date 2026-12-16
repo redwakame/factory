@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="670" height="430" viewBox="0 0 670 430">
+  <path stroke="#ffdfa3" stroke-width="1.7" stroke-linecap="round" opacity=".82" d="M504 222h.1M211 72h.1M397 305h.1M518 29h.1M42 235h.1M618 382h.1M346 136h.1M268 190h.1M134 141h.1M587 301h.1M17 22h.1M201 411h.1M563 174h.1M401 37h.1M423 210h.1M86 381h.1"/>
+  <path stroke="#fff4d4" stroke-linecap="round" opacity=".55" d="M138 29h.1M109 88h.1M212 231h.1M26 137h.1M546 74h.1M330 170h.1M519 323h.1M643 135h.1M53 296h.1M608 48h.1M74 36h.1M179 201h.1M649 238h.1M517 159h.1M439 117h.1M460 267h.1M353 409h.1M222 156h.1M507 12h.1M289 112h.1M367 75h.1M51 91h.1M140 340h.1M598 196h.1M313 261h.1M485 131h.1M483 383h.1M159 96h.1M272 319h.1M466 291h.1M541 345h.1M371 329h.1M256 33h.1M483 202h.1M622 269h.1M138 262h.1M286 52h.1M437 76h.1M573 400h.1M355 213h.1M122 402h.1"/>
+  <g fill="#ffdb92">
+    <defs><path id="star" d="M0-5Q.5-.5 4 0Q.5.5 0 5Q-.5.5-4 0Q-.5-.5 0-5"/></defs>
+    <use href="#star" x="163" y="167"/>
+    <use href="#star" x="399" y="366"/>
+    <use href="#star" x="542" y="107"/>
+  </g>
+</svg>

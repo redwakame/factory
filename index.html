@@ -17,97 +17,297 @@
 <meta name="twitter:title" content="謎匣｜每日一題推理小遊戲">
 <meta name="twitter:description" content="每天一只謎匣，讀線索、找答案。台北時間每天午夜換題，來挑戰你的推理力！">
 <meta name="twitter:image" content="https://redwakame.github.io/factory/og.png">
-<meta name="theme-color" content="#1B2340">
+<meta name="theme-color" content="#0b142c">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./style.css">
+<link rel="preload" href="./village.svg" as="image" fetchpriority="high">
+<script defer src="./puzzles.js"></script>
+<script defer src="./puzzles.en.js"></script>
+<script defer src="./app.js"></script>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"></div>
-
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand"><span aria-hidden="true">🏮</span> 謎匣</div>
-    <div class="top-n" id="topN" aria-live="off">#1</div>
-    <nav class="top-actions" aria-label="功能">
-      <button type="button" class="icon-btn" id="btnHelp" aria-label="玩法說明" title="玩法說明">？</button>
-      <button type="button" class="icon-btn" id="btnStats" aria-label="統計" title="統計"><span aria-hidden="true">📊</span></button>
-      <button type="button" class="icon-btn" id="btnShareTop" aria-label="分享成績" title="分享成績" hidden><span aria-hidden="true">↗</span></button>
-    </nav>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="lantern" viewBox="0 0 120 190">
+      <defs>
+        <radialGradient id="silk" cx=".46" cy=".52" r=".55">
+          <stop stop-color="#fff8b4"/>
+          <stop offset=".34" stop-color="#ffbb50"/>
+          <stop offset=".65" stop-color="#fb5921"/>
+          <stop offset=".85" stop-color="#cb2317"/>
+          <stop offset="1" stop-color="#650e16"/>
+        </radialGradient>
+        <linearGradient id="brass">
+          <stop stop-color="#663220"/>
+          <stop offset=".22" stop-color="#dd9542"/>
+          <stop offset=".42" stop-color="#ffe89a"/>
+          <stop offset=".75" stop-color="#be7229"/>
+          <stop offset="1" stop-color="#613221"/>
+        </linearGradient>
+        <linearGradient id="thread">
+          <stop stop-color="#830f13"/>
+          <stop offset=".35" stop-color="#fb652c"/>
+          <stop offset=".65" stop-color="#d72e17"/>
+          <stop offset="1" stop-color="#821a15"/>
+        </linearGradient>
+        <path id="rib" d="M34 21C-4 39-4 90 34 109M44 19C19 36 19 94 44 111M53 19C42 34 42 96 53 111"/>
+        <path id="cap" d="M37 12Q60 7 83 12V21Q60 17 37 21Z" fill="#331715" stroke="url(#brass)" stroke-width="2"/>
+        <path id="trim" d="M16 36Q60 17 104 36M20 31Q60 14 100 31" fill="none" stroke="#ffb546" stroke-width="1.5"/>
+      </defs>
+      <path d="M60 1V10M54 11l6-8 6 8M60 120V146" fill="none" stroke="#dda758" stroke-width="2"/>
+      <rect x="6" y="16" width="108" height="98" rx="48" fill="url(#silk)" stroke="#fc802f"/>
+      <g fill="none" stroke="#83111a" stroke-width="1.8" opacity=".49">
+        <use href="#rib"/>
+        <use href="#rib" transform="translate(120 0) scale(-1 1)"/>
+      </g>
+      <path d="M60 24V106" stroke="#fff7a7" stroke-width="3" opacity=".32"/>
+      <use href="#trim"/>
+      <use href="#trim" transform="translate(0 130) scale(1 -1)"/>
+      <use href="#cap"/>
+      <use href="#cap" transform="translate(0 130) scale(1 -1)"/>
+      <path d="M37 16Q60 12 83 16M37 114Q60 118 83 114" stroke="url(#brass)" stroke-width="2" fill="none"/>
+      <circle cx="60" cy="125" r="4" fill="url(#brass)"/>
+      <path d="M60 128l6 6-6 6-6-6z" stroke="#f29633" stroke-width="2" fill="#a52418"/>
+      <path d="M55 147q5-12 10 0l3 35-3-3-1 5-4-2-4 4-1-6-3 3z" fill="url(#thread)"/>
+      <path d="M54 149h12" stroke="url(#brass)" stroke-width="4"/>
+    </symbol>
+    <symbol id="curl" viewBox="0 0 202 56" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M13 37h63c18 0 20-21 6-21-13 0-12 14-4 14 6 0 6-7 2-7m11-3c-2-23 37-23 37 1 0 17-23 18-23 5 0-12 15-10 12-2-2 4-7 1-5-1M1 44h131c24 0 22-25 9-25-15 0-14 18-3 16 6-1 4-9 0-7m14 7h48M46 51h113m10 0h10M29 28h20m-12-7h28m69 2h.01"/>
+    </symbol>
+  </svg>
+  <div class="night" aria-hidden="true">
+    <div class="moon"></div>
+    <svg class="cloud west" viewBox="0 0 202 56"><use href="#curl"/></svg>
+    <svg class="cloud east" viewBox="0 0 202 56"><use href="#curl"/></svg>
+    <div class="village"></div>
+    <div class="hanging left"><svg viewBox="0 0 120 190"><use href="#lantern"/></svg></div>
+    <div class="hanging right"><svg viewBox="0 0 120 190"><use href="#lantern"/></svg></div>
   </div>
-</header>
+
+  <header class="mast">
+    <div class="wordmark">
+      <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M3 11 18 3l15 8v14l-15 8-15-8zM3 11l15 8 15-8M3 16l11 6M22 22l11-6M18 19v9M11 7l14 8M11 15l14-8"/>
+        <path d="m18 16 4 3v5l-4 2-4-2v-5z" fill="#ffc875" stroke="none"/>
+      </svg>
+      <span id="brand">謎匣</span>
+    </div>
+    <div class="tools">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" lang="zh-Hant-TW" aria-label="中（繁體中文）" data-lang="zh" aria-pressed="true">中</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" lang="en" aria-label="EN (English)" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="icon" id="btnStats" aria-label="統計">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9h4v9zM10 20V4h4v16zM16 20v-6h4v6z"/></svg>
+      </button>
+      <button type="button" class="icon" id="btnHelp" aria-label="玩法說明">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.4 2.1Q12 12.2 12 13.6M12 16.8v.1"/></svg>
+      </button>
+      <button type="button" class="icon" id="btnShareTop" aria-label="分享成績" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H4v10h16V11h-1"/></svg>
+      </button>
+    </div>
+  </header>
 
 <main class="app" id="app">
-  <section class="load-error card" id="loadError" hidden>
-    <p>謎匣卡住了，請重新整理</p>
-  </section>
+  <p class="load-error paper" id="loadError" data-en="The puzzle couldn’t load. Please refresh the page." hidden>謎匣卡住了，請重新整理。</p>
+  <section id="puzzleView" hidden>
+    <svg id="chest" class="puzzle-box" viewBox="0 0 320 228" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="bxGold" x2="0.24" y2="1">
+          <stop stop-color="#fff7b6"/><stop offset=".17" stop-color="#efac4c"/>
+          <stop offset=".38" stop-color="#a24b1c"/><stop offset=".52" stop-color="#f6bf61"/>
+          <stop offset=".69" stop-color="#ffdd81"/><stop offset=".9" stop-color="#ad5422"/><stop offset="1" stop-color="#7a3117"/>
+        </linearGradient>
+        <linearGradient id="bxBand">
+          <stop stop-color="#883c1e"/><stop offset=".08" stop-color="#f2ad51"/><stop offset=".23" stop-color="#ffe492"/>
+          <stop offset=".6" stop-color="#d5802b"/><stop offset=".9" stop-color="#a14a1e"/><stop offset="1" stop-color="#f2ae57"/>
+        </linearGradient>
+        <linearGradient id="bxTop" x2="0" y2="1">
+          <stop stop-color="#f7a054"/><stop offset=".12" stop-color="#a14723"/><stop offset=".75" stop-color="#64211e"/><stop offset="1" stop-color="#c1632b"/>
+        </linearGradient>
+        <linearGradient id="bxWood" x2="0" y2="1">
+          <stop stop-color="#43101a"/><stop offset=".14" stop-color="#99301b"/><stop offset=".38" stop-color="#80231d"/>
+          <stop offset=".68" stop-color="#581623"/><stop offset="1" stop-color="#250c20"/>
+        </linearGradient>
+        <linearGradient id="bxBeam" x2="0" y2="1">
+          <stop stop-color="#ffeaa2" stop-opacity="0"/><stop offset=".39" stop-color="#ffd873" stop-opacity=".02"/><stop offset=".8" stop-color="#ffb52b" stop-opacity=".8"/><stop offset="1" stop-color="#fffac0"/>
+        </linearGradient>
+        <radialGradient id="bxShadeWood" cx=".5" cy="0" r=".67">
+          <stop stop-color="#ffb14f" stop-opacity=".36"/><stop offset=".53" stop-color="#7a170a" stop-opacity="0"/><stop offset="1" stop-color="#23051f" stop-opacity=".68"/>
+        </radialGradient>
+        <radialGradient id="bxLume">
+          <stop stop-color="#ffed91"/><stop offset=".21" stop-color="#ffbc36" stop-opacity=".9"/>
+          <stop offset=".54" stop-color="#ff7911" stop-opacity=".55"/><stop offset="1" stop-color="#ff6514" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="bxFace" cx=".5" cy="0" r="1">
+          <stop stop-color="#fffec7"/><stop offset=".37" stop-color="#f2a12b"/><stop offset=".74" stop-color="#ad4f17"/><stop offset="1" stop-color="#632014"/>
+        </radialGradient>
+        <radialGradient id="bxShade">
+          <stop stop-color="#12091f" stop-opacity=".97"/><stop offset=".68" stop-color="#0c0612" stop-opacity=".84"/><stop offset="1" stop-color="#080614" stop-opacity="0"/>
+        </radialGradient>
+        <pattern id="bxGrain" width="147" height="21" patternUnits="userSpaceOnUse">
+          <path d="M0 4Q41 7 71 4T147 4M0 8H20C55 7 62 11 94 9S128 7 147 8M8 18q23-4 79-4M108 16l25 1" fill="none" stroke="#ff9055" opacity=".27"/>
+          <path d="M0 13Q27 9 62 13T147 13M66 8l31-3M0 2H24M95 2h52" fill="none" stroke="#1d0717" opacity=".43"/>
+        </pattern>
+        <g id="bxStud">
+          <circle r="3.8" fill="#672113"/><circle cy="-.9" r="3" fill="#e49936"/><circle cy="-2" cx="-.4" r="1.5" fill="#fff6bc"/>
+        </g>
+        <path id="bxSpark" d="M0-9Q1-1 6 0Q1 1 0 9Q-1 1-6 0Q-1-1 0-9" fill="#fff3b5"/>
+        <g id="bxFeet">
+          <path d="M30 193H75L68 210L35 211L30 205Z" fill="#421421" stroke="#190e20" stroke-width="3"/>
+          <path d="M32 202H72L68 208H35Z" fill="url(#bxGold)"/>
+        </g>
+        <g id="bxLower">
+          <path d="M24 121H46V161Q46 177 60 177H76L89 190V200H26Z" stroke="#46121d" stroke-width="3" fill="url(#bxBand)"/>
+          <path d="M46 132H160V190H90L76 176L56 176L46 165Z" fill="url(#bxShadeWood)"/>
+          <path d="M26 123H44V162Q44 179 60 179H75L84 188H34V131H26Z" fill="none" stroke="#ffe688" stroke-width="1.7"/>
+          <path d="M22 187V196Q22 202 29 202H86V193H64L55 187Z" fill="url(#bxGold)" stroke="#572117" stroke-width="2"/>
+          <use href="#bxStud" x="35" y="143"/><use href="#bxStud" x="36" y="178"/><use href="#bxStud" x="70" y="197"/>
+          <path d="M55 167V137H119M63 170H78L90 182H131" stroke="#dc7530" stroke-width="2" fill="none"/>
+          <path d="M60 151V143H69V155H80V143H92V149M56 166H73Q85 166 92 174H116M102 161H91Q86 161 86 157Q86 152 94 154Q95 146 103 146Q115 146 115 156Q115 166 105 166H97Q93 166 92 169" stroke="#f1a343" stroke-width="1.8" fill="none"/>
+          <path d="M104 150C114 151 114 163 104 163C96 163 97 153 104 154C108 155 107 160 104 159Q105 157 103 157C100 157 102 162 106 160Q112 155 104 150Z" fill="#e28f35"/>
+          <path d="M67 158L71 162L67 166L63 162Z" fill="#fcb748"/>
+        </g>
+        <g id="bxUpper">
+          <path d="M20 85L47 52H70L49 86V113H26Q20 108 20 104Z" fill="url(#bxBand)" stroke="#642318" stroke-width="2"/>
+          <path d="M22 85L47 52H68L48 85Z" fill="url(#bxGold)" stroke="#ffe18b" stroke-width="1.8"/>
+          <path d="M40 79L52 60H57L45 79Z" fill="#8f431a"/>
+          <path d="M19 87H76L70 94H58L49 103H23L19 100Z" fill="url(#bxGold)" stroke="#5c251c" stroke-width="2"/>
+          <path d="M21 89H68L65 91H56L48 99H24" fill="none" stroke="#ffe698" stroke-width="1.6"/>
+          <use href="#bxStud" x="35" y="96"/>
+          <path d="M62 105H85L95 95H115L123 102H135M79 94H86L90 90H122" fill="none" stroke="#fba346" stroke-width="2"/>
+          <path d="M104 98L111 103L104 108L97 103Z" fill="url(#bxGold)"/>
+        </g>
+      </defs>
+      <ellipse cx="160" cy="207" rx="160" ry="21" fill="url(#bxShade)"/>
+      <use href="#bxFeet"/><use href="#bxFeet" transform="translate(320 0) scale(-1 1)"/>
+      <path d="M24 122V88L48 59H272L296 88V123Z" fill="#6c271e" stroke="#251124" stroke-width="3"/>
+      <path d="M27 119V91H293V119Z" fill="url(#bxFace)"/>
+      <g class="box-light" opacity="0">
+        <ellipse cx="160" cy="109" rx="160" ry="77" fill="url(#bxLume)"/>
+        <path d="M29 119L10 9H99L125 113L108 8H205L205 93L246 12H280L265 86L313 8L290 120Z" fill="url(#bxBeam)"/>
+        <path d="M28 121V109Q160 84 292 109V121Z" fill="#fffcd0"/>
+      </g>
+      <path d="M23 118H297L295 196Q295 201 289 201H31Q25 201 25 196Z" fill="url(#bxWood)" stroke="#241121" stroke-width="4"/>
+      <path d="M25 124H295V197H25Z" fill="url(#bxGrain)"/>
+      <path d="M26 122H294V131H26ZM40 190H280V198H40Z" fill="url(#bxGold)" stroke="#421921" stroke-width="2"/>
+      <use href="#bxLower"/><use href="#bxLower" transform="translate(320 0) scale(-1 1)"/>
+      <g class="box-lid">
+        <path d="M20 113V86L45 54Q47 51 52 51H268Q273 51 275 54L300 86V113Q300 118 294 118H26Q20 118 20 113Z" fill="url(#bxWood)" stroke="#260f21" stroke-width="4"/>
+        <path d="M23 86L49 53H271L297 86Z" fill="url(#bxTop)"/>
+        <path d="M23 87L50 54H270L297 87V115H23Z" fill="url(#bxGrain)" opacity=".66"/>
+        <path d="M22 89L50 52H270L298 89L287 111H33Z" fill="url(#bxShadeWood)" opacity=".77"/>
+        <path d="M45 86L65 53H255L275 86Z" fill="none" stroke="#ffcd75" stroke-width="2.5"/>
+        <path d="M60 80L73 58H247L260 80ZM77 69L81 62H130L118 75H83L86 69H97L99 66M243 69L239 62H190L202 75H237L234 69H223L221 66" fill="none" stroke="#ed9639" stroke-width="1.6"/>
+        <path d="M160 56L197 69L160 83L123 69Z" fill="#7b2619" stroke="#ffc460" stroke-width="2"/>
+        <path d="M160 60L174 68L159 79L146 68ZM139 66L145 69L139 72L133 69ZM181 66L187 69L181 72L175 69Z" fill="url(#bxGold)"/>
+        <path d="M19 111H301V117H19Z" fill="url(#bxGold)" stroke="#532020" stroke-width="1.5"/>
+        <use href="#bxUpper"/><use href="#bxUpper" transform="translate(320 0) scale(-1 1)"/>
+        <path d="M133 94H187L181 111H139Z" fill="url(#bxGold)" stroke="#48151c" stroke-width="2.5"/>
+        <path d="M142 96H178" stroke="#ffec9a" stroke-width="2.5"/>
+        <path d="M48 52H272" fill="none" stroke="#ffef9a" stroke-width="1.7"/>
+        <use href="#bxSpark" transform="translate(49 52) scale(.78)"/>
+        <use href="#bxSpark" transform="translate(265 86) scale(.72)"/>
+        <circle cx="49" cy="52" r="26" fill="url(#bxLume)" opacity=".7"/>
+      </g>
+      <g class="box-light" opacity="0">
+        <ellipse cx="160" cy="104" rx="152" ry="60" fill="url(#bxLume)" opacity=".64"/>
+        <use href="#bxSpark" transform="translate(93 95) scale(.89)"/>
+        <use href="#bxSpark" transform="translate(219 74) scale(1.3)"/>
+        <use href="#bxSpark" transform="translate(126 45) scale(.68)"/>
+        <use href="#bxSpark" transform="translate(19 38) scale(1.1)"/>
+        <use href="#bxSpark" transform="translate(202 17) scale(.54)"/>
+        <use href="#bxSpark" transform="translate(301 81) scale(.66)"/>
+      </g>
+      <ellipse cx="160" cy="120" rx="159" ry="23" fill="url(#bxLume)" opacity=".76"/>
+      <path d="M20 120H300" stroke="#ff9b2e" stroke-width="5"/>
+      <path d="M21 120H299" stroke="#fff59a" stroke-width="2.4"/>
+      <g transform="translate(160 137)">
+        <path d="M-16-32H16L24-23L34-20V8Q34 31 0 41Q-34 31-34 8V-20L-24-23Z" fill="#28101b" stroke="#371320" stroke-width="3"/>
+        <path d="M-15-33H15L23-25L33-22V6Q33 27 0 37Q-33 27-33 6V-22L-23-25Z" fill="url(#bxGold)" stroke="#762914" stroke-width="1.5"/>
+        <path d="M-13-29H13L21-21L28-19V6Q28 23 0 32Q-28 23-28 6V-19L-21-21Z" fill="#772b19" stroke="#ffe586" stroke-width="1.7"/>
+        <circle r="24.5" fill="url(#bxFace)" stroke="#491418" stroke-width="2.4"/>
+        <circle r="20.5" stroke="#ffdf76" fill="#49151e" stroke-width="2"/>
+        <circle r="43" fill="url(#bxLume)" opacity=".8"/>
+        <path d="M-4 1A8.5 8.5 0 1 1 4 1L7 13H-7Z" stroke="#ffac28" stroke-width="4" fill="#fff"/>
+        <path d="M-4 1A8.5 8.5 0 1 1 4 1L7 13H-7Z" fill="#ffffda"/>
+        <use href="#bxStud" x="-23" y="-16"/><use href="#bxStud" x="23" y="-16"/>
+        <path d="M-4 28L0 25L4 28L0 31Z" fill="#fee076"/>
+      </g>
+      <ellipse cx="72" cy="120" rx="62" ry="12" fill="url(#bxLume)" opacity=".93"/>
+      <ellipse cx="256" cy="120" rx="62" ry="12" fill="url(#bxLume)" opacity=".93"/>
+      <use href="#bxSpark" x="75" y="120"/><use href="#bxSpark" x="266" y="120"/>
+      <use href="#bxSpark" transform="translate(135 109) scale(.68)"/>
+    </svg>
 
-  <section class="puzzle" id="puzzleView" hidden>
-    <div class="puzzle-head">
-      <div class="puzzle-no">
-        <span id="puzzleNo">謎匣 #1</span>
-        <span class="badge-trial" id="trialBadge" hidden>試玩</span>
+    <article class="paper">
+      <div class="puzzle-head">
+        <div class="puzzle-no">
+          <span id="puzzleNo"></span>
+          <span class="badge-trial" id="trialBadge" data-en="Preview" hidden>試玩</span>
+          <span id="difficulty" role="img"></span>
+        </div>
+        <h1 class="puzzle-title" id="puzzleTitle"></h1>
       </div>
-      <h1 class="puzzle-title" id="puzzleTitle"></h1>
-      <div class="difficulty" id="difficulty" aria-label="難度"></div>
-      <p class="trial-note" id="trialNote" hidden>試玩版：正式上線前的搶先體驗，結果不計入統計。</p>
-    </div>
-
-    <article class="card scene-card">
       <p class="scene" id="scene"></p>
-      <p class="question" id="question"></p>
+
+      <section class="clue-section" aria-labelledby="cluesTitle">
+        <h2 class="section-title" id="cluesTitle">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 21H4a2 2 0 0 1-2-2v-3h12v3a2 2 0 0 0 4 0V5a2 2 0 0 1 4 0v3h-4M5 16V5a2 2 0 0 1 2-2h13M8 21h8M8 8h6m-6 4h4"/></svg>
+          <span data-en="Clues">初始線索</span>
+        </h2>
+        <ol class="clues" id="clues"></ol>
+        <div class="bonus-list" id="bonusList"></div>
+      </section>
+
+      <section class="answer-zone" aria-labelledby="question">
+        <div class="answer-head">
+          <h2 id="question"></h2>
+          <div class="chances" id="chances" role="img"></div>
+        </div>
+        <p class="how-tip" id="howTip" data-en="You have three tries. Each of the first two misses reveals a hint." hidden>有 3 次指認機會，前兩次猜錯會各解鎖一條提示。</p>
+        <div class="options" id="options" role="group" aria-labelledby="question"></div>
+        <div id="submitBar">
+          <p class="note-tip" data-en="Tap the pencil or hold a name to cross it out.">點筆形圖示或長按選項，即可畫刪除線做筆記。</p>
+          <button type="button" class="btn btn-primary btn-submit" id="btnSubmit" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+            <span data-en="Unlock the box">開匣指認</span>
+          </button>
+        </div>
+      </section>
     </article>
 
-    <section class="scroll" aria-labelledby="cluesTitle">
-      <h2 class="section-title" id="cluesTitle"><span aria-hidden="true">📜</span> 初始線索</h2>
-      <ol class="clues" id="clues"></ol>
-      <div class="bonus-list" id="bonusList"></div>
-    </section>
-
-    <section class="answer-zone" aria-labelledby="answerTitle">
-      <div class="answer-head">
-        <h2 class="section-title light" id="answerTitle">你的推理</h2>
-        <div class="chances" id="chances" role="img" aria-label="剩餘機會"></div>
-      </div>
-      <p class="note-tip">點選項卡選擇；點角落的 ✎ 或長按選項卡可畫刪除線做筆記。</p>
-      <div class="options" id="options" role="group" aria-labelledby="answerTitle"></div>
-
-      <div class="submit-bar" id="submitBar">
-        <button type="button" class="btn btn-primary btn-submit" id="btnSubmit" disabled>開匣指認</button>
-      </div>
-    </section>
-
-    <section class="result card" id="resultPanel" hidden aria-labelledby="resultTitle">
-      <div class="chest" id="chest" aria-hidden="true">
-        <div class="chest-lid"><span class="chest-lock"></span></div>
-        <div class="chest-body"><span class="chest-glow"></span></div>
-      </div>
+    <section class="result paper" id="resultPanel" hidden aria-labelledby="resultTitle">
+      <svg class="prize" viewBox="0 0 320 228" aria-hidden="true"><use href="#chest"/></svg>
       <p class="result-status" id="resultStatus"></p>
       <h2 class="result-title" id="resultTitle"></h2>
-      <div class="lantern-grid" id="lanternGrid" aria-label="燈籠成績格"></div>
+      <div class="lantern-grid" id="lanternGrid" role="img"></div>
       <p class="result-answer" id="resultAnswer"></p>
       <details class="explanation" id="explanationBox">
-        <summary>查看詳解</summary>
+        <summary data-en="See the reasoning">查看詳解</summary>
         <div class="explanation-text" id="explanationText"></div>
       </details>
       <div class="result-actions">
-        <button type="button" class="btn btn-primary" id="btnShare">分享成績</button>
+        <button type="button" class="btn btn-primary" id="btnShare" data-en="Share results">分享成績</button>
         <div class="result-actions-row">
-          <button type="button" class="btn btn-secondary" id="btnCopy">複製文字</button>
-          <button type="button" class="btn btn-secondary" id="btnSaveImg">儲存圖片</button>
-          <button type="button" class="btn btn-secondary" id="btnStats2">查看統計</button>
+          <button type="button" class="btn btn-secondary" id="btnCopy" data-en="Copy text">複製文字</button>
+          <button type="button" class="btn btn-secondary" id="btnSaveImg" data-en="Save image">儲存圖片</button>
+          <button type="button" class="btn btn-secondary" id="btnStats2" data-en="View stats">查看統計</button>
         </div>
       </div>
-      <button type="button" class="btn btn-gold btn-newday" id="btnNewDay" hidden>新的謎匣送到了</button>
+      <button type="button" class="btn btn-gold btn-newday" id="btnNewDay" hidden data-en="Play the new puzzle">新的謎匣送到了</button>
     </section>
 
+    <p class="trial-note" id="trialNote" data-en="Preview only. This round won’t count toward your stats." hidden>上線前試玩，結果不計入統計。</p>
     <p class="countdown" id="countdown" aria-live="off"></p>
   </section>
 
   <footer class="footer">
-    <p>本遊戲不收集任何個人資料。</p>
-    <p class="footer-sub">每天台北時間 00:00 換上新的謎匣</p>
+    <p data-en="This game collects no personal data.">本遊戲不收集任何個人資料。</p>
+    <p class="footer-sub" data-en="New puzzle at midnight in Taipei.">每天台北時間 00:00 換上新的謎匣</p>
   </footer>
 </main>
 
@@ -116,65 +316,63 @@
 
 <dialog class="modal" id="helpModal" aria-labelledby="helpTitle">
   <div class="modal-body">
-    <h2 id="helpTitle" class="modal-title">怎麼玩《謎匣》</h2>
+    <button type="button" class="close-corner" id="closeHelp" data-close aria-label="關閉">×</button>
+    <h2 id="helpTitle" class="modal-title" data-en="How to play">怎麼玩《謎匣》</h2>
     <ol class="help-steps">
-      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong>讀線索</strong><p>讀情境和全部初始線索。</p></div></li>
-      <li><span class="step-icon" aria-hidden="true">🔍</span><div><strong>選答案指認</strong><p>點一個選項，再按「開匣指認」送出。</p></div></li>
-      <li><span class="step-icon" aria-hidden="true">💡</span><div><strong>猜錯會打開加碼提示</strong><p>猜錯的選項會被排除，並打開一條加碼提示。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Follow the clues">讀線索</strong><p data-en="Read the story and the clues. Only one answer fits.">讀完故事和所有線索，找出唯一答案。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">🔍</span><div><strong data-en="Make a guess">選答案指認</strong><p data-en="Choose a name, then tap “Unlock the box”.">選好答案，按「開匣指認」送出。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">💡</span><div><strong data-en="Get a hint">猜錯會打開加碼提示</strong><p data-en="Your first two misses each rule out a name and reveal a new hint.">前兩次猜錯會排除該選項，並各解鎖一條提示。</p></div></li>
     </ol>
-    <p>每題有 <strong>3 次</strong>指認機會，畫面上用 3 盞小燈籠表示。</p>
+    <p data-en="The three lanterns stand for your three tries.">每題有 3 次指認機會，用 3 盞燈籠表示。</p>
     <div class="help-legend">
-      <p><span aria-hidden="true">🏮</span> 這次答對</p>
-      <p><span aria-hidden="true">🌑</span> 這次猜錯</p>
-      <p><span aria-hidden="true">🕯️</span> 三次都沒猜中</p>
+      <p><span aria-hidden="true">🏮</span> <span data-en="Correct">這次答對</span></p>
+      <p><span aria-hidden="true">🌑</span> <span data-en="Miss">這次猜錯</span></p>
+      <p><span aria-hidden="true">🕯️</span> <span data-en="Out of tries">三次都沒猜中</span></p>
     </div>
     <div class="help-example">
-      <p class="help-example-label">燈籠格範例（第 2 次指認答對）</p>
-      <pre class="share-preview">🏮 謎匣 #3　推理高手
-🌑
-🏮
-https://redwakame.github.io/factory</pre>
+      <p class="help-example-label" data-en="Example score for a second-try win">燈籠格範例（第 2 次指認答對）</p>
+      <pre class="share-preview" id="example"></pre>
     </div>
-    <p>每天<strong>台北時間 00:00</strong> 換上新的謎匣，大家同一天看到同一題。</p>
-    <p class="privacy-note">本遊戲不收集任何個人資料。</p>
-    <button type="button" class="btn btn-primary btn-block" id="btnHelpClose" data-close>知道了</button>
+    <p data-en="Everyone gets the same puzzle. A new one arrives at midnight in Taipei.">每天台北時間 00:00 換上新的謎匣，大家同一天看到同一題。</p>
+    <p class="privacy-note" data-en="This game collects no personal data.">本遊戲不收集任何個人資料。</p>
+    <button type="button" class="btn btn-primary btn-block" id="btnHelpClose" data-close data-en="Got it">知道了</button>
   </div>
 </dialog>
 
 <dialog class="modal" id="statsModal" aria-labelledby="statsTitle">
   <div class="modal-body">
-    <h2 id="statsTitle" class="modal-title">統計</h2>
-    <p class="stats-empty" id="statsEmpty" hidden>還沒有紀錄，先來開今天的謎匣吧！</p>
+    <h2 id="statsTitle" class="modal-title" data-en="Statistics">統計</h2>
+    <p class="stats-empty" id="statsEmpty" hidden data-en="No games yet. Try today’s puzzle!">還沒有紀錄，先來開今天的謎匣吧！</p>
     <div class="stats-grid" id="statsGrid">
-      <div class="stat-card"><span class="stat-num" id="statPlayed">0</span><span class="stat-label">已玩</span></div>
-      <div class="stat-card"><span class="stat-num" id="statWinRate">0%</span><span class="stat-label">勝率</span></div>
-      <div class="stat-card"><span class="stat-num" id="statStreak">0</span><span class="stat-label">目前連勝</span></div>
-      <div class="stat-card"><span class="stat-num" id="statMaxStreak">0</span><span class="stat-label">最長連勝</span></div>
+      <div class="stat-card"><span class="stat-num" id="statPlayed">0</span><span class="stat-label" data-en="Played">已玩</span></div>
+      <div class="stat-card"><span class="stat-num" id="statWinRate">0%</span><span class="stat-label" data-en="Win rate">勝率</span></div>
+      <div class="stat-card"><span class="stat-num" id="statStreak">0</span><span class="stat-label" data-en="Streak">目前連勝</span></div>
+      <div class="stat-card"><span class="stat-num" id="statMaxStreak">0</span><span class="stat-label" data-en="Best streak">最長連勝</span></div>
     </div>
-    <h3 class="stats-sub">指認次數分布</h3>
+    <h3 class="stats-sub" data-en="Guesses per game">指認次數分布</h3>
     <div class="dist" id="distChart"></div>
     <p class="stats-today" id="statsToday" hidden></p>
-    <button type="button" class="btn btn-primary btn-block" id="btnStatsClose" data-close>關閉</button>
+    <button type="button" class="btn btn-primary btn-block" id="btnStatsClose" data-close data-en="Close">關閉</button>
   </div>
 </dialog>
 
 <dialog class="sheet" id="shareSheet" aria-labelledby="shareTitle">
   <div class="sheet-body">
     <div class="sheet-handle" aria-hidden="true"></div>
-    <h2 id="shareTitle" class="modal-title">分享成績</h2>
+    <h2 id="shareTitle" class="modal-title" data-en="Share results">分享成績</h2>
     <pre class="share-preview" id="sharePreview"></pre>
     <div class="share-image-wrap" id="shareImageWrap" hidden>
       <img id="shareImage" alt="燈籠成績圖片，可長按儲存">
-      <p class="share-image-tip">長按圖片即可儲存</p>
+      <p class="share-image-tip" data-en="Touch and hold the image to save it.">長按圖片即可儲存</p>
     </div>
     <div class="sheet-actions">
-      <button type="button" class="btn btn-primary btn-block" id="btnShareX">分享到 X</button>
+      <button type="button" class="btn btn-primary btn-block" id="btnShareX" data-en="Share on X">分享到 X</button>
       <div class="result-actions-row">
-        <button type="button" class="btn btn-secondary" id="btnSheetCopy">複製</button>
-        <button type="button" class="btn btn-secondary" id="btnNativeShare" hidden>系統分享</button>
-        <button type="button" class="btn btn-secondary" id="btnSheetSaveImg">儲存圖片</button>
+        <button type="button" class="btn btn-secondary" id="btnSheetCopy" data-en="Copy">複製</button>
+        <button type="button" class="btn btn-secondary" id="btnNativeShare" hidden data-en="More apps">系統分享</button>
+        <button type="button" class="btn btn-secondary" id="btnSheetSaveImg" data-en="Save image">儲存圖片</button>
       </div>
-      <button type="button" class="btn btn-ghost btn-block" id="btnShareClose" data-close>關閉</button>
+      <button type="button" class="btn btn-ghost btn-block" id="btnShareClose" data-close data-en="Close">關閉</button>
     </div>
   </div>
 </dialog>
@@ -182,15 +380,13 @@ https://redwakame.github.io/factory</pre>
 <dialog class="modal modal-small" id="newDayModal" aria-labelledby="newDayTitle">
   <div class="modal-body center">
     <div class="newday-icon" aria-hidden="true">🏮</div>
-    <h2 id="newDayTitle" class="modal-title">新的謎匣送到了！</h2>
-    <p>台北時間已經跨日，來打開今天的謎匣吧。</p>
-    <button type="button" class="btn btn-primary btn-block" id="btnNewDayOk">確定</button>
+    <h2 id="newDayTitle" class="modal-title" data-en="A new box is here!">新的謎匣送到了！</h2>
+    <p data-en="It’s a new day in Taipei. Your next puzzle is ready.">台北時間已經跨日，來打開今天的謎匣吧。</p>
+    <button type="button" class="btn btn-primary btn-block" id="btnNewDayOk" data-en="Play now">確定</button>
   </div>
 </dialog>
 
-<noscript><p style="color:#F3ECDD;padding:20px;text-align:center">《謎匣》需要開啟 JavaScript 才能遊玩。</p></noscript>
+<noscript><p style="color:#F3ECDD;padding:20px;text-align:center">《謎匣》需要開啟 JavaScript 才能遊玩。<br><span lang="en">Enable JavaScript to play Mystery Box.</span></p></noscript>
 
-<script src="./puzzles.js"></script>
-<script src="./app.js"></script>
 </body>
 </html>
