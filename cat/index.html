@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#161536">
+  <title>占卜小貓｜今天的幸運色</title>
+  <meta name="description" content="選一個星座，讓小貓替你洗牌。抽一張今日運勢，試著調出你的幸運色！">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://redwakame.github.io/factory/cat/">
+  <meta property="og:title" content="占卜小貓 Fortune Cat">
+  <meta property="og:description" content="抽一張今日運勢，挑戰調出你的幸運色。Draw a card and mix your lucky color.">
+  <meta property="og:image" content="https://redwakame.github.io/factory/cat/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="占卜小貓 Fortune Cat">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body data-state="waiting">
+  <header>
+    <div class="brand"><img src="./mark.svg" width="44" height="44" alt=""><span data-en="Fortune Cat">占卜小貓</span></div>
+    <div class="tools">
+      <div class="languages" role="group" aria-label="語言">
+        <button lang="zh-Hant-TW" data-lang="zh" aria-label="中（繁體中文）" aria-pressed="true">中</button><span aria-hidden="true">/</span>
+        <button lang="en" data-lang="en" aria-label="EN (English)" aria-pressed="false">EN</button>
+      </div>
+      <button id="help" aria-label="玩法說明" aria-controls="rules" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.6"/><path d="M9 9.3a3 3 0 1 1 4.6 2.4q-1.6 1-1.6 2M12 17v.1"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="scene" aria-hidden="true">
+      <svg id="kitten" viewBox="0 0 520 308" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="fur" x2="0" y2="1">
+            <stop stop-color="#ffe9c6"/><stop offset=".53" stop-color="#fff7e1"/><stop offset=".88" stop-color="#ffefd3"/><stop offset="1" stop-color="#edb595"/>
+          </linearGradient>
+          <linearGradient id="ginger" x2=".5" y2=".95">
+            <stop stop-color="#de6d48"/><stop offset="1" stop-color="#ffb259"/>
+          </linearGradient>
+          <linearGradient id="gold" x1=".2" x2=".6" y2="1">
+            <stop stop-color="#fff5c2"/><stop offset=".45" stop-color="#ffcf6b"/><stop offset="1" stop-color="#de8b42"/>
+          </linearGradient>
+          <linearGradient id="velvet" x1=".1" x2=".74" y2=".95">
+            <stop stop-color="#aa96ed"/><stop offset=".31" stop-color="#664fbb"/><stop offset=".66" stop-color="#3d3385"/><stop offset="1" stop-color="#262257"/>
+          </linearGradient>
+          <linearGradient id="ribbon" x2=".2" y2=".99">
+            <stop stop-color="#ffad74"/><stop offset=".58" stop-color="#de6479"/><stop offset="1" stop-color="#9e375c"/>
+          </linearGradient>
+          <radialGradient id="iris" cx=".52" cy=".97" r=".68">
+            <stop stop-color="#e19054"/><stop offset=".46" stop-color="#783e50"/><stop offset=".78" stop-color="#382239"/><stop offset="1" stop-color="#261831"/>
+          </radialGradient>
+          <radialGradient id="blush"><stop stop-color="#fa8582"/><stop offset="1" stop-color="#fc9288" stop-opacity="0"/></radialGradient>
+          <radialGradient id="aura"><stop stop-color="#c18aff" stop-opacity=".62"/><stop offset="1" stop-color="#9771ff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="glass" cx=".37" cy=".15" r=".95">
+            <stop stop-color="#faf1ff"/><stop offset=".22" stop-color="#b599ff"/><stop offset=".5" stop-color="#8352d7"/><stop offset=".8" stop-color="#4930a6"/><stop offset="1" stop-color="#c9acff"/>
+          </radialGradient>
+          <linearGradient id="mist"><stop stop-color="#4d478a" stop-opacity="0"/><stop offset=".3" stop-color="#8670c8"/><stop offset=".65" stop-color="#8a79db"/><stop offset="1" stop-color="#41396e" stop-opacity="0"/></linearGradient>
+          <path id="twinkle" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12Z"/>
+          <path id="star" d="m0-12 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1Z"/>
+          <path id="crescent" d="M6-16A17 17 0 1 0 17 8 15 15 0 0 1 6-16Z"/>
+          <g id="eye">
+            <ellipse rx="19" ry="23" fill="url(#iris)" stroke="#311f38" stroke-width="2"/>
+            <ellipse cy="-4" rx="13" ry="16" fill="#20132b"/>
+            <ellipse cx="-6" cy="-9" rx="6.5" ry="7" fill="#fffdf1"/>
+            <circle cx="8" cy="1" r="3.3" fill="white"/>
+            <path d="M-7 16q7 4 13-1" fill="none" stroke="#ffc579" stroke-linecap="round" stroke-width="2.5"/>
+          </g>
+          <g id="paw" stroke="#492843" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+            <path fill="url(#fur)" d="M-23 9C-32-12-14-25 0-20 10-29 31-13 22 10 16 25-17 24-23 9Z"/>
+            <path d="M-10 16q-3-5-1-10M2 19Q0 12 3 8" fill="none" stroke="#d49b7d" stroke-width="2.6"/>
+          </g>
+          <g id="whiskers" fill="none" stroke="#59334c" stroke-width="3" stroke-linecap="round">
+            <path d="M178 179q-22-7-39-6M176 188q-25 1-34 7M181 197q-19 6-27 15"/>
+          </g>
+        </defs>
+
+        <!-- A miniature orrery behind the cat. -->
+        <ellipse cx="260" cy="155" rx="245" ry="152" fill="url(#aura)" opacity=".54"/>
+        <g fill="none" stroke="#f6cf86">
+          <path d="M105 245A171 171 0 1 1 415 245" opacity=".58"/>
+          <path d="M113 240A162 162 0 1 1 407 240" stroke-width="3" stroke-dasharray="1.2 8.2" opacity=".55"/>
+          <path d="M119 238A155 155 0 1 1 401 238" opacity=".25"/>
+          <ellipse cx="260" cy="182" rx="226" ry="57" transform="rotate(-14 260 182)" opacity=".32"/>
+          <circle cx="94" cy="138" r="5" fill="#ffdd96"/>
+          <circle cx="421" cy="121" r="3" fill="#ffdd96"/>
+        </g>
+        <g fill="#ffdb8c">
+          <use href="#crescent" transform="translate(394 59) rotate(-23) scale(1.28)"/>
+          <use href="#twinkle" class="glint" x="424" y="80"/>
+          <use href="#twinkle" transform="translate(82 96) scale(1.45)"/>
+          <use href="#twinkle" transform="translate(101 79) scale(.65)"/>
+          <use href="#twinkle" x="49" y="191"/>
+          <use href="#twinkle" x="469" y="158"/>
+          <use href="#twinkle" transform="translate(121 218) scale(.6)"/>
+          <use href="#twinkle" transform="translate(72 242) scale(.65)"/>
+          <use href="#twinkle" transform="translate(317 51) scale(.58)"/>
+          <circle cx="425" cy="155" r="3"/><circle cx="391" cy="139" r="1.7"/>
+          <circle cx="60" cy="143" r="2"/><circle cx="138" cy="127" r="2"/><circle cx="386" cy="98" r="2"/>
+          <circle cx="454" cy="89" r="1.7"/><circle cx="303" cy="24" r="1.5"/>
+        </g>
+        <g fill="#d1bbff">
+          <use href="#twinkle" transform="translate(115 160) scale(.77)"/>
+          <use href="#twinkle" transform="translate(428 196) scale(1.24)"/>
+          <use href="#twinkle" transform="translate(455 215) scale(.5)"/>
+          <circle cx="345" cy="28" r="2"/><circle cx="30" cy="156" r="2"/>
+        </g>
+        <path fill="url(#mist)" opacity=".37" d="M4 249q34-18 56 0 6-32 41-22 28-42 64-9l153-10q31-15 67 9 44-9 50 22 27-14 42 5 27-5 43 16l-260 19Z"/>
+        <ellipse cx="260" cy="269" rx="207" ry="17" fill="url(#mist)" opacity=".6"/>
+        <ellipse cx="260" cy="275" rx="149" ry="10" fill="#261a52" opacity=".65"/>
+
+        <g stroke="#482542" stroke-width="4.5" stroke-linejoin="round">
+          <!-- Ringed tail and velvet cloak. -->
+          <g class="tail">
+            <path fill="url(#ginger)" d="M330 235q34 4 41-25c9-43 55-30 43 15-8 35-44 49-80 36Z"/>
+            <path fill="#ba553d" stroke="none" d="M370 219q21 6 28 23-14-10-32-11l-6 5q19 9 17 23-9-12-26-14Z"/>
+            <path fill="url(#fur)" stroke="none" d="M376 205c9-29 48-24 35 18q-14-17-35-18"/>
+          </g>
+          <path fill="url(#velvet)" d="M191 191Q157 220 149 259q106 31 222 0-16-45-42-68Z"/>
+          <path d="M154 254q98 28 211 0" fill="none" stroke="url(#gold)" stroke-width="3"/>
+          <path d="M218 200q-22 20-18 55l119 2q0-39-16-56" fill="url(#fur)"/>
+          <path d="M185 209q79 74 151 0l-8-18H189Z" fill="url(#ribbon)"/>
+          <g class="head">
+            <path fill="url(#fur)" d="M158 148Q140 56 154 53q14-4 66 34 38-13 80 0 52-38 66-34 14 3-4 95 10 17 9 30l-7-2 7 12-9 1c-12 61-187 61-204 0l-9-1 7-12-7 2q0-17 9-30Z"/>
+            <path fill="url(#ginger)" stroke="none" d="M160 145Q144 59 155 55q15-2 65 35l-8 30q-34 3-52 39ZM300 90q51-37 65-35 10 4-5 92l-6 12c-3-15-32-32-52-30Z"/>
+            <path fill="#f59087" stroke="#b05457" stroke-width="3" d="M169 132q-9-28-9-61 23 11 40 32ZM351 132q10-28 9-61-24 11-40 32Z"/>
+            <path fill="#ffe8c6" stroke="none" d="m167 132-1-20 10 8 8-18 8 12 14-15 5 27ZM353 132l1-20-11 8-7-18-8 12-14-15-5 27Z"/>
+            <path fill="url(#ginger)" stroke="none" d="M194 113q13-42 91-26l33 13q-21 21-42 28-3-14-14-21-8 37-53 41-25 2-32-11Z"/>
+            <path stroke="#ca674b" stroke-width="6" stroke-linecap="round" d="m222 112-5 11m20-14-3 10m51-22 4 11"/>
+            <path fill="#f2b58e" stroke="none" d="M153 173q12-6 27 5l-17-1ZM151 185q14-6 28 4l-20-1ZM367 173q-12-6-27 5l17-1ZM369 185q-14-6-28 4l20-1Z"/>
+            <use href="#whiskers"/><use href="#whiskers" transform="translate(520 0) scale(-1 1)"/>
+            <g stroke="none">
+              <ellipse cx="194" cy="189" rx="25" ry="13" fill="url(#blush)"/>
+              <ellipse cx="326" cy="189" rx="25" ry="13" fill="url(#blush)"/>
+              <ellipse cx="260" cy="195" rx="40" ry="23" fill="#fffaf0"/>
+            </g>
+            <g class="eyes"><use href="#eye" x="211" y="165"/><use href="#eye" x="309" y="165"/></g>
+            <path class="smile" d="M194 171q16-22 34 0m64 0q17-22 34 0" fill="none" stroke-linecap="round" stroke-width="6"/>
+            <path class="mouth" d="M247 195q12 36 27-1" fill="#ff9293" stroke-width="3"/>
+            <path d="M241 191q9 12 19-3 10 15 19 3" fill="none" stroke-linecap="round" stroke-width="3.8"/>
+            <path d="M254 182q6-3 12 0 2 2-6 7-8-5-6-7Z" fill="#eb7c78" stroke-width="2.5"/>
+            <!-- Crooked hat with a hanging star and crescent pin. -->
+            <g transform="rotate(-9 248 92)">
+              <path d="M168 83C127 101 175 124 254 118s102-36 52-39Z" fill="#271f55"/>
+              <path d="M178 84C198 54 197-2 290 22q29 7 43-3-5 23-55 31 31 14 31 34Z" fill="url(#velvet)"/>
+              <path d="M184 78q17-44 41-51 12-5 43-2-44 1-51 43ZM277 47q-16 3-28-8 3 13 40 23Z" stroke="none" fill="#bfa4ff" opacity=".52"/>
+              <path d="M190 63q50 10 103-6l15 24q-56 21-133 4Z" fill="url(#ribbon)" stroke-width="3"/>
+              <path d="M169 78q54 14 130-3c51-10 43 14-13 24-104 17-165-21-117-21Z" fill="url(#velvet)"/>
+              <path d="M159 87q63 25 165-3" stroke="url(#gold)" stroke-width="3" fill="none"/>
+              <path stroke="#ffda87" stroke-width="2" d="M330 25v29"/>
+              <use href="#star" x="330" y="57" fill="url(#gold)" stroke-width="2"/>
+              <circle cx="254" cy="72" r="21" fill="#3a275e" stroke="url(#gold)" stroke-width="3.5"/>
+              <use href="#crescent" transform="translate(253 72) scale(.85)" stroke="none" fill="url(#gold)"/>
+              <use href="#twinkle" transform="translate(261 66) scale(.52)" fill="#fff1b7" stroke="none"/>
+              <use href="#twinkle" transform="translate(240 42) scale(.68)" fill="#ffeaab" stroke="none"/>
+              <circle cx="254" cy="33" r="2" stroke="none" fill="#ffeaab"/>
+            </g>
+          </g>
+        </g>
+        <!-- Crystal ball and paws. -->
+        <ellipse cx="260" cy="248" rx="98" ry="67" fill="url(#aura)" opacity=".67"/>
+        <path d="M235 266q4 16-13 20c-10 12 87 12 76 0q-17-5-13-20Z" fill="url(#gold)" stroke="#432446" stroke-width="4"/>
+        <circle cx="260" cy="241" r="44" stroke="#432446" stroke-width="4.5" fill="url(#glass)"/>
+        <circle id="orb" cx="260" cy="241" r="42"/>
+        <circle cx="260" cy="241" r="41" stroke="#ffdeff" stroke-width="2.5" fill="none"/>
+        <ellipse cx="246" cy="215" rx="13" ry="6" transform="rotate(-28 246 215)" fill="white" opacity=".8"/>
+        <circle cx="230" cy="228" r="3" fill="white"/>
+        <path d="M233 262q29 33 58-3-2 12-31 13Z" fill="#ffdfed" opacity=".7"/>
+        <g fill="#fff5b6" class="orb-star">
+          <use href="#twinkle" transform="translate(260 243) scale(1.65)"/>
+          <use href="#twinkle" transform="translate(278 231) scale(.72)"/>
+          <use href="#twinkle" transform="translate(243 253) scale(.54)"/>
+        </g>
+        <path d="M225 272q37 15 70 0l-3 9q-33 12-64 0Z" stroke="#4c2c4e" stroke-width="3" fill="url(#gold)"/>
+        <g class="left-paw"><use href="#paw" transform="translate(197 250) rotate(10)"/></g>
+        <g class="right-paw"><use href="#paw" transform="translate(323 250) rotate(-10)"/></g>
+        <g fill="#ffdf8c" class="glint">
+          <use href="#twinkle" transform="translate(154 251) scale(.8)"/>
+          <use href="#twinkle" transform="translate(387 257) scale(.6)"/>
+          <use href="#twinkle" transform="translate(355 241) scale(1.1)"/>
+          <use href="#twinkle" transform="translate(180 276) scale(.48)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="heading" aria-live="polite" aria-atomic="true">
+      <h1 tabindex="-1"><span id="prompt">選擇你的星座</span></h1>
+      <p class="meta"><time id="date"></time><i aria-hidden="true"></i><span id="context"></span></p>
+    </div>
+
+    <div id="signs" role="group" aria-labelledby="prompt"></div>
+
+    <section id="table" hidden aria-labelledby="prompt">
+      <div id="fan"></div>
+      <template id="cardTemplate">
+        <button class="card" type="button">
+          <span class="flip">
+            <span class="back">
+              <svg viewBox="0 0 100 155" aria-hidden="true">
+                <g fill="none" stroke="currentColor">
+                  <rect x="6" y="6" width="88" height="143" rx="5"/>
+                  <path d="M8 24Q23 23 24 8M76 8q1 15 16 16M8 131q15 0 16 16M76 147q1-16 16-16"/>
+                  <path d="m50 14 37 63-37 64-37-64Z" opacity=".58"/>
+                  <circle cx="50" cy="77" r="32"/>
+                  <circle cx="50" cy="77" r="28" stroke-dasharray="1 3" stroke-width="2"/>
+                </g>
+                <g fill="currentColor">
+                  <path d="m50 12 4 10-4 9-4-9ZM50 143l-4-10 4-9 4 9ZM11 11h6l-6 6ZM89 11v6l-6-6ZM11 144v-6l6 6ZM89 144h-6l6-6Z"/>
+                  <path d="M53 56a22 22 0 1 0 17 29 20 20 0 0 1-17-29"/>
+                  <path d="M62 60q0 9 8 10-8 1-8 10-1-9-9-10 8-1 9-10ZM50 33q0 6 5 6-5 1-5 6-1-5-5-6 5 0 5-6ZM50 110l4 6-4 6-4-6Z"/>
+                </g>
+              </svg>
+            </span>
+            <span class="front"><span class="emblem"></span><span class="role"></span></span>
+          </span>
+        </button>
+      </template>
+      <button id="skip" class="plain" data-en="Skip shuffle">跳過洗牌</button>
+    </section>
+
+    <section id="result" hidden aria-labelledby="prompt">
+      <div class="reading">
+        <p id="message"></p>
+        <div class="color-info">
+          <div id="chip"></div>
+          <div><p data-en="Lucky color today">今日幸運色</p><strong id="colorName"></strong> <code id="hex"></code></div>
+        </div>
+      </div>
+      <a class="primary" id="mixLink"><span data-en="Mix my lucky color">挑戰調出幸運色</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+      </a>
+      <div class="share">
+        <button id="copy">
+          <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 4q0-1-2-1H5q-2 0-2 2v9q0 2 2 2"/></svg>
+          <span data-en="Copy reading">複製分享</span>
+        </button>
+        <a id="post" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 2h6.3l4.9 6.7L20 2h2.4l-7.1 8.2L23 22h-6.2L11 13.9 4 22H1.6L10 12.4ZM6 3.8l11.7 16.4h2.2L8.3 3.8Z"/></svg>
+          <span data-en="Share on X">分享到 X</span>
+        </a>
+      </div>
+      <p id="copyStatus" role="status"></p>
+      <pre id="shareText" hidden></pre>
+    </section>
+    <button id="change" class="plain" hidden data-en="Choose another sign">改選其他星座</button>
+    <p id="storageNotice" hidden data-en="Storage is unavailable. Draws last only until this page is reloaded.">無法儲存到這個瀏覽器，重新整理後將失去抽牌紀錄。</p>
+    <p id="dailyNotice" role="status"></p>
+  </main>
+
+  <footer>
+    <nav><a href="../" data-en="Mystery Box">謎匣</a><span aria-hidden="true">✦</span><a href="../color/" data-en="Hue Note">拾色帖</a></nav>
+    <div class="credit">
+      <span data-en="A-Bin’s AI Lab">阿斌的 AI 實驗工廠</span>
+      <a href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer" data-en="Follow @adarobot666 on X">在 X 追蹤 @adarobot666</a>
+    </div>
+    <p data-en="For entertainment only">僅供娛樂</p>
+  </footer>
+
+  <dialog id="rules" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle" data-en="How to play">玩法說明</h2>
+    <ol>
+      <li data-en="Choose a zodiac sign. Wait for the shuffle or skip it, then tap one of the five cards.">選擇星座，等小貓洗好牌或跳過洗牌，再點選五張牌中的一張。</li>
+      <li data-en="Each sign gets one card a day in this browser. Come back at midnight in Taipei (UTC+8) to draw again.">每個星座每天可在這個瀏覽器抽一張。台北時間 00:00 換日後可以再抽。</li>
+      <li data-en="Take your lucky color to Hue Note and see how closely you can match it. It won’t affect your daily streak.">帶著幸運色去《拾色帖》試試調色，不會影響正式題連勝。</li>
+    </ol>
+    <form method="dialog"><button class="primary" data-en="Got it">知道了</button></form>
+  </dialog>
+  <noscript>請開啟 JavaScript 才能抽牌。 Enable JavaScript to draw a card.</noscript>
+</body>
+</html>

@@ -39,9 +39,11 @@
 
   <main>
     <div class="intro">
-      <div class="edition"><span id="issue"></span><i></i><time id="date"></time></div>
+      <div class="edition"><span id="issue"></span><i id="dateDot"></i><time id="date"></time></div>
       <h1 id="headline"><span id="prompt"></span><em id="accent"></em></h1>
       <p id="subtitle"><span id="progress"></span><strong id="verdict"></strong></p>
+      <p id="modeDetail" hidden></p>
+      <p id="comparison" hidden></p>
       <p id="countdown" role="timer">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></svg>
         <span data-en="Next color in">距離換色</span> <span id="timeLeft"></span>
@@ -121,7 +123,31 @@
         <button id="shareX" type="button" class="secondary" data-en="Share on X">分享到 X</button>
       </div>
       <p id="copyStatus" role="status"></p>
+      <button id="createPK" class="secondary" type="button" aria-controls="pkTools" aria-expanded="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M19 7v7m-3.5-3.5h7"/></svg>
+        <span data-en="Create a friend challenge">建立好友挑戰</span>
+      </button>
+      <div id="pkTools" hidden>
+        <p data-en="A new color. Can your friend beat your best score?">換個新色票，邀好友挑戰你的最佳分數！</p>
+        <a id="pkUrl" rel="noopener"></a>
+        <button type="button" id="copyPK" class="secondary" data-en="Copy link">複製挑戰連結</button>
+        <p id="pkStatus" role="status"></p>
+      </div>
     </section>
+
+    <nav class="mode-links">
+      <button class="secondary" type="button" id="replay" hidden data-en="Play again">再玩一次</button>
+      <a id="dailyLink" href="./" hidden data-en="Back to today’s game">回到今日正式題</a>
+      <a id="bonus1" href="./?mode=bonus&amp;n=1">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>
+        <span data-en="Bonus 1">加碼 1</span>
+      </a>
+      <a id="bonus2" href="./?mode=bonus&amp;n=2">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>
+        <span data-en="Bonus 2">加碼 2</span>
+      </a>
+    </nav>
+    <p id="practiceNote" hidden data-en="This challenge doesn’t affect daily stats or streaks.">本次挑戰不列入每日統計與連勝。</p>
 
     <section id="attempts" aria-labelledby="historyTitle">
       <div class="section-title">
@@ -134,7 +160,7 @@
     <p id="storageNotice" hidden data-en="Storage is unavailable. Progress will last only until you close or refresh this page.">無法使用瀏覽器儲存空間，重新整理或關閉頁面後將失去進度。</p>
     <p id="live" class="sr-only" role="status"></p>
   </main>
-  <footer><span data-en="A new color every midnight in Taipei">每天台北時間 00:00 換色</span></footer>
+  <footer><span id="dailyFooter" data-en="A new color every midnight in Taipei">每天台北時間 00:00 換色</span></footer>
 
   <dialog id="newDayDialog" aria-labelledby="newDayTitle">
     <img src="./mark.svg" alt="" width="62" height="60">
@@ -164,7 +190,8 @@
       <li data-en="Match the target on the left. Slide Hue to change the color family, Saturation for intensity and Lightness for brightness. Use − and + to fine-tune.">試著調出左邊的目標色。移動滑桿調整色相、飽和度和亮度，按 − 或 ＋ 微調。</li>
       <li data-en="Submit up to five mixes. Each score measures how close the colors look. The arrows suggest what to change next.">最多送出 5 次。吻合度越高，代表兩色看起來越接近。箭頭會指出下一次的調整方向。</li>
       <li data-en="Reach 95% to finish immediately, or finish any time after your first try. Your best score counts. At least 85% earns a win.">達到 95% 立即結束，送出 1 次後也能自行結束。採計最高吻合度，達到 85% 就算成功。</li>
-      <li data-en="Everyone gets the same target at midnight in Taipei (UTC+8). Previews don’t affect stats.">台北時間每天 00:00 換色，所有人挑戰同一色。試玩不列入統計。</li>
+      <li id="dailyRule" data-en="Everyone gets the same target at midnight in Taipei (UTC+8). Previews don’t affect stats.">台北時間每天 00:00 換色，所有人挑戰同一色。試玩不列入統計。</li>
+      <li id="challengeRule" hidden></li>
     </ol>
     <button class="primary dismiss" data-en="Got it">知道了</button>
   </dialog>
