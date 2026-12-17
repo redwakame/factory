@@ -130,6 +130,9 @@ function translate() {
   $('helpBtn').setAttribute('aria-label', $('helpTitle').textContent);
   $('dailyRule').hidden = !daily;
   $('challengeRule').hidden = daily;
+  if (mode.kind === 'bonus') {
+    $('dailyFooter').textContent = t('加碼題每天台北時間 00:00 換色', 'New bonus colors at midnight in Taipei');
+  }
   if (!daily) {
     const rule = replayable
       ? t('結算後可以再玩一次。', 'You can play again after finishing.')
@@ -168,9 +171,8 @@ function renderMode(best) {
   } else {
     $('comparison').textContent = '';
   }
-  $('countdown').hidden = daily ? !round.finished : mode.kind !== 'bonus';
-  $('dailyFooter').hidden = !daily;
-  $('bonusFooter').hidden = mode.kind !== 'bonus';
+  $('countdown').hidden = $('dailyFooter').hidden = !daily && mode.kind !== 'bonus';
+  if (daily) $('countdown').hidden = !round.finished;
   $('bonus1').hidden = $('bonus2').hidden = !daily;
   $('dailyLink').hidden = $('practiceNote').hidden = daily;
   $('replay').hidden = !replayable || !round.finished;
