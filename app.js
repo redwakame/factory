@@ -93,13 +93,13 @@
   }
   function validProgress(p) {
     if (p?.version !== 1 || !count(p.level) || p.level >= PUZZLES.length ||
-        !Array.isArray(p.levels) || p.levels.length !== PUZZLES.length ||
+        !Array.isArray(p.levels) || p.levels.length > PUZZLES.length || p.level >= p.levels.length ||
         !p.levels.every((entry, i) => validLevel(entry, i, p.level)) ||
         !validStats(p.stats) || typeof p.seenHelp !== 'boolean') return false;
     const current = p.levels[p.level];
     const validTime = (time, required) => required ? count(time) && time > 0 && time <= 8640000000000000 : time === null;
     return validTime(p.retryUnlockAt, current.finished && !current.solved) &&
-      validTime(p.nextUnlockAt, current.solved && p.level < PUZZLES.length - 1);
+      validTime(p.nextUnlockAt, current.solved && p.level < p.levels.length - 1);
   }
 
   let progress, puzzle, state, saved;
@@ -115,6 +115,13 @@
     if (validProgress(parsed)) {
       progress = parsed;
       saved = raw;
+      // 題庫只在尾端加題。原本通關的玩家直接接新關，正在等待的人沿用舊時間戳。
+      const oldCount = progress.levels.length;
+      if (oldCount < PUZZLES.length) {
+        if (progress.levels[oldCount - 1].solved) progress.level = oldCount;
+        while (progress.levels.length < PUZZLES.length) progress.levels.push(emptyLevel());
+        save();
+      }
     } else {
       progress = startRound();
       save();

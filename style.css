@@ -110,7 +110,8 @@ body {
 .top-n::after { transform: scaleX(-1); }
 .puzzle-title {
   font-family: var(--serif); font-size: clamp(24px, 6.8vw, 32px); line-height: 1.35;
-  margin: 3px 0; letter-spacing: .08em; text-shadow: 0 2px 8px #11162b;
+  margin: 3px auto; padding: 0 18%; letter-spacing: .06em; text-shadow: 0 2px 8px #11162b;
+  text-wrap: balance; overflow-wrap: anywhere;
 }
 .difficulty { color: var(--gold); font-size: 16px; line-height: 1.5; letter-spacing: .16em; }
 
