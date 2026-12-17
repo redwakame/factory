@@ -128,8 +128,13 @@ function renderMode(best) {
   $('modeDetail').textContent = detail.join(' · ');
   const compare = round.finished && mode.kind === 'pk' && mode.score !== null;
   $('comparison').hidden = !compare;
-  $('comparison').textContent = compare
-    ? t('你 ', 'You ') + best.score + '% vs ' + t('好友 ', 'Friend ') + mode.score + '%' : '';
+  if (compare) {
+    const outcome = best.score === mode.score ? t('平手', 'Tie')
+      : best.score > mode.score ? t('你贏了', 'You win') : t('你輸了', 'You lose');
+    $('comparison').textContent = outcome + ' · ' + t('你 ', 'You ') + best.score + '% vs ' + t('好友 ', 'Friend ') + mode.score + '%';
+  } else {
+    $('comparison').textContent = '';
+  }
   $('countdown').hidden = $('dailyFooter').hidden = !daily && mode.kind !== 'bonus';
   $('bonus1').hidden = $('bonus2').hidden = !daily;
   $('dailyLink').hidden = $('practiceNote').hidden = daily;
