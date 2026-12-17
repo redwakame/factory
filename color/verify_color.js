@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { targetHex, hslToHex, hexToLab, deltaE00, matchPercent, directionHints } from './color-math.js';
 import {
-  LAUNCH_DATE, parseMode, dayAt, createPK, countdownText, newRound, submitMix,
+  ROUNDS_KEY, TIERS, highestTier, startRounds, validRounds, finishRound, advanceRound,
+  parseMode, dayAt, createPK, countdownText, newRound, submitMix,
   bestAttempt, verdict, statistics, shareText
 } from './game.js';
 
+// Regression vectors for the seed function used by the original game.
 const seeds = [
   ['2026-12-18', '#B58D36'],
   ['2026-12-19', '#43CBAE'],
@@ -77,36 +79,109 @@ for (const [a, b, expected] of reference) {
 }
 console.log(`PASS ${reference.length} Sharma CIEDE2000 pairs in both orders`);
 
-const launch = Date.parse(LAUNCH_DATE + 'T00:00:00+08:00');
-const oneDay = 86400000;
-assert.equal(dayAt(launch - 1).trial, true);
-assert.equal(dayAt(launch - 1).midnight, launch);
-assert.equal(dayAt(launch).number, 1);
-assert.equal(dayAt(launch + oneDay - 1).number, 1);
-assert.equal(dayAt(launch + oneDay).number, 2);
-for (const [date, hex] of seeds) {
-  assert.equal(dayAt(Date.parse(date + 'T00:00:00+08:00')).target, hex);
-}
-console.log('PASS Taipei midnight, launch and trial');
-
 const boundary = Date.parse('2026-12-17T16:00:00Z');
-assert.equal(dayAt(boundary - 1).target, '#6040BF');
-assert.equal(dayAt(boundary).target, '#B58D36');
-for (const [offset, expected] of [
-  [-45296000, '12:34:56'], [-3723500, '01:02:04'], [-2000, '00:00:02'],
-  [-1000, '00:00:01'], [-1, '00:00:01'], [0, '24:00:00'], [1000, '23:59:59']
+const oneDay = 86400000;
+const threeHours = 10800000;
+const main = startRounds();
+assert.equal(ROUNDS_KEY, 'huenote:rounds');
+assert.deepEqual(main, {
+  version: 2, roundIndex: 0, target: '#5FD361', mix: [210, 15, 80],
+  attempts: [], finished: false, nextUnlockAt: null, results: []
+});
+assert.ok(validRounds(main));
+assert.equal(advanceRound(main, boundary + 10 * oneDay), false);
+assert.deepEqual(startRounds(), main);
+
+// Simulate JSON storage and a reload with an already-saved target.
+const reload = state => JSON.parse(JSON.stringify(state));
+const stored = reload({ ...main, target: '#00FF00' });
+assert.ok(validRounds(stored));
+assert.equal(advanceRound(stored, boundary + oneDay), false);
+assert.equal(stored.target, '#00FF00');
+assert.equal(finishRound(stored, boundary), false);
+assert.deepEqual(stored.results, []);
+console.log('PASS round 0 target, restored target and no calendar rollover');
+
+const end = boundary - 5000;
+submitMix(main, main.target);
+assert.equal(finishRound(main, end), false);
+main.finished = true; // Finish button
+assert.ok(finishRound(main, end));
+assert.deepEqual(main.results, [{ roundIndex: 0, best: 36 }]);
+const due = end + threeHours;
+assert.equal(main.nextUnlockAt, due);
+assert.ok(validRounds(main));
+for (const [elapsed, remaining] of [
+  [0, '03:00:00'], [1, '03:00:00'], [1000, '02:59:59'], [5000, '02:59:55'],
+  [threeHours - 3723500, '01:02:04'], [threeHours - 1, '00:00:01']
 ]) {
-  const now = boundary + offset;
-  assert.equal(countdownText(dayAt(now).midnight - now), expected);
+  const restored = reload(main);
+  assert.equal(finishRound(restored, end + elapsed), false);
+  assert.equal(advanceRound(restored, end + elapsed), false);
+  assert.equal(countdownText(restored.nextUnlockAt - (end + elapsed)), remaining);
+  assert.deepEqual(restored, main);
 }
-console.log('PASS countdown to Taipei midnight and unchanged preview color');
+assert.equal(countdownText(0), '00:00:00');
+assert.equal(countdownText(-1), '00:00:00');
+const next = reload(main);
+assert.ok(advanceRound(next, due));
+assert.deepEqual(next, {
+  ...startRounds(), roundIndex: 1, target: '#AA79E2', results: main.results
+});
+assert.ok(validRounds(next));
+const late = reload(main);
+assert.ok(advanceRound(late, due + 20 * oneDay));
+assert.equal(advanceRound(late, due + 21 * oneDay), false);
+assert.deepEqual(late, next);
+console.log('PASS one result, stable 3-hour deadline, countdown and single advance at or after expiry');
+
+next.mix = [268, 64, 68];
+submitMix(next, next.target);
+assert.equal(bestAttempt(next).score, 100);
+assert.ok(finishRound(next, due));
+assert.ok(validRounds(next));
+assert.equal(next.nextUnlockAt, due + threeHours);
+assert.deepEqual(next.results, [{roundIndex: 0, best: 36}, {roundIndex: 1, best: 100}]);
+assert.ok(advanceRound(next, due + threeHours));
+assert.equal(next.target, '#C39B22');
+const threshold = startRounds();
+threshold.mix = [108, 57, 60];
+submitMix(threshold, threshold.target);
+assert.ok(finishRound(threshold, end));
+assert.equal(threshold.results[0].best, 95);
+const limit = startRounds();
+submitMix(limit, limit.target);
+limit.mix = [0, 100, 50];
+for (let i = 1; i < 5; i++) submitMix(limit, limit.target);
+assert.ok(finishRound(limit, end));
+assert.ok(validRounds(limit));
+assert.equal(limit.nextUnlockAt, due);
+assert.equal(limit.results[0].best, 36);
+console.log('PASS automatic settlement on 95%, 100% or five guesses, including an earlier best');
+
+for (const bad of [
+  null, [], { ...next, version: 1 }, { ...next, roundIndex: -1 }, { ...next, target: '#f00' },
+  { ...next, mix: [360, 0, 0] }, { ...next, attempts: [null] },
+  { ...next, nextUnlockAt: due }, { ...main, nextUnlockAt: null },
+  { ...main, results: [] }, { ...main, results: [{ roundIndex: 0, best: 95 }] },
+  { ...main, attempts: [] }, { ...next, results: [null, null] },
+  { ...next, results: [main.results[0], main.results[0]] }
+]) assert.equal(validRounds(bad), false);
+console.log('PASS malformed saves, inconsistent results and duplicate round indices rejected');
+
+assert.deepEqual(TIERS, [80, 85, 90, 95, 97]);
+for (const [score, tier] of [
+  [0, 0], [79, 0], [80, 80], [84, 80], [85, 85], [89, 85],
+  [90, 90], [94, 90], [95, 95], [96, 95], [97, 97], [100, 97]
+]) assert.equal(highestTier(score), tier);
+console.log('PASS highest achieved tier at all five boundaries');
 
 for (const [scores, zh, en] of [
   [[98, 99, 100], '完美拾色', 'Perfect match'],
   [[95, 96, 97], '幾乎一模一樣', 'Almost identical'],
   [[85, 90, 94], '很接近', 'Very close'],
   [[70, 75, 84], '有點像', 'Getting there'],
-  [[0, 60, 69], '明天再挑戰', 'Try again tomorrow']
+  [[0, 60, 69], '再接再厲', 'Keep trying']
 ]) {
   for (const score of scores) {
     assert.equal(verdict(score, 'zh'), zh);
@@ -138,24 +213,31 @@ assert.equal(five.attempts.length, 5);
 assert.equal(bestAttempt(five).score, 84);
 console.log('PASS 95% auto-finish, five-try limit and best score');
 
-const dateAt = n => dayAt(launch + n * oneDay).date;
 const scores = {
-  [dateAt(-1)]: 100, [dateAt(0)]: 85, [dateAt(1)]: 99,
-  [dateAt(2)]: 84, [dateAt(4)]: 92
+  '2026-12-22': 92, '2026-12-18': 85, '2026-12-20': 84, '2026-12-19': 99
 };
-assert.equal(statistics(scores, dateAt(1)).streak, 2);
-assert.equal(statistics(scores, dateAt(2)).streak, 0);
-assert.deepEqual(statistics(scores, dateAt(5)), {
+assert.deepEqual(statistics({}), { played: 0, streak: 0, longest: 0, record: 0, rate: 0, average: 0 });
+assert.deepEqual(statistics(scores), {
   played: 4, streak: 1, longest: 2, record: 99, rate: 75, average: 90
 });
-assert.equal(statistics(scores, dateAt(6)).streak, 0);
-console.log('PASS win, loss, skipped days, best and average');
+assert.deepEqual(statistics(scores, next.results), {
+  played: 6, streak: 1, longest: 2, record: 100, rate: 67, average: 82.7
+});
+const legacy = { '2026-12-16': 85, '2026-12-18': 92, '2026-02-29': 100 };
+assert.equal(statistics(legacy).longest, 1);
+assert.equal(statistics(legacy, [{ roundIndex: 0, best: 90 }]).streak, 2);
+assert.equal(statistics(legacy, [{ roundIndex: 0, best: 84 }]).streak, 0);
+console.log('PASS legacy and round stats, skipped days, streak, best and average');
 
 const link = 'https://redwakame.github.io/factory/color/';
 assert.equal(shareText([50, 85, 96], 3, 'zh'),
-  '🎨 拾色帖 #3　最佳 96%\n🌘\n🌖\n🌕\n' + link);
+  '🎨 拾色帖 第 3 輪　最佳 96%\n🌘\n🌖\n🌕\n' + link);
 assert.equal(shareText([49, 69, 70, 94, 95], 3, 'en'),
-  '🎨 Hue Note #3  Best 95%\n🌑\n🌘\n🌗\n🌖\n🌕\n' + link);
+  '🎨 Hue Note Round 3  Best 95%\n🌑\n🌘\n🌗\n🌖\n🌕\n' + link);
+assert.equal(shareText([45, 100], 1, 'zh'),
+  '🎨 拾色帖 第 1 輪　100% 完美命中！\n🌑\n🌕\n' + link);
+assert.equal(shareText([100], 1, 'en'),
+  '🎨 Hue Note Round 1  100% jackpot!\n🌕\n' + link);
 console.log('PASS exact spoiler-free zh/en shares and all five moon bands');
 
 const lucky = parseMode('?mode=lucky&hex=f27a6b&sign=aries&role=love&d=2026-12-19');
@@ -176,7 +258,7 @@ for (const invalid of [
   'mode=pk&seed=', 'mode=pk&seed=12345678901234567', 'mode=pk&seed=a%2Fb',
   'mode=bonus&n=01', 'mode=bonus&n=3', 'hex=abcdef&seed=test'
 ]) {
-  assert.deepEqual(dayAt(boundary, parseMode(invalid)), dayAt(boundary));
+  assert.deepEqual(parseMode(invalid), { kind: 'daily' });
 }
 console.log('PASS lucky metadata, mode priority, invalid URL fallback and date-scoped progress');
 
@@ -198,4 +280,16 @@ assert.equal(created.origin + created.pathname, link);
 assert.match(created.search, /^\?mode=pk&seed=[A-Za-z0-9_-]{6}&score=100$/);
 assert.equal(parseMode(created.search).score, 100);
 assert.ok(shareText([95], 1, 'zh', pk).endsWith(link + '?mode=pk&seed=K7P2QX&score=95'));
+for (const [mode, destination] of [
+  [lucky, 'https://redwakame.github.io/factory/cat/'],
+  [parseMode('?mode=bonus&n=2'), link + '?mode=bonus&n=2'],
+  [pk, link + '?mode=pk&seed=K7P2QX&score=100']
+]) {
+  for (const lang of ['zh', 'en']) {
+    const text = shareText([100], 1, lang, mode);
+    assert.ok(text.includes(lang === 'zh' ? '100% 完美命中！' : '100% jackpot!'));
+    assert.ok(text.endsWith(destination));
+    assert.ok(!text.includes(lucky.hex));
+  }
+}
 console.log('PASS bonus rollover, fixed PK target, friend scores and challenge links');
