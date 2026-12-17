@@ -6,38 +6,47 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const browser = {};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'puzzles.js'), 'utf8'), { window: browser });
-const puzzles = browser.MIZIA_PUZZLES;
+function loadBank(file, key) {
+  const browser = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), { window: browser });
+  return browser[key];
+}
 const text = s => typeof s === 'string' && !!s.trim();
 const normalized = s => s.normalize('NFKC').replace(/\s+/g, '');
-const titles = new Set();
 
-assert.ok(Array.isArray(puzzles));
-assert.equal(puzzles.length, 100, '總關數');
-for (const [index, p] of puzzles.entries()) {
-  const tag = '第 ' + (index + 1) + ' 關';
-  assert.equal(p.bankId, index + 1, tag + ' 題號不連續');
-  for (const field of ['title', 'scene', 'question', 'answerId', 'explanation']) {
-    assert.ok(text(p[field]), tag + ' 缺少 ' + field);
+function validate(puzzles, lang) {
+  const titles = new Set();
+
+  assert.ok(Array.isArray(puzzles));
+  assert.equal(puzzles.length, 108, '總關數');
+  for (const [index, p] of puzzles.entries()) {
+    const tag = lang + ' 第 ' + (index + 1) + ' 關';
+    assert.equal(p.bankId, index + 1, tag + ' 題號不連續');
+    for (const field of ['title', 'scene', 'question', 'answerId', 'explanation']) {
+      assert.ok(text(p[field]), tag + ' 缺少 ' + field);
+    }
+    assert.ok(!titles.has(normalized(p.title)), tag + ' 標題重複');
+    titles.add(normalized(p.title));
+    assert.ok(Number.isInteger(p.difficulty) && p.difficulty >= 1 && p.difficulty <= 5, tag + ' 難度');
+    for (const list of [p.clues, p.bonusHints]) {
+      assert.ok(Array.isArray(list) && list.length >= 2 && list.every(text), tag + ' 線索或提示不完整');
+      assert.equal(new Set(list.map(normalized)).size, list.length, tag + ' 重複線索或提示');
+    }
+    assert.equal(p.bonusHints.length, 2, tag + ' 應有兩條加碼提示');
+    assert.ok(Array.isArray(p.options) && p.options.length === 4, tag + ' 選項數');
+    for (const [i, option] of p.options.entries()) {
+      assert.equal(option.id, 'opt' + i, tag + ' 選項 ID');
+      assert.ok(text(option.label) && text(option.icon), tag + ' 選項內容');
+    }
+    if (lang === 'EN') {
+      const copy = [p.title, p.scene, p.question, ...p.clues, ...p.bonusHints, p.explanation,
+        ...p.options.map(o => o.label)];
+      for (const field of copy) assert.doesNotMatch(field, /\p{Script=Han}/u, tag + ' 英文版含漢字');
+    }
+    assert.equal(new Set(p.options.map(o => normalized(o.label))).size, 4, tag + ' 選項文字重複');
+    assert.equal(p.options.filter(o => o.id === p.answerId).length, 1, tag + ' 答案 ID');
   }
-  assert.ok(!titles.has(normalized(p.title)), tag + ' 標題重複');
-  titles.add(normalized(p.title));
-  assert.ok(Number.isInteger(p.difficulty) && p.difficulty >= 1 && p.difficulty <= 5, tag + ' 難度');
-  for (const list of [p.clues, p.bonusHints]) {
-    assert.ok(Array.isArray(list) && list.length >= 2 && list.every(text), tag + ' 線索或提示不完整');
-    assert.equal(new Set(list.map(normalized)).size, list.length, tag + ' 重複線索或提示');
-  }
-  assert.equal(p.bonusHints.length, 2, tag + ' 應有兩條加碼提示');
-  assert.ok(Array.isArray(p.options) && p.options.length === 4, tag + ' 選項數');
-  for (const [i, option] of p.options.entries()) {
-    assert.equal(option.id, 'opt' + i, tag + ' 選項 ID');
-    assert.ok(text(option.label) && text(option.icon), tag + ' 選項內容');
-  }
-  assert.equal(new Set(p.options.map(o => normalized(o.label))).size, 4, tag + ' 選項文字重複');
-  assert.equal(p.options.filter(o => o.id === p.answerId).length, 1, tag + ' 答案 ID');
 }
-console.log('PASS 100 關，題號 1–100 連續，標題不重複，欄位完整，每關 4 個不同選項及 2 條加碼提示。');
 
 // 將題意獨立寫成限制式。完整配置可能不只一種，但題目問的選項必須唯一。
 // 題幹、線索或選項順序有改動時，也要一併核對下方對應關卡的模型。
@@ -46,21 +55,37 @@ function perm(values) {
   if (values.length < 2) return [values];
   return values.flatMap((v, i) => perm(values.filter((_, j) => i !== j)).map(rest => [v, ...rest]));
 }
-const checked = new Set();
-function check(id, possible) {
-  assert.ok(!checked.has(id), '重複驗算第 ' + id + ' 關');
-  const p = puzzles[id - 1];
-  const candidates = [...new Set(possible)];
-  const tag = '第 ' + id + ' 關〈' + p.title + '〉';
-  assert.equal(candidates.length, 1, tag + ' 無解或有多解 ' + JSON.stringify(candidates));
-  const i = candidates[0];
-  assert.ok(Number.isInteger(i) && i >= 0 && i < 4, tag + ' 選項索引錯誤');
-  assert.equal(p.options[i].id, p.answerId, tag + ' 答案與推導不符');
-  checked.add(id);
+
+// 兩份題庫各自執行所有模型。等價的線索共用位置代號，字謎則讀取各語言的選項與字串。
+function solve(puzzles, lang) {
+  validate(puzzles, lang);
+  const checked = new Map();
+  function check(id, possible) {
+    assert.ok(!checked.has(id), '重複驗算第 ' + id + ' 關');
+    const p = puzzles[id - 1];
+    const candidates = [...new Set(possible)];
+    const tag = lang + ' 第 ' + id + ' 關〈' + p.title + '〉';
+    assert.equal(candidates.length, 1, tag + ' 無解或有多解 ' + JSON.stringify(candidates));
+    const i = candidates[0];
+    assert.ok(Number.isInteger(i) && i >= 0 && i < 4, tag + ' 選項索引錯誤');
+    assert.equal(p.options[i].id, p.answerId, tag + ' 答案與推導不符');
+    checked.set(id, p.options[i].id);
+  }
+
+  const context = {
+    check, puzzles, english: lang === 'EN',
+    labels: id => puzzles[id - 1].options.map(o => o.label)
+  };
+  for (const group of [intro, neighborhood, travel, campus, workshop, market, mystery, coast, museum]) {
+    group(context);
+  }
+  assert.equal(checked.size, puzzles.length, lang + ' 每關都要有對應的驗算');
+  console.log('PASS ' + lang + ' 1–108 關欄位完整，每關 4 個不同選項、2 條加碼提示，邏輯模型均推得唯一正解。');
+  return checked;
 }
 
 // 第 1–8 關。位置與顏色依題目列出的順序從 0 編號。
-{
+function intro({ check }) {
   const three = perm(range(3));
   const four = perm(range(4));
   // 1 花花沒到，豆豆緊跟蔥蔥，糰糰殿後。
@@ -109,7 +134,7 @@ function check(id, possible) {
 }
 
 // 第 9–20 關
-{
+function neighborhood({ check, english, labels, puzzles }) {
   // 9. 依口味、是否加蛋還原每份吐司的旗色與支數。
   const toast = ['薯泥加蛋', '火腿加蛋', '火腿無蛋', '薯泥無蛋'];
   check(9, range(4).filter(i => {
@@ -136,9 +161,15 @@ function check(id, possible) {
   const direction = compass[(compass.indexOf('右') + 2 + 1) % 4];
   check(13, range(4).filter(i => ['上', '下', '左', '右'][i] === direction));
 
-  // 14. 林、淋、沫、沐的左右部件。
-  const parts = [['木', '木'], ['氵', '林'], ['氵', '末'], ['氵', '木']];
-  check(14, range(4).filter(i => parts[i][0] === '氵' && parts[i][1] === '木'));
+  // 14. 中文拆偏旁，英文則從線索中的兩個單字各取一半。
+  if (english) {
+    const [a, b] = puzzles[13].clues.map(c => c.match(/\b[A-Z]{4}\b/)[0]);
+    const word = a.slice(0, 2) + b.slice(2);
+    check(14, [labels(14).indexOf(word)]);
+  } else {
+    const parts = { 林: '木木', 淋: '氵林', 沫: '氵末', 沐: '氵木' };
+    check(14, range(4).filter(i => parts[labels(14)[i]] === '氵木'));
+  }
 
   // 15. 星期一到星期日共交班六次。
   const duty = ['琪琪', '小傑', '元元', '小滿'];
@@ -175,7 +206,7 @@ function check(id, possible) {
 }
 
 // 第 21–36 關
-{
+function travel({ check }) {
   const four = range(4);
 
   // 21 登船券的圖案必須同時符合相鄰關係與星形標記。
@@ -254,7 +285,7 @@ function check(id, possible) {
 }
 
 // 第 37–52 關
-{
+function campus({ check, english, labels }) {
   const four = range(4);
   const orders = perm(four);
   // 37：枚舉六場勝負。選手依序是子謙、思妤、岳衡、立言。
@@ -268,9 +299,10 @@ function check(id, possible) {
     return four.filter(i => wins[reports[i][0]].includes(reports[i][1]));
   }));
 
-  // 38：詞尾必須能接上下一張的詞首。
-  const cards = ['名人','聞名','人名','名字','新聞'];
-  check(38, perm(cards).filter(p => four.every(i => p[i][1] === p[i + 1][0])).map(p => cards.indexOf(p[2])));
+  // 38. 五張卡的末字（字母）和下一張的首字（字母）相同。
+  const cards = [...labels(38), english ? 'ACTION' : '新聞'];
+  check(38, perm(cards).filter(p => four.every(i => p[i].endsWith(p[i + 1][0])))
+    .map(p => cards.indexOf(p[2])));
 
   // 39：七個起音逐一試奏。
   check(39, range(7).map(i => i + 1).filter(x => x + 4 <= 7 && x + 2 + x + 4 === 12)
@@ -293,9 +325,9 @@ function check(id, possible) {
   ).map(p => [p[1],p[2],p[3],p[0]].indexOf(0)));
 
   // 43：需要某本書時，只能繼續放書，或掃走最上層的那一本。
-  const scans = ['乙丁丙甲','丙甲乙丁','乙丁甲丙','丁丙甲乙'];
+  const scans = labels(43).map(normalized);
   check(43, four.filter(i => {
-    const queue = [...'甲乙丙丁'], stack = [];
+    const queue = [...(english ? 'ABCD' : '甲乙丙丁')], stack = [];
     return [...scans[i]].every(book => {
       while (queue.length && stack[stack.length - 1] !== book) stack.push(queue.shift());
       return stack.pop() === book;
@@ -367,7 +399,7 @@ function check(id, possible) {
 }
 
 // 第 53–68 關
-{
+function workshop({ check, english, labels, puzzles }) {
   const ids = range(4);
   const orders = perm(ids);
 
@@ -395,10 +427,11 @@ function check(id, possible) {
   const lightning = edits.reduce((t, [at, delta]) => at < 58 ? t + delta : t, 58);
   check(57, ids.filter(i => [43, 56, 66, 51][i] === lightning));
 
-  // 58. 如果第七格是標點，第六格留到下一行。
-  let copy = '沙鷗飛回港口，漁船靠岸。窗外飄起小雨。';
-  for (let row = 0; row < 2; row++) copy = copy.slice('，。'.includes(copy[6]) ? 5 : 6);
-  check(58, ids.filter(i => '靠岸窗外'[i] === copy[0]));
+  // 58. 讀取實際排版字串，行首不能放標點。
+  let copy = puzzles[57].scene.match(/[「“]([^」”]+)[」”]/)[1];
+  const marks = english ? ',.' : '，。';
+  for (let row = 0; row < 2; row++) copy = copy.slice(marks.includes(copy[6]) ? 5 : 6);
+  check(58, [labels(58).indexOf(copy[0])]);
 
   // 59. 找出所有合法三人組的交集，五位依序為主編、法務、插畫師、校對、譯者。
   const teams = perm(range(5)).map(order => order.slice(0, 3)).filter(team => {
@@ -407,13 +440,14 @@ function check(id, possible) {
   });
   check(59, range(5).filter(i => teams.length && teams.every(team => team.includes(i))));
 
-  // 60. 依原順序逐字放入或消去。
+  // 60. 用各語言的按鍵與選項模擬相鄰消字。
+  const keys = english ? 'WMF?PPMSS' : '風山火?林林山海海';
   check(60, ids.filter(i => {
     let text = '';
-    for (const ch of '風山火' + '風山火林'[i] + '林林山海海') {
+    for (const ch of keys.replace('?', labels(60)[i])) {
       text = text.endsWith(ch) ? text.slice(0, -1) : text + ch;
     }
-    return text === '風';
+    return text === keys[0];
   }));
 
   // 61. 推出同一件合金在三台秤上的讀數再取平均。
@@ -452,12 +486,15 @@ function check(id, possible) {
     bridge > tide && 6 + moon === 1 + Math.max(7 + field, 5 + bridge, 6 + tide)
   ).map(votes => votes.indexOf(0)));
 
-  // 66. 有放回地產生四字七格的全部序列。
-  const alphabet = '木火冰風';
+  // 66. 從線索讀取三個片段，用四種字卡窮舉七格片頭。
+  const alphabet = labels(66);
+  const strips = [...puzzles[65].clues[1].matchAll(/[「“]([^」”]+)[」”]/g)]
+    .map(m => m[1].split(english ? ' ' : '').map(word => alphabet.indexOf(word)).join(''));
+  assert.equal(strips.length, 3);
   const frames = [];
   for (const code of range(4 ** 7)) {
-    const clip = [...code.toString(4).padStart(7, '0')].map(i => alphabet[i]).join('');
-    if (['風冰冰', '木木火', '火冰風'].every(part => clip.includes(part))) frames.push(alphabet.indexOf(clip[3]));
+    const clip = code.toString(4).padStart(7, '0');
+    if (strips.every(part => clip.includes(part))) frames.push(Number(clip[3]));
   }
   check(66, frames);
 
@@ -482,7 +519,7 @@ function check(id, possible) {
 }
 
 // 第 69–84 關
-{
+function market({ check, english, labels, puzzles }) {
   // 69. 以雞排的可能價格逐一還原另外兩種單價。
   const bills = [];
   for (const chicken of range(101)) {
@@ -585,11 +622,15 @@ function check(id, possible) {
   check(79, cookieCounts.filter(n => n % 4 === 1 && n % 5 === 3 && n % 7 === 2)
     .map(n => [73, 93, 53, 33].indexOf(n)));
 
-  // 80. 各次回饋只計入同字同格的數量。
-  const hits = (order, guess) => order.filter((v, i) => v === guess[i]).length;
-  check(80, perm([...'茶鹽梅糖']).filter(order =>
-    hits(order, '茶鹽梅糖') === 0 && hits(order, '梅糖鹽茶') === 0 && hits(order, '茶梅糖鹽') === 1
-  ).map(order => ['鹽茶糖梅', '糖梅茶鹽', '梅糖茶鹽', '糖梅鹽茶'].indexOf(order.join(''))));
+  // 80. 各語言分別讀取三次嘗試與命中數，只算同字同格。
+  const pattern = english ? /^([ASTL]{4}) has (?:exactly )?(\d+) / : /^「(.{4})」恰?有 (\d+) /;
+  const guesses = puzzles[79].clues.map(clue => {
+    const [, guess, count] = pattern.exec(clue);
+    return { guess, count: Number(count) };
+  });
+  check(80, perm([...(english ? 'ASTL' : '茶鹽梅糖')]).filter(order =>
+    guesses.every(({ guess, count }) => order.filter((v, i) => v === guess[i]).length === count)
+  ).map(order => labels(80).indexOf(order.join(''))));
 
   {
     // 81. 八個起點逐一模擬。刪除一碗後，原索引指向順時針鄰碗。
@@ -638,7 +679,7 @@ function check(id, possible) {
 }
 
 // 第 85–100 關
-{
+function mystery({ check, english, labels, puzzles }) {
   // 85. 依序編號松、霧、鐘、茶、書、畫。前兩座橋分別為松茶、霧畫。
   const bridges = [[0, 3], [1, 5], [0, 4], [3, 4], [2, 1], [2, 5], [4, 2]];
   function walk(here, used) {
@@ -670,13 +711,14 @@ function check(id, possible) {
   const digits = range(10).slice(1);
   check(89, digits.flatMap(s => digits.flatMap(m => digits.filter(d =>
     new Set([s, m, d]).size === 3 && 11 * (s + m) === 101 * d + 10 * s
-  ).map(() => [6, 9, 7, 8].indexOf(m)))));
+  ).map(() => labels(89).indexOf(String(m))))));
 
-  // 90. 模擬先抄偶數位再抄奇數位的順序，求原文第 5、6 字。
+  // 90. 將兩種密文依複製及旋轉順序對應回原文第 5、6 格。
   const positions = [8, 6, 4, 2, 1, 3, 5, 7];
   for (let i = 0; i < 2; i++) positions.unshift(positions.pop());
-  const pair = [5, 6].map(n => '水尋燈邊月中山見'[positions.indexOf(n)]).join('');
-  check(90, ['見月', '燈邊', '邊水', '水邊'].flatMap((s, i) => s === pair ? [i] : []));
+  const cipher = puzzles[89].clues[1].match(english ? /\b([A-Z]{8})\b/ : /「(.{8})」/)[1];
+  const pair = [5, 6].map(n => cipher[positions.indexOf(n)]).join('');
+  check(90, [labels(90).indexOf(pair)]);
 
   // 91. 記錄上下端互換後，各座沙漏距離流完的時間。
   let short = 7, long = 11, elapsed = 0;
@@ -769,5 +811,114 @@ function check(id, possible) {
   }));
 }
 
-assert.equal(checked.size, puzzles.length, '每關都要有對應的驗算');
-console.log('PASS 100 關邏輯模型均推得唯一選項，與題庫答案相符。');
+// 第 101–104 關。兩種語言的數字、方位及選項順序相同。
+function coast({ check, labels }) {
+  const numbers = id => labels(id).map(s => Number(s.match(/[\d.]+/)[0]));
+  // 101 窮舉缺失的兩位數字，分別檢查一般和與加權和。
+  const codes = labels(101);
+  check(101, range(10).flatMap(a => range(10).filter(b =>
+    a + b === 11 && (3 + 2 * a + 3 * 4 + 4 * b) % 11 === 0
+  ).map(b => codes.indexOf('3' + a + '4' + b))));
+
+  // 102 跳躍長度各兩次，逐步排除連續相同與落水情況。
+  const fourth = [];
+  function hop(path, left, last) {
+    const stone = path.at(-1);
+    if (path.length === 7) {
+      if (stone === 12) fourth.push(numbers(102).indexOf(path[4]));
+      return;
+    }
+    for (const step of [1, 2, 3]) {
+      if (!left[step] || step === last || [1, 3, 6].includes(stone + step)) continue;
+      left[step]--;
+      hop([...path, stone + step], left, step);
+      left[step]++;
+    }
+  }
+  hop([0], [0, 2, 2, 2], 0);
+  check(102, fourth);
+
+  // 103 以第一次同時抵達時的差值校正第二次的抵達時差。
+  const west = numbers(103);
+  const delay = (7 - 3) - (2 - 0);
+  check(103, range(4).filter(i => ((9 - west[i]) - west[i]) / 1.5 === delay));
+
+  // 104 北、東、南、西依序編號，窮舉六個按鈕各按 0～3 次的所有組合。
+  const board = [[2, 0, 1], [0, 2, 3], [3, 1, 2]];
+  let minimum = Infinity;
+  for (let n = 0; n < 4 ** 6; n++) {
+    const presses = range(6).map(k => Math.floor(n / 4 ** k) % 4);
+    if (board.every((row, r) => row.every((arrow, c) =>
+      (arrow + presses[r] + presses[3 + c]) % 4 === 0))) {
+      minimum = Math.min(minimum, presses.reduce((a, b) => a + b, 0));
+    }
+  }
+  check(104, range(4).filter(i => numbers(104)[i] === minimum));
+}
+
+// 第 105–108 關
+function museum({ check, labels }) {
+  // 105. 木屑重量比 3:1，分別計算原木及新木的銀粉總量。
+  const fresh = 12 / 4;
+  check(105, range(4).filter(i => {
+    const age = parseInt(labels(105)[i], 10);
+    return fresh * 32 + (12 - fresh) * 32 / 2 ** (age / 200) === 132;
+  }));
+
+  // 106. 貓頭鷹、老虎、海豚、烏龜、大象。枚舉十場勝負。
+  const duels = range(5).flatMap(a => range(5).filter(b => a < b).map(b => [a, b]));
+  const holders = [];
+  for (let mask = 0; mask < 2 ** duels.length; mask++) {
+    const wins = range(5).map(() => []);
+    duels.forEach(([a, b], k) => {
+      if (mask & (1 << k)) wins[a].push(b);
+      else wins[b].push(a);
+    });
+    if (!wins[3].includes(2) || !wins[1].includes(2)) continue;
+    if (wins.every((row, i) => row.length === [3, 3, 2, 1, 1][i])) {
+      holders.push(wins.findIndex(row => row.includes(0)) - 1);
+    }
+  }
+  check(106, holders);
+
+  // 107. 枚舉開演時間，將跨日的時刻換回四位數。
+  const stamp = m => [Math.floor(m / 60) % 24, m % 60].map(n => String(n).padStart(2, '0')).join('');
+  const frames = [];
+  for (let start = 21 * 60; start < 24 * 60; start++) {
+    const digits = [...stamp(start)];
+    const duration = 4 * 60 + 52;
+    const end = start + duration;
+    if (end >= 30 * 60 || digits.reduce((n, d) => n + Number(d), 0) !== 7) continue;
+    if (digits.reverse().join('') === stamp(end)) {
+      frames.push(labels(107).map(time => time.replace(':', '')).indexOf(stamp(start + duration / 2)));
+    }
+  }
+  check(107, frames);
+
+  // 108. 枚舉三根內齒，逐一比較十組距離（含重複次數）。
+  const middles = [];
+  for (let a = 1; a < 11; a++) {
+    for (let b = a + 1; b < 12; b++) {
+      for (let c = b + 1; c < 13; c++) {
+        if (a >= 13 - c) continue;
+        const teeth = [0, a, b, c, 13];
+        const spans = teeth.flatMap((x, k) => teeth.slice(k + 1).map(y => y - x));
+        if (spans.sort((x, y) => x - y).join() === '1,2,4,5,6,7,8,9,11,13') {
+          middles.push(labels(108).indexOf(String(b)));
+        }
+      }
+    }
+  }
+  check(108, middles);
+}
+
+const zh = loadBank('puzzles.js', 'MIZIA_PUZZLES');
+const en = loadBank('puzzles.en.js', 'MIZIA_PUZZLES_EN');
+const zhAnswers = solve(zh, '繁中');
+const enAnswers = solve(en, 'EN');
+for (const [i, p] of zh.entries()) {
+  const tag = '第 ' + p.bankId + ' 關';
+  assert.equal(p.difficulty, en[i].difficulty, tag + ' 難度不一致');
+  assert.equal(zhAnswers.get(p.bankId), enAnswers.get(p.bankId), tag + ' 中英文解答不一致');
+}
+console.log('PASS 108 關中英文推導出的選項 ID 與難度一致。');

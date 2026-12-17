@@ -3,6 +3,7 @@
   'use strict';
 
   const PUZZLES = Array.isArray(window.MIZIA_PUZZLES) ? window.MIZIA_PUZZLES : [];
+  const english = new Map((window.MIZIA_PUZZLES_EN || []).map(p => [p.bankId, p]));
   const MAX_GUESSES = 3;
   const RETRY_MS = 15 * 60 * 1000;
   const NEXT_MS = 60 * 60 * 1000;
@@ -38,6 +39,10 @@
   }));
   function translate() {
     document.documentElement.lang = t('zh-Hant-TW', 'en');
+    for (const node of [el.puzzleView, el.puzzleTitle, el.scene, el.question, el.clues,
+      el.options, el.bonusList, el.explanationText]) {
+      node.lang = document.documentElement.lang;
+    }
     for (const {node, zh} of labels) {
       if (node.dataset.en) node.textContent = t(zh, node.dataset.en);
       else {
@@ -52,7 +57,9 @@
     el.shareImage.alt = t('燈籠成績圖片，可長按儲存', 'Lantern results. Press and hold to save.');
   }
   translate();
-  if (!PUZZLES.length) {
+  // 更新途中若兩份題庫版本不同，先保留存檔，避免用較短的舊題庫讀取新進度。
+  if (!PUZZLES.length || english.size !== PUZZLES.length ||
+      PUZZLES.some(p => english.get(p.bankId)?.answerId !== p.answerId)) {
     el.loadError.hidden = false;
     return;
   }
@@ -193,7 +200,6 @@
 
   function showLevel() {
     selected = null;
-    puzzle = PUZZLES[progress.level];
     state = progress.levels[progress.level];
     el.explanationBox.open = false;
     if (el.shareSheet.open) closeDialog(el.shareSheet);
@@ -271,7 +277,7 @@
     tag.className = 'bonus-tag';
     tag.textContent = t('加碼提示 ', 'Extra hint ') + (idx + 1);
     const p = document.createElement('p');
-    p.lang = 'zh-Hant-TW';
+    p.lang = el.puzzleView.lang;
     p.textContent = puzzle.bonusHints[idx];
     card.appendChild(tag); card.appendChild(p);
     el.bonusList.appendChild(card);
@@ -308,7 +314,7 @@
       icon.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'option-label';
-      label.lang = 'zh-Hant-TW';
+      label.lang = el.puzzleView.lang;
       label.textContent = opt.label;
       main.appendChild(icon); main.appendChild(label);
       const locked = finished || excluded;
@@ -406,13 +412,15 @@
     el.explanationText.textContent = win ? puzzle.explanation : '';
     if (win) {
       const answer = document.createElement('strong');
-      answer.lang = 'zh-Hant-TW';
+      answer.lang = el.puzzleView.lang;
       answer.textContent = puzzle.options.find(opt => opt.id === puzzle.answerId).label;
       el.resultAnswer.append(t('答案：', 'Answer: '), answer);
     }
   }
 
   function renderAll() {
+    const base = PUZZLES[progress.level];
+    puzzle = lang === 'en' ? english.get(base.bankId) : base;
     el.puzzleView.hidden = false;
     const k = progress.level + 1;
     el.topN.textContent = t('第 ' + k + '／' + PUZZLES.length + ' 關', 'Level ' + k + ' / ' + PUZZLES.length);

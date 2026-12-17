@@ -29,7 +29,7 @@
       <div class="languages" role="group" aria-label="語言" data-label="Language">
         <button type="button" data-lang="zh" lang="zh-Hant-TW" aria-label="繁體中文">中</button>
         <span aria-hidden="true">/</span>
-        <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" data-lang="en" lang="en" aria-label="EN · English">EN</button>
       </div>
       <button type="button" class="icon-btn" id="btnHelp" aria-label="玩法說明" data-label="How to play">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.6 2.54Q12 12.4 12 14M12 17v.1"/></svg>
@@ -74,7 +74,7 @@
       <svg class="pendant left" viewBox="-64 -55 128 120" aria-hidden="true"><use href="#lantern"/></svg>
       <svg class="pendant right" viewBox="-64 -55 128 120" aria-hidden="true"><use href="#lantern"/></svg>
       <div class="top-n" id="topN"></div>
-      <h1 class="puzzle-title" id="puzzleTitle" lang="zh-Hant-TW"></h1>
+      <h1 class="puzzle-title" id="puzzleTitle"></h1>
       <div class="difficulty" id="difficulty" role="img"></div>
     </div>
 
@@ -94,7 +94,7 @@
       <p class="result-answer" id="resultAnswer"></p>
       <details class="explanation" id="explanationBox">
         <summary data-en="Show the solution">查看詳解</summary>
-        <div class="explanation-text" id="explanationText" lang="zh-Hant-TW"></div>
+        <div class="explanation-text" id="explanationText"></div>
       </details>
       <div class="result-actions">
         <button type="button" class="btn btn-gold" id="btnRestart" hidden data-en="Play another round">再玩一輪</button>
@@ -107,14 +107,14 @@
       </div>
     </section>
 
-    <article class="card scene-card" lang="zh-Hant-TW">
+    <article class="card scene-card">
       <p class="scene" id="scene"></p>
       <p class="question" id="question"></p>
     </article>
 
     <section class="scroll" aria-labelledby="cluesTitle">
       <h2 class="section-title" id="cluesTitle"><span aria-hidden="true">📜</span> <span data-en="Clues">初始線索</span></h2>
-      <ol class="clues" id="clues" lang="zh-Hant-TW"></ol>
+      <ol class="clues" id="clues"></ol>
       <div class="bonus-list" id="bonusList"></div>
     </section>
 
@@ -149,7 +149,7 @@
   <div class="modal-body">
     <h2 id="helpTitle" class="modal-title" data-en="How to play">怎麼玩《謎匣》</h2>
     <ol class="help-steps">
-      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Read the clues">讀線索</strong><p data-en="Puzzles are in Chinese. Pick an answer and tap “Submit guess”.">讀完情境和線索，選一個答案，再按「開匣指認」。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Read the clues">讀線索</strong><p data-en="Read the story and clues. Pick an answer and tap “Submit guess”.">讀完情境和線索，選一個答案，再按「開匣指認」。</p></div></li>
       <li><span class="step-icon" aria-hidden="true">🏮</span><div><strong data-en="Three guesses per level">每關三次機會</strong><p data-en="A miss rules out that choice. Your first two misses each reveal a hint.">猜錯會排除該選項，前兩次猜錯還會各開一條加碼提示。</p></div></li>
       <li><span class="step-icon" aria-hidden="true">⏳</span><div><strong data-en="Unlock the next puzzle">解鎖謎匣</strong><p data-en="After three misses, retry in 15 minutes. Solve a puzzle to unlock the next one in an hour.">三次都猜錯，15 分鐘後重試本關。答對後等 1 小時，就能進入下一關。</p></div></li>
     </ol>
@@ -211,6 +211,7 @@
 <noscript><p style="color:#F3ECDD;padding:20px;text-align:center">《謎匣》需要開啟 JavaScript 才能遊玩。</p></noscript>
 
 <script src="./puzzles.js"></script>
+<script src="./puzzles.en.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
