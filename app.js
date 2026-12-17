@@ -1,190 +1,209 @@
-/* 《謎匣》遊戲流程、題號計算、儲存、分享 */
+/* 《謎匣》關卡進度、冷卻、統計與分享 */
 (function () {
   'use strict';
 
-  // ===== 設定 =====
-  // 上線日（第 1 題）：要改上線日期，只改這一行。
-  const LAUNCH_DATE = '2026-12-18';
-  const SITE_URL = 'https://redwakame.github.io/factory';
-  const MAX_GUESSES = 3;
-  const KEEP_DAYS = 30;
   const PUZZLES = Array.isArray(window.MIZIA_PUZZLES) ? window.MIZIA_PUZZLES : [];
-
-  const RATINGS = { 1: '一眼看穿', 2: '推理高手', 3: '驚險破案', fail: '明天再挑戰' };
+  const MAX_GUESSES = 3;
+  const RETRY_MS = 15 * 60 * 1000;
+  const NEXT_MS = 60 * 60 * 1000;
+  const PROGRESS = 'mizia:progress';
+  const LANG = 'mizia:lang';
+  const SITE_URL = 'https://redwakame.github.io/factory';
   const STARS = { 1: '★★★', 2: '★★☆', 3: '★☆☆' };
+  const el = Object.fromEntries(Array.from(document.querySelectorAll('[id]'), node => [node.id, node]));
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ===== 日期與題號（一律以台北時間 UTC+8 計算）=====
-  function taipeiDateStr(now) {
-    if (now === undefined) now = Date.now();
-    const t = new Date(now + 8 * 60 * 60 * 1000); // 轉成 UTC+8
-    const y = t.getUTCFullYear();
-    const m = String(t.getUTCMonth() + 1).padStart(2, '0');
-    const d = String(t.getUTCDate()).padStart(2, '0');
-    return y + '-' + m + '-' + d;
+  // 寫入失敗後以分頁內的最新值為準，避免下一次讀取又套用過期的存檔。
+  const memory = new Map();
+  function read(key, fallback = null) {
+    if (memory.has(key)) return memory.get(key);
+    try { return localStorage.getItem(key); } catch { return fallback; }
   }
-  function dayNumber(todayStr) {
-    const a = Date.parse(LAUNCH_DATE + 'T12:00:00Z');
-    const b = Date.parse(todayStr + 'T12:00:00Z');
-    return Math.round((b - a) / 86400000) + 1; // 題號 n
-  }
-  function bankIndex(n, total) {
-    return ((n - 1) % total + total) % total; // 0 起算
-  }
-  function msUntilTaipeiMidnight(now) {
-    const shifted = now + 8 * 60 * 60 * 1000;
-    const dayMs = 86400000;
-    return dayMs - (((shifted % dayMs) + dayMs) % dayMs);
-  }
-  function getToday() {
-    const date = taipeiDateStr();
-    const raw = dayNumber(date);
-    const trial = raw < 1;
-    const n = trial ? 1 : raw;
-    return { date: date, raw: raw, n: n, trial: trial, key: trial ? 'trial' : String(n) };
-  }
-
-  // ===== localStorage（全部包 try/catch；不可用時改用記憶體）=====
-  const mem = {};
-  function lsGet(key) {
+  function write(key, value) {
     try {
-      const v = window.localStorage.getItem(key);
-      if (v !== null) return v;
-    } catch (e) { /* 忽略 */ }
-    return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null;
-  }
-  function lsSet(key, value) {
-    mem[key] = value;
-    try { window.localStorage.setItem(key, value); } catch (e) { /* 忽略 */ }
-  }
-  function lsRemove(key) {
-    delete mem[key];
-    try { window.localStorage.removeItem(key); } catch (e) { /* 忽略 */ }
-  }
-  function lsKeys() {
-    const keys = Object.keys(mem);
-    try {
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const k = window.localStorage.key(i);
-        if (k && keys.indexOf(k) === -1) keys.push(k);
-      }
-    } catch (e) { /* 忽略 */ }
-    return keys;
-  }
-  function readJSON(key, fallback) {
-    try {
-      const raw = lsGet(key);
-      if (!raw) return fallback;
-      const v = JSON.parse(raw);
-      return v && typeof v === 'object' ? v : fallback;
-    } catch (e) { return fallback; }
-  }
-  function writeJSON(key, value) {
-    try { lsSet(key, JSON.stringify(value)); } catch (e) { /* 忽略 */ }
-  }
-
-  function loadDay(today) {
-    const d = readJSON('mizia:day:' + today.key, null);
-    const state = { n: today.n, date: today.date, guesses: [], solved: false, finished: false, notes: [] };
-    if (d) {
-      if (Array.isArray(d.guesses)) state.guesses = d.guesses.filter(function (g) { return typeof g === 'string'; });
-      state.solved = !!d.solved;
-      state.finished = !!d.finished;
-      if (Array.isArray(d.notes)) state.notes = d.notes.filter(function (g) { return typeof g === 'string'; });
+      localStorage.setItem(key, value);
+      memory.delete(key);
+    } catch {
+      memory.set(key, value);
     }
-    return state;
   }
-  function saveDay(today, state) {
-    writeJSON('mizia:day:' + today.key, {
-      n: today.n, date: today.date, guesses: state.guesses,
-      solved: state.solved, finished: state.finished, notes: state.notes
+  function parse(raw) {
+    try { return JSON.parse(raw); } catch { return null; }
+  }
+
+  let lang = read(LANG) === 'en' ? 'en' : 'zh';
+  const t = (zh, en) => lang === 'en' ? en : zh;
+  const labels = Array.from(document.querySelectorAll('[data-en], [data-label]'), node => ({
+    node, zh: node.dataset.en ? node.textContent : node.getAttribute('aria-label')
+  }));
+  function translate() {
+    document.documentElement.lang = t('zh-Hant-TW', 'en');
+    for (const {node, zh} of labels) {
+      if (node.dataset.en) node.textContent = t(zh, node.dataset.en);
+      else {
+        const title = t(zh, node.dataset.label);
+        node.setAttribute('aria-label', title);
+        if (node.tagName === 'BUTTON') node.title = title;
+      }
+    }
+    document.querySelectorAll('[data-lang]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
     });
+    el.shareImage.alt = t('燈籠成績圖片，可長按儲存', 'Lantern results. Press and hold to save.');
   }
-  function pruneDays(today) {
-    if (today.trial) return;
-    lsKeys().forEach(function (k) {
-      const m = /^mizia:day:(\d+)$/.exec(k);
-      if (m && today.n - parseInt(m[1], 10) >= KEEP_DAYS) lsRemove(k);
-    });
+  translate();
+  if (!PUZZLES.length) {
+    el.loadError.hidden = false;
+    return;
   }
-  function loadStats() {
-    const s = readJSON('mizia:stats', {});
-    const dist = s.dist && typeof s.dist === 'object' ? s.dist : {};
+
+  // 每日版只讀取是否看過說明。關卡與統計一起儲存，舊的日期、設定與統計鍵原封保留。
+  function emptyLevel(failures = 0) {
+    return { guesses: [], notes: [], solved: false, finished: false, failures };
+  }
+  function startRound() {
     return {
-      played: Number(s.played) || 0,
-      wins: Number(s.wins) || 0,
-      currentStreak: Number(s.currentStreak) || 0,
-      maxStreak: Number(s.maxStreak) || 0,
-      lastWinN: Number(s.lastWinN) || 0,
-      dist: { '1': Number(dist['1']) || 0, '2': Number(dist['2']) || 0, '3': Number(dist['3']) || 0, 'fail': Number(dist.fail) || 0 },
-      recorded: Array.isArray(s.recorded) ? s.recorded : []
+      version: 1, level: 0, levels: PUZZLES.map(() => emptyLevel()),
+      retryUnlockAt: null, nextUnlockAt: null,
+      seenHelp: parse(read('mizia:settings'))?.seenHelp === true,
+      stats: { played: 0, wins: 0, currentStreak: 0, maxStreak: 0, dist: { 1: 0, 2: 0, 3: 0, fail: 0 } }
     };
   }
-  function recordStats(today, state) {
-    if (today.trial) return; // 試玩不計入統計
-    const s = loadStats();
-    if (s.recorded.indexOf(today.n) !== -1) return; // 同一題號只記錄一次
-    s.played += 1;
-    if (state.solved) {
-      const k = state.guesses.length;
-      s.wins += 1;
-      s.dist[String(k)] = (s.dist[String(k)] || 0) + 1;
-      // 連勝：連續「日期相鄰」且都勝利才累加
-      s.currentStreak = (s.lastWinN === today.n - 1) ? s.currentStreak + 1 : 1;
-      s.lastWinN = today.n;
-      if (s.currentStreak > s.maxStreak) s.maxStreak = s.currentStreak;
-    } else {
-      s.dist.fail += 1;
-      s.currentStreak = 0;
-    }
-    s.recorded.push(today.n);
-    if (s.recorded.length > 400) s.recorded = s.recorded.slice(-400);
-    writeJSON('mizia:stats', s);
+
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  function validStats(s) {
+    return s && s.dist && [s.played, s.wins, s.currentStreak, s.maxStreak,
+      s.dist[1], s.dist[2], s.dist[3], s.dist.fail].every(count) &&
+      s.currentStreak <= s.maxStreak && s.maxStreak <= s.wins &&
+      s.wins === s.dist[1] + s.dist[2] + s.dist[3] && s.played === s.wins + s.dist.fail;
   }
-  // 顯示用的目前連勝：若最後一次勝利不是今天或昨天，代表中間有一天沒玩，連勝為 0
-  function displayStreak(s, today) {
-    if (!s.lastWinN) return 0;
-    const ref = today.trial ? 0 : today.n;
-    if (s.lastWinN === ref || s.lastWinN === ref - 1) return s.currentStreak;
-    return 0;
+  function validLevel(entry, index, current) {
+    if (!entry || !count(entry.failures)) return false;
+    const {guesses, notes} = entry;
+    const {options, answerId} = PUZZLES[index];
+    const validIds = list => Array.isArray(list) && list.length <= options.length &&
+      list.length === new Set(list).size && list.every(id => options.some(opt => opt.id === id));
+    if (!validIds(guesses) || !validIds(notes) || guesses.length > MAX_GUESSES) return false;
+    const solved = guesses[guesses.length - 1] === answerId;
+    if (guesses.includes(answerId) !== solved || entry.solved !== solved ||
+        entry.finished !== (solved || guesses.length === MAX_GUESSES)) return false;
+    if (index < current) return solved;
+    if (index > current) return !guesses.length && !notes.length && !entry.failures;
+    return !entry.finished || solved || entry.failures > 0;
+  }
+  function validProgress(p) {
+    if (p?.version !== 1 || !count(p.level) || p.level >= PUZZLES.length ||
+        !Array.isArray(p.levels) || p.levels.length !== PUZZLES.length ||
+        !p.levels.every((entry, i) => validLevel(entry, i, p.level)) ||
+        !validStats(p.stats) || typeof p.seenHelp !== 'boolean') return false;
+    const current = p.levels[p.level];
+    const validTime = (time, required) => required ? count(time) && time > 0 && time <= 8640000000000000 : time === null;
+    return validTime(p.retryUnlockAt, current.finished && !current.solved) &&
+      validTime(p.nextUnlockAt, current.solved && p.level < PUZZLES.length - 1);
   }
 
-  // ===== DOM =====
-  const $ = function (id) { return document.getElementById(id); };
-  const el = {
-    loadError: $('loadError'), puzzleView: $('puzzleView'),
-    topN: $('topN'), puzzleNo: $('puzzleNo'), trialBadge: $('trialBadge'), trialNote: $('trialNote'),
-    title: $('puzzleTitle'), difficulty: $('difficulty'), scene: $('scene'), question: $('question'),
-    clues: $('clues'), bonusList: $('bonusList'), chances: $('chances'), options: $('options'),
-    submitBar: $('submitBar'), btnSubmit: $('btnSubmit'),
-    result: $('resultPanel'), chest: $('chest'), resultStatus: $('resultStatus'), resultTitle: $('resultTitle'),
-    lanternGrid: $('lanternGrid'), resultAnswer: $('resultAnswer'), explanationBox: $('explanationBox'), explanationText: $('explanationText'),
-    btnShare: $('btnShare'), btnCopy: $('btnCopy'), btnSaveImg: $('btnSaveImg'), btnStats2: $('btnStats2'), btnNewDay: $('btnNewDay'),
-    countdown: $('countdown'), live: $('liveRegion'), toast: $('toast'),
-    btnHelp: $('btnHelp'), btnStats: $('btnStats'), btnShareTop: $('btnShareTop'),
-    helpModal: $('helpModal'), statsModal: $('statsModal'), shareSheet: $('shareSheet'), newDayModal: $('newDayModal'),
-    statsEmpty: $('statsEmpty'), statsGrid: $('statsGrid'), statPlayed: $('statPlayed'), statWinRate: $('statWinRate'),
-    statStreak: $('statStreak'), statMaxStreak: $('statMaxStreak'), distChart: $('distChart'), statsToday: $('statsToday'),
-    sharePreview: $('sharePreview'), btnShareX: $('btnShareX'), btnSheetCopy: $('btnSheetCopy'), btnNativeShare: $('btnNativeShare'),
-    btnSheetSaveImg: $('btnSheetSaveImg'), shareImageWrap: $('shareImageWrap'), shareImage: $('shareImage'),
-    btnNewDayOk: $('btnNewDayOk')
-  };
-
-  let today = null;
-  let puzzle = null;
-  let state = null;
+  let progress, puzzle, state, saved;
   let selected = null;
-  let pendingDay = null;
   let suppressClick = false;
-  let busy = false;
+  let tick;
+  function save() {
+    saved = JSON.stringify(progress);
+    write(PROGRESS, saved);
+  }
+  function load(raw) {
+    const parsed = parse(raw);
+    if (validProgress(parsed)) {
+      progress = parsed;
+      saved = raw;
+    } else {
+      progress = startRound();
+      save();
+    }
+  }
+  function recordResult() {
+    const stats = progress.stats;
+    stats.played++;
+    stats.dist[ratingKey()]++;
+    if (state.solved) {
+      stats.wins++;
+      stats.currentStreak++;
+      stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+      if (!allClear()) progress.nextUnlockAt = Date.now() + NEXT_MS;
+    } else {
+      stats.currentStreak = 0;
+      state.failures++;
+      progress.retryUnlockAt = Date.now() + RETRY_MS;
+    }
+  }
 
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function allClear() { return state.solved && progress.level === PUZZLES.length - 1; }
+  function levelName() { return t('第 ' + (progress.level + 1) + ' 關', 'Level ' + (progress.level + 1)); }
+  function ratingText() {
+    const ratings = {
+      1: t('一眼看穿', 'Sharp eye'), 2: t('推理高手', 'Great deduction'),
+      3: t('驚險破案', 'Just in time'), fail: t('這次差一點', 'Out of guesses')
+    };
+    return ratings[ratingKey()];
+  }
+
+  // 倒數只讀絕對時間。每次喚醒都先核對最新存檔，避免另一分頁已結算或解鎖卻重複計分。
+  function sync() {
+    const raw = read(PROGRESS, saved);
+    const changed = raw !== saved;
+    if (changed) load(raw);
+    if (advance()) return true;
+    if (changed) showLevel();
+    return changed;
+  }
+
+  function advance() {
+    clearTimeout(tick);
+    const until = progress.retryUnlockAt ?? progress.nextUnlockAt;
+    if (until === null) return false;
+    const retry = progress.retryUnlockAt !== null;
+    const remaining = until - Date.now();
+    if (remaining > 0) {
+      const seconds = Math.ceil(remaining / 1000);
+      const pad = n => String(n).padStart(2, '0');
+      el.countdown.textContent = (retry ? '' : pad(Math.floor(seconds / 3600)) + ':') +
+        pad(Math.floor(seconds / 60) % 60) + ':' + pad(seconds % 60);
+      tick = setTimeout(sync, remaining % 1000 || 1000);
+      return false;
+    }
+    if (retry) {
+      progress.levels[progress.level] = emptyLevel(progress.levels[progress.level].failures);
+      progress.retryUnlockAt = null;
+    } else {
+      progress.level++;
+      progress.nextUnlockAt = null;
+    }
+    save();
+    showLevel();
+    toast(retry ? t('00:00 · 可以重試本關了', '00:00 · Try this level again')
+      : t(levelName() + '已解鎖！', levelName() + ' unlocked!'));
+    return true;
+  }
+
+  function showLevel() {
+    selected = null;
+    puzzle = PUZZLES[progress.level];
+    state = progress.levels[progress.level];
+    el.explanationBox.open = false;
+    if (el.shareSheet.open) closeDialog(el.shareSheet);
+    if (el.restartModal.open) closeDialog(el.restartModal);
+    renderAll();
+    window.scrollTo(0, 0);
+  }
 
   function announce(msg) {
-    el.live.textContent = '';
-    setTimeout(function () { el.live.textContent = msg; }, 30);
+    el.liveRegion.textContent = '';
+    setTimeout(function () { el.liveRegion.textContent = msg; }, 30);
   }
   let toastTimer = null;
   function toast(msg) {
+    // 原生 dialog 在最上層，複製或儲存回饋也要顯示在對話框內。
+    const parent = el.shareSheet.open ? el.shareSheet : document.body;
+    if (el.toast.parentNode !== parent) parent.appendChild(el.toast);
     el.toast.textContent = msg;
     el.toast.hidden = false;
     clearTimeout(toastTimer);
@@ -209,14 +228,6 @@
     return state.guesses.filter(function (g) { return g !== puzzle.answerId; }).length;
   }
 
-  function renderHeader() {
-    el.topN.textContent = '#' + today.n + (today.trial ? ' 試玩' : '');
-    el.puzzleNo.textContent = '謎匣 #' + today.n;
-    el.trialBadge.hidden = !today.trial;
-    el.trialNote.hidden = !today.trial;
-    document.title = '謎匣 #' + today.n + '｜每日一題推理小遊戲';
-  }
-
   function renderChances() {
     const left = MAX_GUESSES - wrongCount();
     el.chances.innerHTML = '';
@@ -227,7 +238,7 @@
       s.setAttribute('aria-hidden', 'true');
       el.chances.appendChild(s);
     }
-    el.chances.setAttribute('aria-label', '剩餘機會 ' + Math.max(left, 0) + ' 次，共 ' + MAX_GUESSES + ' 次');
+    el.chances.setAttribute('aria-label', t('剩餘 ' + left + ' 次機會', 'Guesses remaining: ' + left));
   }
 
   function renderClues() {
@@ -251,8 +262,9 @@
     if (!animate || reducedMotion) card.style.animation = 'none';
     const tag = document.createElement('span');
     tag.className = 'bonus-tag';
-    tag.textContent = '加碼提示 ' + (idx + 1);
+    tag.textContent = t('加碼提示 ', 'Extra hint ') + (idx + 1);
     const p = document.createElement('p');
+    p.lang = 'zh-Hant-TW';
     p.textContent = puzzle.bonusHints[idx];
     card.appendChild(tag); card.appendChild(p);
     el.bonusList.appendChild(card);
@@ -265,6 +277,7 @@
 
   function renderOptions(anim) {
     anim = anim || {};
+    const previous = el.options.contains(document.activeElement) ? document.activeElement : null;
     el.options.innerHTML = '';
     el.options.classList.toggle('two-col', puzzle.options.length === 4);
     const finished = state.finished;
@@ -288,20 +301,21 @@
       icon.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'option-label';
+      label.lang = 'zh-Hant-TW';
       label.textContent = opt.label;
       main.appendChild(icon); main.appendChild(label);
       const locked = finished || excluded;
       main.setAttribute('aria-pressed', selected === opt.id && !finished ? 'true' : 'false');
-      if (locked) main.setAttribute('aria-disabled', 'true');
+      main.disabled = locked;
       let desc = opt.label;
-      if (excluded) desc += '，已排除';
-      if (isCorrectPick) desc += '，答對';
-      if (noted && !excluded) desc += '，已做筆記刪除線';
+      if (excluded) desc += t('，已排除', ', ruled out');
+      if (isCorrectPick) desc += t('，答對', ', correct');
+      if (noted && !excluded) desc += t('，已做筆記刪除線', ', crossed out');
       main.setAttribute('aria-label', desc);
       if (excluded) {
         const st = document.createElement('span');
         st.className = 'stamp';
-        st.textContent = '✗ 排除';
+        st.textContent = t('✗ 排除', '✗ Out');
         st.setAttribute('aria-hidden', 'true');
         if (anim.shake !== opt.id || reducedMotion) st.style.animation = 'none';
         wrap.appendChild(st);
@@ -309,7 +323,7 @@
       if (isCorrectPick) {
         const cm = document.createElement('span');
         cm.className = 'correct-mark';
-        cm.textContent = '✓ 答對';
+        cm.textContent = t('✓ 答對', '✓ Yes');
         cm.setAttribute('aria-hidden', 'true');
         wrap.appendChild(cm);
       }
@@ -318,17 +332,22 @@
       note.type = 'button';
       note.className = 'option-note';
       note.dataset.note = opt.id;
-      note.innerHTML = '✎';
-      note.setAttribute('aria-label', '筆記：替「' + opt.label + '」' + (noted ? '取消' : '加上') + '刪除線');
+      note.textContent = '✎';
+      note.setAttribute('aria-label', t('替「' + opt.label + '」' + (noted ? '取消' : '加上') + '刪除線',
+        (noted ? 'Remove strikethrough from ' : 'Cross out ') + opt.label));
       note.setAttribute('aria-pressed', noted ? 'true' : 'false');
-      if (locked) note.setAttribute('aria-disabled', 'true');
+      note.disabled = locked;
 
       wrap.appendChild(main); wrap.appendChild(note);
       el.options.appendChild(wrap);
-      attachLongPress(main, opt.id);
+      if (!locked) {
+        attachLongPress(main, opt.id);
+        if (previous?.dataset.id === opt.id) main.focus({ preventScroll: true });
+        if (previous?.dataset.note === opt.id) note.focus({ preventScroll: true });
+      }
     });
-    el.btnSubmit.disabled = finished || !selected || busy;
-    el.submitBar.hidden = finished;
+    el.btnSubmit.disabled = finished || !selected;
+    el.submitBar.hidden = el.noteTip.hidden = el.chances.hidden = finished;
   }
 
   function resultRows() {
@@ -342,96 +361,73 @@
   }
   function rowEmoji(r) { return r === 'correct' ? '🏮' : r === 'wrong' ? '🌑' : '🕯️'; }
   function ratingKey() { return state.solved ? state.guesses.length : 'fail'; }
-  function ratingText() { return RATINGS[ratingKey()]; }
 
-  function renderResult(animate) {
-    const win = state.solved;
-    el.result.hidden = false;
-    el.result.classList.toggle('win', win);
-    el.result.classList.toggle('lose', !win);
-    el.result.classList.toggle('animate', !!animate && !reducedMotion);
-    const answerLabel = (puzzle.options.filter(function (o) { return o.id === puzzle.answerId; })[0] || {}).label || '';
-    if (win) {
-      const k = state.guesses.length;
-      el.resultStatus.textContent = '謎匣打開了！第 ' + k + ' 次指認答對';
-      el.resultTitle.textContent = RATINGS[k] + '！' + STARS[k];
-    } else {
-      el.resultStatus.textContent = '3 次機會都用完了';
-      el.resultTitle.textContent = '今天差一點點';
+  function roundSummary() {
+    const levels = progress.levels;
+    const misses = levels.reduce((total, item) => total + item.failures, 0);
+    const guesses = levels.reduce((total, item) => total + item.guesses.length, misses * MAX_GUESSES);
+    const first = levels.filter(item => !item.failures && item.guesses.length === 1).length;
+    return t('本輪總成績 · ' + levels.length + ' 關全過\n共指認 ' + guesses + ' 次，' + first + ' 關一次答對',
+      'Round complete · ' + levels.length + ' levels cleared\nTotal guesses: ' + guesses + ' · First tries: ' + first);
+  }
+  function renderResult() {
+    el.resultPanel.hidden = !state.finished;
+    if (!state.finished) {
+      el.countdown.textContent = '';
+      return;
     }
-    el.lanternGrid.innerHTML = '';
-    resultRows().forEach(function (r, i) {
-      const s = document.createElement('span');
-      s.textContent = rowEmoji(r);
-      s.style.animationDelay = (animate && !reducedMotion ? 300 + i * 150 : 0) + 'ms';
-      if (!animate || reducedMotion) s.style.animation = 'none';
-      el.lanternGrid.appendChild(s);
-    });
-    el.lanternGrid.setAttribute('aria-label', '燈籠成績格：' + resultRows().map(function (r) {
-      return r === 'correct' ? '答對' : r === 'wrong' ? '猜錯' : '三次都沒猜中';
-    }).join('、'));
-    el.resultAnswer.innerHTML = '';
-    el.resultAnswer.appendChild(document.createTextNode(win ? '答案：' : '正確答案：'));
-    const strong = document.createElement('strong');
-    strong.textContent = answerLabel;
-    el.resultAnswer.appendChild(strong);
-    el.explanationText.textContent = puzzle.explanation;
-    el.explanationBox.open = !win; // 失敗時直接展開詳解
-    el.btnShareTop.hidden = false;
-    el.btnNewDay.hidden = !pendingDay;
+    const win = state.solved;
+    const complete = allClear();
+    const n = state.guesses.length;
+    el.resultPanel.classList.toggle('win', win);
+    el.resultPanel.classList.toggle('lose', !win);
+    el.resultPanel.classList.toggle('complete', complete);
+    el.resultStatus.textContent = win
+      ? t('第 ' + n + ' 次指認答對', 'Solved on guess ' + n)
+      : t('本關挑戰失敗，三次機會已用完', 'All three guesses used');
+    el.resultTitle.textContent = complete ? t('全部破關', 'All levels cleared!')
+      : ratingText() + (win ? ' ' + STARS[n] : '');
+    el.cooldown.hidden = complete;
+    if (complete) el.countdown.textContent = '';
+    el.clockLabel.textContent = win ? t('距離下一關解鎖', 'Next level in') : t('距離重試本關', 'Retry this level in');
+    el.roundSummary.hidden = el.btnRestart.hidden = !complete;
+    el.roundSummary.textContent = complete ? roundSummary() : '';
+    el.lanternGrid.textContent = resultRows().map(rowEmoji).join(' ');
+    el.lanternGrid.setAttribute('aria-label', el.resultStatus.textContent);
+    el.resultAnswer.hidden = el.explanationBox.hidden = !win;
+    el.resultAnswer.textContent = '';
+    el.explanationText.textContent = win ? puzzle.explanation : '';
+    if (win) {
+      const answer = document.createElement('strong');
+      answer.lang = 'zh-Hant-TW';
+      answer.textContent = puzzle.options.find(opt => opt.id === puzzle.answerId).label;
+      el.resultAnswer.append(t('答案：', 'Answer: '), answer);
+    }
   }
 
   function renderAll() {
-    renderHeader();
-    el.title.textContent = puzzle.title;
-    el.difficulty.innerHTML = '';
-    for (let i = 1; i <= 5; i++) {
-      const s = document.createElement('span');
-      if (i > puzzle.difficulty) s.className = 'off';
-      s.textContent = i <= puzzle.difficulty ? '★' : '☆';
-      el.difficulty.appendChild(s);
-    }
-    el.difficulty.setAttribute('aria-label', '難度 ' + puzzle.difficulty + ' 顆星，共 5 顆星');
+    el.puzzleView.hidden = false;
+    const k = progress.level + 1;
+    el.topN.textContent = t('第 ' + k + '／' + PUZZLES.length + ' 關', 'Level ' + k + ' / ' + PUZZLES.length);
+    document.title = t('謎匣｜', 'Mystery Box | ') + levelName();
+    el.puzzleTitle.textContent = puzzle.title;
+    el.difficulty.textContent = '★'.repeat(puzzle.difficulty) + '☆'.repeat(5 - puzzle.difficulty);
+    el.difficulty.setAttribute('aria-label', t('難度 ', 'Difficulty ') + puzzle.difficulty + ' / 5');
     el.scene.textContent = puzzle.scene;
-    el.question.textContent = '問題：' + puzzle.question;
+    el.question.textContent = puzzle.question;
     renderClues();
     renderBonus(false);
     renderChances();
     renderOptions();
-    if (state.finished) renderResult(false);
-    else { el.result.hidden = true; el.btnShareTop.hidden = true; }
-    updateCountdown();
+    renderResult();
+    if (el.statsModal.open) renderStats();
   }
 
-  // ===== 載入今日題目 =====
-  function loadToday(keepPending) {
-    today = getToday();
-    if (!PUZZLES.length) {
-      el.loadError.hidden = false;
-      el.puzzleView.hidden = true;
-      return;
-    }
-    puzzle = PUZZLES[bankIndex(today.n, PUZZLES.length)];
-    state = loadDay(today);
-    // 防呆：若儲存內容不一致，重新校正完成狀態
-    if (state.guesses.indexOf(puzzle.answerId) !== -1) { state.solved = true; state.finished = true; }
-    if (wrongCount() >= MAX_GUESSES) state.finished = true;
-    selected = null;
-    busy = false;
-    if (!keepPending) pendingDay = null;
-    pruneDays(today);
-    el.loadError.hidden = true;
-    el.puzzleView.hidden = false;
-    renderAll();
-  }
-
-  // ===== 互動 =====
   function isLocked(id) {
-    if (state.finished) return true;
-    return state.guesses.indexOf(id) !== -1;
+    return sync() || state.finished || state.guesses.includes(id);
   }
   function selectOption(id) {
-    if (isLocked(id) || busy) return;
+    if (isLocked(id)) return;
     selected = (selected === id) ? null : id;
     renderOptions();
   }
@@ -439,10 +435,9 @@
     if (isLocked(id)) return;
     const i = state.notes.indexOf(id);
     if (i === -1) state.notes.push(id); else state.notes.splice(i, 1);
-    saveDay(today, state);
+    save();
     renderOptions();
   }
-
   function attachLongPress(btn, id) {
     let timer = null, sx = 0, sy = 0;
     btn.addEventListener('pointerdown', function () { suppressClick = false; });
@@ -453,6 +448,7 @@
       cancel();
       timer = setTimeout(function () {
         timer = null;
+        if (!btn.isConnected) return;
         suppressClick = true;
         setTimeout(function () { suppressClick = false; }, 700);
         toggleNote(id);
@@ -477,152 +473,80 @@
   });
 
   function submit() {
-    if (!selected || state.finished || busy) return;
-    checkDayChange();
-    if (pendingDay && el.newDayModal.open) return;
+    if (!selected || isLocked(selected)) return;
+    el.toast.hidden = true;
     const pick = selected;
     selected = null;
     state.guesses.push(pick);
-    const correct = pick === puzzle.answerId;
-    if (correct) {
-      state.solved = true; state.finished = true;
-    } else if (wrongCount() >= MAX_GUESSES) {
-      state.finished = true;
-    }
-    saveDay(today, state);
-    if (state.finished) recordStats(today, state);
+    state.solved = pick === puzzle.answerId;
+    state.finished = state.solved || state.guesses.length === MAX_GUESSES;
+    if (state.finished) recordResult();
+    save();
 
-    if (correct) {
-      busy = true;
-      renderOptions();
-      renderChances();
-      vibrate([20, 40, 20]);
-      announce('答對了！' + ratingText());
-      setTimeout(function () {
-        busy = false;
-        renderOptions();
-        renderResult(true);
-        el.result.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-      }, reducedMotion ? 0 : 600);
+    renderOptions(state.solved ? {} : { shake: pick });
+    renderChances();
+    renderBonus(!state.finished);
+    vibrate(state.solved ? [20, 40, 20] : 30);
+    if (state.finished) {
+      renderResult();
+      advance();
+      el.resultTitle.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
     } else {
-      const left = MAX_GUESSES - wrongCount();
-      renderOptions({ shake: pick });
-      renderChances();
-      vibrate(30);
-      if (state.finished) {
-        announce('猜錯了，3 次機會用完，今天差一點點');
-        setTimeout(function () {
-          renderOptions();
-          renderResult(true);
-          el.result.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-        }, reducedMotion ? 0 : 450);
-      } else {
-        renderBonus(true);
-        announce('猜錯了，剩下 ' + left + ' 次機會，打開加碼提示 ' + wrongCount());
-      }
+      const left = MAX_GUESSES - state.guesses.length;
+      announce(t('猜錯了，剩下 ' + left + ' 次機會。', 'Guesses remaining: ' + left + '. ') +
+        puzzle.bonusHints[state.guesses.length - 1]);
+      el.bonusList.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
     }
-    checkDayChange();
   }
   el.btnSubmit.addEventListener('click', submit);
 
-  // ===== 倒數 =====
-  function pad(n) { return String(n).padStart(2, '0'); }
-  function updateCountdown() {
-    const t = Math.ceil(msUntilTaipeiMidnight(Date.now()) / 1000);
-    const hh = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = t % 60;
-    el.countdown.textContent = '下一只謎匣：' + pad(hh) + ':' + pad(mm) + ':' + pad(ss) + ' 後';
-  }
-
-  // ===== 跨日處理 =====
-  function sameDay(a, b) { return a && b && a.key === b.key && a.n === b.n; }
-  let rolloverTries = 0;
-  function anyOtherDialogOpen() {
-    return el.helpModal.open || el.statsModal.open || el.shareSheet.open;
-  }
-  function checkDayChange() {
-    if (!today) return;
-    const now = getToday();
-    if (sameDay(now, today)) {
-      if (pendingDay) { pendingDay = null; el.btnNewDay.hidden = true; }
-      return;
-    }
-    if (pendingDay && sameDay(now, pendingDay) && (el.newDayModal.open || !el.btnNewDay.hidden || anyOtherDialogOpen())) return;
-    pendingDay = now;
-    if (state && state.finished) {
-      el.btnNewDay.hidden = false;
-    } else if (anyOtherDialogOpen() && rolloverTries < 10) {
-      // 玩家正在看玩法、統計或分享時先不打斷，稍後再提示
-      rolloverTries++;
-      setTimeout(checkDayChange, 3000);
-    } else {
-      rolloverTries = 0;
-      openDialog(el.newDayModal);
-    }
-  }
-  function goToNewDay() {
-    closeDialog(el.newDayModal);
-    closeDialog(el.shareSheet);
-    pendingDay = null;
-    loadToday();
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    announce('已載入新的謎匣，謎匣 #' + today.n);
-  }
-  el.btnNewDayOk.addEventListener('click', goToNewDay);
-  el.btnNewDay.addEventListener('click', goToNewDay);
-  el.newDayModal.addEventListener('cancel', function (e) { e.preventDefault(); goToNewDay(); });
-
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkDayChange(); updateCountdown(); } });
-  window.addEventListener('focus', function () { checkDayChange(); updateCountdown(); });
-  window.addEventListener('pageshow', function () { checkDayChange(); });
-  setInterval(function () { updateCountdown(); checkDayChange(); }, 1000);
-
-  // ===== 統計 =====
+  // ===== 關卡統計 =====
   function renderStats() {
-    const s = loadStats();
-    const empty = s.played === 0;
-    el.statsEmpty.hidden = !empty;
-    el.statPlayed.textContent = String(s.played);
+    const s = progress.stats;
+    el.statsEmpty.hidden = s.played > 0;
+    el.statPlayed.textContent = s.played;
     el.statWinRate.textContent = (s.played ? Math.round(s.wins / s.played * 100) : 0) + '%';
-    el.statStreak.textContent = String(displayStreak(s, today));
-    el.statMaxStreak.textContent = String(s.maxStreak);
-    const rows = [['1', '1 次'], ['2', '2 次'], ['3', '3 次'], ['fail', '失敗']];
-    const max = Math.max(1, s.dist['1'], s.dist['2'], s.dist['3'], s.dist.fail);
-    const todayKey = (!today.trial && state.finished) ? String(ratingKey()) : null;
-    el.distChart.innerHTML = '';
-    rows.forEach(function (r) {
-      const v = s.dist[r[0]] || 0;
+    el.statStreak.textContent = s.currentStreak;
+    el.statMaxStreak.textContent = s.maxStreak;
+    const rows = [['1', t('1 次', '1 try')], ['2', t('2 次', '2 tries')], ['3', t('3 次', '3 tries')], ['fail', t('失敗', 'Failed')]];
+    const max = Math.max(1, s.dist[1], s.dist[2], s.dist[3], s.dist.fail);
+    const key = state.finished ? String(ratingKey()) : null;
+    el.distChart.replaceChildren();
+    for (const [id, label] of rows) {
+      const value = s.dist[id];
       const row = document.createElement('div');
-      row.className = 'dist-row' + (todayKey === r[0] ? ' today' : '');
-      const lab = document.createElement('span'); lab.className = 'dist-label'; lab.textContent = r[1];
-      const bar = document.createElement('div'); bar.className = 'dist-bar';
-      const fill = document.createElement('div'); fill.className = 'dist-fill';
-      fill.style.width = (v ? Math.max(8, v / max * 100) : 0) + '%';
+      row.className = 'dist-row' + (id === key ? ' current' : '');
+      const description = document.createElement('span');
+      description.className = 'dist-label';
+      description.textContent = label;
+      const bar = document.createElement('div');
+      bar.className = 'dist-bar';
+      const fill = document.createElement('div');
+      fill.className = 'dist-fill';
+      fill.style.width = (value / max * 100) + '%';
       bar.appendChild(fill);
-      const cnt = document.createElement('span'); cnt.className = 'dist-count'; cnt.textContent = String(v);
-      row.appendChild(lab); row.appendChild(bar); row.appendChild(cnt);
-      row.setAttribute('aria-label', r[1] + '：' + v + ' 次' + (todayKey === r[0] ? '（今天的結果）' : ''));
+      const total = document.createElement('span');
+      total.className = 'dist-count';
+      total.textContent = value;
+      row.append(description, bar, total);
       el.distChart.appendChild(row);
-    });
-    if (todayKey) {
-      el.statsToday.hidden = false;
-      el.statsToday.textContent = '今天（謎匣 #' + today.n + '）：' + (state.solved ? '成功・' : '') + ratingText() + (state.solved ? '（第 ' + state.guesses.length + ' 次指認答對）' : '');
-    } else {
-      el.statsToday.hidden = true;
     }
+    el.statsResult.hidden = !state.finished;
+    el.statsResult.textContent = levelName() + ' · ' + ratingText();
   }
   function openStats() { renderStats(); openDialog(el.statsModal); }
 
   // ===== 分享 =====
-  function buildShareText(n, results, rating) {
-    const rows = results.map(function (r) { return r === 'correct' ? '🏮' : r === 'wrong' ? '🌑' : '🕯️'; });
-    return ['🏮 謎匣 #' + n + '　' + rating].concat(rows, [SITE_URL]).join('\n');
+  function shareTitle() {
+    return t('🏮 謎匣 ', '🏮 Mystery Box ') + levelName();
   }
   function currentShareText() {
-    return buildShareText(today.n, resultRows(), ratingText());
+    return [shareTitle() + t('　', '  ') + ratingText(), ...resultRows().map(rowEmoji), SITE_URL].join('\n');
   }
   function intentUrl(text) { return 'https://x.com/intent/post?text=' + encodeURIComponent(text); }
   function shareToX(text) {
-    window.open(intentUrl(text), '_blank', 'noopener');
+    window.open(intentUrl(text), '_blank', 'noopener,noreferrer');
   }
 
   function fallbackCopy(text) {
@@ -631,15 +555,15 @@
       ta.value = text;
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.top = '0';
-      document.body.appendChild(ta);
+      (el.shareSheet.open ? el.shareSheet : document.body).appendChild(ta);
       ta.select(); ta.setSelectionRange(0, text.length);
       const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
+      ta.remove();
       return ok;
     } catch (e) { return false; }
   }
   function copyText(text) {
-    const done = function (ok) { toast(ok ? '已複製，去分享吧！' : '複製失敗，請長按上方文字手動複製'); };
+    const done = function (ok) { toast(ok ? t('已複製，去分享吧！', 'Results copied!') : t('請長按分享文字手動複製', 'Press and hold to copy the share text.')); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
     } else {
@@ -708,7 +632,7 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#F3ECDD';
       ctx.font = '700 84px ' + getComputedStyle(document.body).getPropertyValue('--serif');
-      ctx.fillText('🏮 謎匣 #' + today.n + (today.trial ? ' 試玩' : ''), 540, 190);
+      ctx.fillText(shareTitle(), 540, 190, 970);
       ctx.strokeStyle = 'rgba(233, 180, 76, .6)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(340, 270); ctx.lineTo(740, 270); ctx.stroke();
       const rows = resultRows();
@@ -718,10 +642,10 @@
       ctx.fillStyle = '#E9B44C';
       ctx.font = '700 76px ' + getComputedStyle(document.body).getPropertyValue('--serif');
       const k = ratingKey();
-      ctx.fillText(ratingText() + (k !== 'fail' ? ' ' + STARS[k] : ''), 540, 1040);
+      ctx.fillText(ratingText() + (k !== 'fail' ? ' ' + STARS[k] : ''), 540, 1040, 970);
       ctx.fillStyle = '#F3ECDD';
       ctx.font = '40px ' + getComputedStyle(document.body).fontFamily;
-      ctx.fillText('每天一只謎匣，你推理得出來嗎？', 540, 1170);
+      ctx.fillText(t('三次機會，你能解開謎匣嗎？', 'Can you solve it in three guesses?'), 540, 1170, 970);
       ctx.fillStyle = '#CFC6B4';
       ctx.font = '36px ' + getComputedStyle(document.body).fontFamily;
       ctx.fillText(SITE_URL.replace('https://', ''), 540, 1240);
@@ -733,28 +657,22 @@
     return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }
   function saveImage() {
+    if (!state.finished) return;
     const c = makeShareImage();
-    if (!c) { toast('這個瀏覽器無法產生圖片'); return; }
-    const name = 'mizia-#' + today.n + '.png';
-    const showInline = function (url) {
+    if (!c) { toast(t('這個瀏覽器無法產生圖片', 'Image creation is unavailable.')); return; }
+    const url = c.toDataURL('image/png');
+    if (isIOS()) {
+      if (!el.shareSheet.open) openShareSheet();
       el.shareImage.src = url;
       el.shareImageWrap.hidden = false;
-      if (!el.shareSheet.open) openShareSheet();
-    };
-    if (c.toBlob) {
-      c.toBlob(function (blob) {
-        if (!blob) { showInline(c.toDataURL('image/png')); return; }
-        const url = URL.createObjectURL(blob);
-        if (isIOS()) { showInline(url); return; }
-        const a = document.createElement('a');
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-        toast('圖片已儲存');
-      }, 'image/png');
-    } else {
-      showInline(c.toDataURL('image/png'));
+      el.shareImageWrap.scrollIntoView({block: 'nearest'});
+      return;
     }
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'mizia-level-' + (progress.level + 1) + '.png';
+    link.click();
+    toast(t('圖片已儲存', 'Image saved'));
   }
 
   function openShareSheet() {
@@ -766,7 +684,6 @@
   }
 
   el.btnShare.addEventListener('click', openShareSheet);
-  el.btnShareTop.addEventListener('click', openShareSheet);
   el.btnCopy.addEventListener('click', function () { if (state.finished) copyText(currentShareText()); });
   el.btnSheetCopy.addEventListener('click', function () { copyText(currentShareText()); });
   el.btnShareX.addEventListener('click', function () { shareToX(currentShareText()); });
@@ -784,19 +701,52 @@
   document.querySelectorAll('[data-close]').forEach(function (b) {
     b.addEventListener('click', function () { const d = b.closest('dialog'); if (d) closeDialog(d); });
   });
-  [el.helpModal, el.statsModal, el.shareSheet].forEach(function (d) {
-    d.addEventListener('click', function (e) { if (e.target === d) closeDialog(d); });
-    d.addEventListener('close', function () { checkDayChange(); });
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) closeDialog(dialog);
+    });
+  });
+  el.helpModal.addEventListener('close', () => {
+    sync();
+    if (!progress.seenHelp) {
+      progress.seenHelp = true;
+      save();
+    }
+  });
+  el.btnRestart.addEventListener('click', () => {
+    if (allClear()) openDialog(el.restartModal);
+  });
+  el.confirmRestart.addEventListener('click', () => {
+    if (sync() || !allClear() || !el.restartModal.open) return;
+    progress = { ...startRound(), stats: progress.stats, seenHelp: progress.seenHelp };
+    save();
+    showLevel();
   });
 
-  // ===== 啟動 =====
-  loadToday();
-  const settings = readJSON('mizia:settings', {});
-  if (!settings.seenHelp && PUZZLES.length) {
-    openDialog(el.helpModal);
-    settings.seenHelp = true;
-    writeJSON('mizia:settings', settings);
+  function setLanguage(next) {
+    lang = next;
+    el.toast.hidden = true;
+    translate();
+    renderAll();
+    if (el.shareSheet.open) openShareSheet();
   }
+  document.querySelectorAll('[data-lang]').forEach(button => {
+    button.addEventListener('click', () => {
+      write(LANG, button.dataset.lang);
+      setLanguage(button.dataset.lang);
+    });
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === PROGRESS || event.key === null) sync();
+    if (event.key === LANG) setLanguage(read(LANG) === 'en' ? 'en' : 'zh');
+  });
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('focus', sync);
+  window.addEventListener('pageshow', sync);
+
+  load(read(PROGRESS));
+  if (!advance()) showLevel();
+  if (!progress.seenHelp) openDialog(el.helpModal);
 
   // 離線快取（可選）：只快取本站檔案
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

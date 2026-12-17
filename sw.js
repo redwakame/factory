@@ -1,20 +1,41 @@
-/* 《謎匣》離線快取：只快取本站檔案，不做任何追蹤 */
-const CACHE = 'mizia-v1';
-const ASSETS = ['./', './index.html', './style.css', './app.js', './puzzles.js', './favicon.svg', './manifest.webmanifest', './og.png'];
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+/* 只處理《謎匣》根目錄資產，其他遊戲自行管理。 */
+const CACHE = 'mizia-v2';
+const ASSETS = ['./', './index.html', './style.css', './app.js', './puzzles.js', './favicon.svg', './manifest.webmanifest'];
+const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(ASSETS.map(path => new Request(path, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    await caches.delete('mizia-v1');
+    await self.clients.claim();
+  })());
 });
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(
-    fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((m) => m || caches.match('./index.html')))
-  );
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  url.search = '';
+  if (request.method !== 'GET' || !urls.has(url.href)) return;
+  event.respondWith((async () => {
+    let response;
+    try {
+      response = await fetch(request, { cache: 'no-cache' });
+    } catch (error) {
+      const saved = await caches.match(url.href, { cacheName: CACHE });
+      if (saved) return saved;
+      throw error;
+    }
+    if (response.ok && !response.redirected && request.url === url.href) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE).then(cache => cache.put(url.href, copy)).catch(() => {}));
+    }
+    return response;
+  })());
 });
