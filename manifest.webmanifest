@@ -1,7 +1,7 @@
 {
-  "name": "謎匣｜每日一題推理小遊戲",
+  "name": "謎匣｜推理闖關",
   "short_name": "謎匣",
-  "description": "每天一只謎匣，讀線索、找答案。",
+  "description": "每關三次機會，循著線索解開謎匣。",
   "lang": "zh-Hant-TW",
   "start_url": "./",
   "scope": "./",
