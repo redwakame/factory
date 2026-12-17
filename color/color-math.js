@@ -1,5 +1,5 @@
 // The seed contains only ASCII, so each character represents one FNV-1a byte.
-function fnv1a(text) {
+export function fnv1a(text) {
   let hash = 0x811c9dc5;
   for (const char of text) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
@@ -7,7 +7,7 @@ function fnv1a(text) {
   return hash;
 }
 
-function mulberry32(seed) {
+export function mulberry32(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) >>> 0;
     let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
@@ -18,7 +18,11 @@ function mulberry32(seed) {
 
 // Pass the Taipei calendar date (YYYY-MM-DD), independent of the device zone.
 export function targetHex(dateString) {
-  const random = mulberry32(fnv1a('daily-color|' + dateString));
+  return seededHex('daily-color|' + dateString);
+}
+
+export function seededHex(seedString) {
+  const random = mulberry32(fnv1a(seedString));
   let h, s, l;
   for (let attempt = 0; attempt < 50; attempt++) {
     h = Math.floor(random() * 360);

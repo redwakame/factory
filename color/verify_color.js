@@ -1,7 +1,10 @@
 // Run from the repository root on Node 22.7+ with node color/verify_color.js
 import assert from 'node:assert/strict';
 import { targetHex, hslToHex, hexToLab, deltaE00, matchPercent, directionHints } from './color-math.js';
-import { LAUNCH_DATE, dayAt, countdownText, newRound, submitMix, bestAttempt, verdict, statistics, shareText } from './game.js';
+import {
+  LAUNCH_DATE, parseMode, dayAt, createPK, countdownText, newRound, submitMix,
+  bestAttempt, verdict, statistics, shareText
+} from './game.js';
 
 const seeds = [
   ['2026-12-18', '#B58D36'],
@@ -154,3 +157,45 @@ assert.equal(shareText([50, 85, 96], 3, 'zh'),
 assert.equal(shareText([49, 69, 70, 94, 95], 3, 'en'),
   '🎨 Hue Note #3  Best 95%\n🌑\n🌘\n🌗\n🌖\n🌕\n' + link);
 console.log('PASS exact spoiler-free zh/en shares and all five moon bands');
+
+const lucky = parseMode('?mode=lucky&hex=f27a6b&sign=aries&role=love&d=2026-12-19');
+assert.deepEqual(lucky, { kind: 'lucky', hex: 'F27A6B', sign: 'aries', role: 'love', date: '2026-12-19' });
+assert.equal(dayAt(boundary, lucky).key, 'huenote:lucky:2026-12-18:F27A6B');
+assert.equal(dayAt(boundary, lucky).target, '#F27A6B');
+assert.equal(dayAt(boundary + oneDay, lucky).key, 'huenote:lucky:2026-12-19:F27A6B');
+assert.ok(!shareText([80], 1, 'en', lucky).includes(lucky.hex));
+assert.deepEqual(parseMode('?mode=lucky&hex=abcdef&sign=__proto__&role=constructor&d=2026-02-29'),
+  { kind: 'lucky', hex: 'ABCDEF', sign: null, role: null, date: null });
+
+const modes = '?mode=bonus&mode=pk&mode=lucky&n=1';
+assert.equal(parseMode(modes + '&seed=test&hex=Aa1122').kind, 'lucky');
+assert.equal(parseMode(modes + '&seed=test&hex=00').kind, 'pk');
+assert.equal(parseMode(modes + '&seed=%3Cscript%3E&hex=00').kind, 'bonus');
+for (const invalid of [
+  'mode=lucky&hex=%23abcdef', 'mode=lucky&hex=0123456', 'mode=lucky&hex=%3Csvg%2F%3E',
+  'mode=pk&seed=', 'mode=pk&seed=12345678901234567', 'mode=pk&seed=a%2Fb',
+  'mode=bonus&n=01', 'mode=bonus&n=3', 'hex=abcdef&seed=test'
+]) {
+  assert.deepEqual(dayAt(boundary, parseMode(invalid)), dayAt(boundary));
+}
+console.log('PASS lucky metadata, mode priority, invalid URL fallback and date-scoped progress');
+
+for (const [n, expected] of [['1', '#27B7B9'], ['2', '#D53970']]) {
+  const bonus = parseMode('?mode=bonus&n=' + n);
+  assert.equal(dayAt(boundary, bonus).key, 'huenote:bonus:' + n + ':2026-12-18');
+  assert.equal(dayAt(boundary, bonus).target, expected);
+  assert.notEqual(dayAt(boundary + oneDay, bonus).target, expected);
+}
+const pk = parseMode('?mode=pk&seed=K7P2QX&score=0');
+assert.equal(pk.score, 0);
+assert.equal(dayAt(boundary, pk).key, 'huenote:pk:K7P2QX');
+assert.equal(dayAt(boundary + oneDay, pk).target, '#BB1BAE');
+for (const score of ['-1', '101', '2.5', '3e1', '99%25', '', '%3Cb%3E']) {
+  assert.equal(parseMode('?mode=pk&seed=abc123&score=' + score).score, null);
+}
+const created = new URL(createPK(100));
+assert.equal(created.origin + created.pathname, link);
+assert.match(created.search, /^\?mode=pk&seed=[A-Za-z0-9_-]{6}&score=100$/);
+assert.equal(parseMode(created.search).score, 100);
+assert.ok(shareText([95], 1, 'zh', pk).endsWith(link + '?mode=pk&seed=K7P2QX&score=95'));
+console.log('PASS bonus rollover, fixed PK target, friend scores and challenge links');
