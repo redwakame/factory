@@ -1,15 +1,20 @@
-// 改這個日期只會改變題號與試玩範圍，目標色一律由台北日期決定。
-export const LAUNCH_DATE = "2026-12-18";
-
-import { targetHex, seededHex, hslToHex, matchPercent } from './color-math.js';
+import { seededHex, hslToHex, matchPercent } from './color-math.js';
 import { SIGNS, ROLES } from '../cat/labels.js';
 
 const DAY = 86400000;
 const TAIPEI_OFFSET = 8 * 3600000;
+const COOLDOWN = 3 * 60 * 60 * 1000;
+export const ROUNDS_KEY = 'huenote:rounds';
+export const TIERS = [80, 85, 90, 95, 97];
 export const MAX_ATTEMPTS = 5;
 export const SUCCESS = 85;
 export const AUTO_FINISH = 95;
 export const SITE = 'https://redwakame.github.io/factory/color/';
+
+function validDate(date) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))
+    && new Date(date).toISOString().slice(0, 10) === date;
+}
 
 // 只保留通過驗證的欄位。多個 mode 並存時按優先序選出第一個有效挑戰。
 export function parseMode(search) {
@@ -20,13 +25,11 @@ export function parseMode(search) {
     const sign = params.get('sign');
     const role = params.get('role');
     const d = params.get('d') || '';
-    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d))
-      && new Date(d).toISOString().slice(0, 10) === d;
     return {
       kind: 'lucky', hex: hex.toUpperCase(),
       sign: Object.hasOwn(SIGNS, sign) ? sign : null,
       role: Object.hasOwn(ROLES, role) ? role : null,
-      date: validDate ? d : null
+      date: validDate(d) ? d : null
     };
   }
   const seed = params.get('seed') || '';
@@ -40,7 +43,7 @@ export function parseMode(search) {
   return { kind: 'daily' };
 }
 
-function challenge(date, mode, trial) {
+function challenge(date, mode) {
   if (mode.kind === 'lucky') {
     return { key: 'huenote:lucky:' + date + ':' + mode.hex, target: '#' + mode.hex };
   }
@@ -53,20 +56,14 @@ function challenge(date, mode, trial) {
       target: seededHex('huenote-bonus-' + mode.n + '|' + date)
     };
   }
-  return { key: (trial ? 'huenote:trial:' : 'huenote:day:') + date, target: targetHex(date) };
+  throw new TypeError('Expected lucky, bonus or pk mode');
 }
 
-export function dayAt(now = Date.now(), mode = { kind: 'daily' }) {
-  const local = new Date(now + TAIPEI_OFFSET);
-  const date = local.toISOString().slice(0, 10);
-  const number = (Date.parse(date) - Date.parse(LAUNCH_DATE)) / DAY + 1;
+// 只有加碼與幸運色依台北日期換局。PK 的目標色與存檔鍵只由種子決定。
+export function dayAt(now, mode) {
+  const date = new Date(now + TAIPEI_OFFSET).toISOString().slice(0, 10);
   const start = Date.parse(date) - TAIPEI_OFFSET;
-  const trial = mode.kind === 'daily' && number < 1;
-  return {
-    date, number, trial, start,
-    ...challenge(date, mode, trial),
-    midnight: start + DAY
-  };
+  return { date, start, midnight: start + DAY, ...challenge(date, mode) };
 }
 
 function pkUrl(seed, score) {
@@ -85,7 +82,7 @@ export function modeTitle(mode, lang) {
   if (mode.kind === 'lucky') return zh ? '幸運色挑戰' : 'Lucky Color Challenge';
   if (mode.kind === 'pk') return zh ? '好友 PK' : 'Friend Challenge';
   if (mode.kind === 'bonus') return (zh ? '加碼 ' : 'Bonus ') + mode.n;
-  return zh ? '每日調色挑戰' : 'Daily color match';
+  return zh ? '調色挑戰' : 'Color match';
 }
 
 export function countdownText(milliseconds) {
@@ -100,7 +97,11 @@ export function verdict(score, lang) {
   if (score >= AUTO_FINISH) return zh ? '幾乎一模一樣' : 'Almost identical';
   if (score >= SUCCESS) return zh ? '很接近' : 'Very close';
   if (score >= 70) return zh ? '有點像' : 'Getting there';
-  return zh ? '明天再挑戰' : 'Try again tomorrow';
+  return zh ? '再接再厲' : 'Keep trying';
+}
+
+export function highestTier(best) {
+  return TIERS.filter(tier => best >= tier).at(-1) ?? 0;
 }
 
 export function newRound() {
@@ -119,27 +120,77 @@ export function submitMix(round, target) {
   round.finished = score >= AUTO_FINISH || round.attempts.length === MAX_ATTEMPTS;
 }
 
-// 每天只儲存一局。從已結束的日紀錄計算統計，重整、切換語言都不會重複計分。
-export function statistics(scoresByDate, today) {
-  const dates = Object.keys(scoresByDate).filter(date => date >= LAUNCH_DATE && date <= today).sort();
-  let wins = 0, streak = 0, longest = 0, record = 0, total = 0;
-  let last = null;
-  for (const date of dates) {
-    const score = scoresByDate[date];
-    const stamp = Date.parse(date);
+// 只在開新輪時計算目標色。讀檔、重繪或跨日都沿用儲存的 target。
+function openRound(roundIndex) {
+  return {
+    ...newRound(), roundIndex, target: seededHex('huenote-round|' + roundIndex),
+    nextUnlockAt: null
+  };
+}
+
+export function startRounds() {
+  return { version: 2, ...openRound(0), results: [] };
+}
+
+const validScore = n => Number.isInteger(n) && n >= 0 && n <= 100;
+const validHex = hex => typeof hex === 'string' && /^#[0-9A-F]{6}$/i.test(hex);
+
+export function validRounds(data) {
+  if (data?.version !== 2 || !Number.isSafeInteger(data.roundIndex) || data.roundIndex < 0 ||
+      !validHex(data.target) || typeof data.finished !== 'boolean') return false;
+  const { mix, attempts, finished, nextUnlockAt, roundIndex, results } = data;
+  if (!Array.isArray(mix) || mix.length !== 3 ||
+      !mix.every((v, i) => Number.isInteger(v) && v >= 0 && v <= (i === 0 ? 359 : 100))) return false;
+  if (!Array.isArray(attempts) || attempts.length > MAX_ATTEMPTS ||
+      !attempts.every(a => validHex(a?.hex) && validScore(a.score))) return false;
+  if (!Array.isArray(results) || results.length !== roundIndex + Number(finished) ||
+      !results.every((r, i) => r?.roundIndex === i && validScore(r.best))) return false;
+  if (finished) {
+    return Number.isSafeInteger(nextUnlockAt) && nextUnlockAt > 0 &&
+      bestAttempt(data)?.score === results[roundIndex].best;
+  }
+  return nextUnlockAt === null && attempts.length < MAX_ATTEMPTS &&
+    attempts.every(a => a.score < AUTO_FINISH);
+}
+
+// 結算時將成績與期限寫進同一份存檔。計時器不呼叫結算，避免重設期限或重複計分。
+export function finishRound(round, now = Date.now()) {
+  if (!round.finished || round.nextUnlockAt !== null || !round.attempts.length) return false;
+  round.nextUnlockAt = now + COOLDOWN;
+  round.results.push({ roundIndex: round.roundIndex, best: bestAttempt(round).score });
+  return true;
+}
+
+export function advanceRound(round, now = Date.now()) {
+  if (!round.finished || round.nextUnlockAt == null || now < round.nextUnlockAt) return false;
+  Object.assign(round, openRound(round.roundIndex + 1));
+  return true;
+}
+
+// 舊紀錄依日期計算連勝。接續主線後以輪次計算，等待時間不影響連勝。
+export function statistics(scoresByDate, results = []) {
+  let played = 0, wins = 0, streak = 0, longest = 0, record = 0, total = 0;
+  function recordScore(score) {
+    played++;
     if (score >= SUCCESS) {
       wins++;
-      streak = stamp - last === DAY ? streak + 1 : 1;
+      streak++;
     } else {
       streak = 0;
     }
     longest = Math.max(streak, longest);
     record = Math.max(record, score);
     total += score;
+  }
+  let last = null;
+  for (const date of Object.keys(scoresByDate).sort()) {
+    if (!validDate(date) || !validScore(scoresByDate[date])) continue;
+    const stamp = Date.parse(date);
+    if (last !== null && stamp - last !== DAY) streak = 0;
+    recordScore(scoresByDate[date]);
     last = stamp;
   }
-  const played = dates.length;
-  if (Date.parse(today) - last > DAY) streak = 0;
+  for (const result of results) recordScore(result.best);
   return {
     played, streak, longest, record,
     rate: played ? Math.round(wins * 100 / played) : 0,
@@ -160,11 +211,13 @@ export function shareText(scores, number, lang, mode = { kind: 'daily' }) {
   const zh = lang === 'zh';
   const best = Math.max(...scores);
   const issue = mode.kind !== 'daily' ? modeTitle(mode, lang)
-    : number < 1 ? (zh ? '試玩' : 'Preview') : '#' + number;
-  const label = zh ? '🎨 拾色帖 ' + issue + '　最佳 ' : '🎨 Hue Note ' + issue + '  Best ';
+    : zh ? '第 ' + number + ' 輪' : 'Round ' + number;
+  const title = (zh ? '🎨 拾色帖 ' : '🎨 Hue Note ') + issue;
+  const label = best === 100 ? (zh ? '　100% 完美命中！' : '  100% jackpot!')
+    : (zh ? '　最佳 ' : '  Best ') + best + '%';
   let link = SITE;
   if (mode.kind === 'pk') link = pkUrl(mode.seed, best);
   if (mode.kind === 'bonus') link += '?mode=bonus&n=' + mode.n;
   if (mode.kind === 'lucky') link = new URL('../cat/', SITE).href;
-  return [label + best + '%', ...scores.map(moon), link].join('\n');
+  return [title + label, ...scores.map(moon), link].join('\n');
 }

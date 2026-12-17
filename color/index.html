@@ -3,18 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>拾色帖 Hue Note｜每日調色挑戰</title>
-  <meta name="description" content="每天一個目標色，五次機會。調整色相、飽和度和亮度，看看你能調得多像。">
+  <title>拾色帖 Hue Note｜調色挑戰</title>
+  <meta name="description" content="每輪一個目標色，五次機會。調整色相、飽和度和亮度，看看你能調得多像。">
   <meta name="theme-color" content="#FAF7F0">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="拾色帖 Hue Note｜每日調色挑戰">
-  <meta property="og:description" content="每天一色，五次機會。One color. Five tries. How close can you get?">
+  <meta property="og:title" content="拾色帖 Hue Note｜調色挑戰">
+  <meta property="og:description" content="每輪一色，五次機會。One color. Five tries. How close can you get?">
   <meta property="og:url" content="https://redwakame.github.io/factory/color/">
-  <meta property="og:image" content="https://redwakame.github.io/factory/color/og.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="拾色帖 Hue Note">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
@@ -44,10 +40,15 @@
       <p id="subtitle"><span id="progress"></span><strong id="verdict"></strong></p>
       <p id="modeDetail" hidden></p>
       <p id="comparison" hidden></p>
-      <p id="countdown" role="timer">
+      <p id="countdown" role="timer" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></svg>
         <span data-en="Next color in">距離換色</span> <span id="timeLeft"></span>
       </p>
+    </div>
+
+    <div id="jackpot" hidden>
+      <div id="confetti" aria-hidden="true"></div>
+      <strong data-en="100% jackpot! You matched the color exactly.">100% 完美命中！你調出了完全一樣的顏色。</strong>
     </div>
 
     <div class="pair">
@@ -109,6 +110,14 @@
       </div>
     </form>
 
+    <section class="goals" aria-labelledby="tierTitle">
+      <div class="section-title">
+        <h2 id="tierTitle" data-en="Round goal">本輪目標</h2>
+        <span id="tierStatus" role="status"></span>
+      </div>
+      <div id="tiers" role="group" aria-labelledby="tierTitle"></div>
+    </section>
+
     <section id="result" hidden aria-labelledby="shareHeading">
       <div class="section-title">
         <h2 id="shareHeading" data-en="Share preview">分享預覽</h2>
@@ -137,7 +146,7 @@
 
     <nav class="mode-links">
       <button class="secondary" type="button" id="replay" hidden data-en="Play again">再玩一次</button>
-      <a id="dailyLink" href="./" hidden data-en="Back to today’s game">回到今日正式題</a>
+      <a id="dailyLink" href="./" hidden data-en="Back to the main game">回到主線挑戰</a>
       <a id="bonus1" href="./?mode=bonus&amp;n=1">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>
         <span data-en="Bonus 1">加碼 1</span>
@@ -147,7 +156,7 @@
         <span data-en="Bonus 2">加碼 2</span>
       </a>
     </nav>
-    <p id="practiceNote" hidden data-en="This challenge doesn’t affect daily stats or streaks.">本次挑戰不列入每日統計與連勝。</p>
+    <p id="practiceNote" hidden data-en="This challenge doesn’t affect your stats or streaks.">本次挑戰不列入主線統計與連勝。</p>
 
     <section id="attempts" aria-labelledby="historyTitle">
       <div class="section-title">
@@ -160,11 +169,19 @@
     <p id="storageNotice" hidden data-en="Storage is unavailable. Progress will last only until you close or refresh this page.">無法使用瀏覽器儲存空間，重新整理或關閉頁面後將失去進度。</p>
     <p id="live" class="sr-only" role="status"></p>
   </main>
-  <footer><span id="dailyFooter" data-en="A new color every midnight in Taipei">每天台北時間 00:00 換色</span></footer>
+  <footer>
+    <p id="dailyFooter" data-en="A new color unlocks 3 hours after each round ends.">每輪結束後 3 小時換新色</p>
+    <strong data-en="A-Bin’s AI Experiment Factory">阿斌的 AI 實驗工廠</strong>
+    <nav>
+      <a href="../" data-en="Mystery Box">謎匣</a>
+      <a href="../cat/" data-en="Fortune Cat">占卜小貓</a>
+    </nav>
+    <a href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer" data-en="Follow @adarobot666 on X">在 X 追蹤 @adarobot666</a>
+  </footer>
 
-  <dialog id="newDayDialog" aria-labelledby="newDayTitle">
+  <dialog id="challengeDialog" aria-labelledby="newChallengeTitle">
     <img src="./mark.svg" alt="" width="62" height="60">
-    <h2 id="newDayTitle" data-en="Today's color is here!">今天的顏色來了！</h2>
+    <h2 id="newChallengeTitle" data-en="A new day, a fresh challenge!">新的一天，新的一輪！</h2>
     <button class="primary dismiss" data-en="Start mixing">開始調色</button>
   </dialog>
 
@@ -179,7 +196,7 @@
       <div><dt data-en="Best">最佳吻合度</dt><dd id="record"></dd></div>
       <div><dt data-en="Average">平均吻合度</dt><dd id="average"></dd></div>
     </dl>
-    <p data-en="Only completed daily games count. Your scores stay in this browser.">只計入已結束的正式挑戰，成績保存在這個瀏覽器。</p>
+    <p data-en="Includes completed rounds and past daily games. Scores stay in this browser.">包含已結束的主線輪次和舊版正式挑戰。成績只存在這個瀏覽器。</p>
     <button class="primary dismiss" data-en="Done">關閉</button>
   </dialog>
 
@@ -190,7 +207,8 @@
       <li data-en="Match the target on the left. Slide Hue to change the color family, Saturation for intensity and Lightness for brightness. Use − and + to fine-tune.">試著調出左邊的目標色。移動滑桿調整色相、飽和度和亮度，按 − 或 ＋ 微調。</li>
       <li data-en="Submit up to five mixes. Each score measures how close the colors look. The arrows suggest what to change next.">最多送出 5 次。吻合度越高，代表兩色看起來越接近。箭頭會指出下一次的調整方向。</li>
       <li data-en="Reach 95% to finish immediately, or finish any time after your first try. Your best score counts. At least 85% earns a win.">達到 95% 立即結束，送出 1 次後也能自行結束。採計最高吻合度，達到 85% 就算成功。</li>
-      <li id="dailyRule" data-en="Everyone gets the same target at midnight in Taipei (UTC+8). Previews don’t affect stats.">台北時間每天 00:00 換色，所有人挑戰同一色。試玩不列入統計。</li>
+      <li data-en="Choose a goal for this round. Check marks show the milestones you reached. Your goal does not change scoring.">可以點選本輪目標。已達成的階段會打勾，選擇目標不影響計分。</li>
+      <li id="dailyRule" data-en="A new color unlocks 3 hours after each round ends. You can close the page while you wait.">每輪結束後 3 小時換新色，等待期間可以關閉網頁。</li>
       <li id="challengeRule" hidden></li>
     </ol>
     <button class="primary dismiss" data-en="Got it">知道了</button>

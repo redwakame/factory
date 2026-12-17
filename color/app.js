@@ -2,7 +2,8 @@ import { hslToHex, directionHints } from './color-math.js';
 import { SIGNS, ROLES } from '../cat/labels.js';
 import {
   parseMode, modeTitle, createPK, dayAt, countdownText, newRound, submitMix, bestAttempt,
-  verdict, statistics, shareText, MAX_ATTEMPTS
+  verdict, statistics, shareText, MAX_ATTEMPTS, ROUNDS_KEY, startRounds,
+  validRounds, finishRound, advanceRound, TIERS, highestTier
 } from './game.js';
 
 const mode = parseMode(location.search);
@@ -28,11 +29,12 @@ function useMemory() {
   $('storageNotice').hidden = false;
 }
 
-function read(key) {
+function read(key, fallback) {
   if (memory.has(key)) return memory.get(key);
   if (storage) {
     try { return storage.getItem(key); } catch { useMemory(); }
   }
+  return fallback;
 }
 
 function write(key, value) {
@@ -57,8 +59,7 @@ function loadSettings() {
   return {};
 }
 
-function loadRound(key) {
-  const raw = read(key);
+function loadChallenge(raw) {
   if (!raw) return newRound();
   try {
     const data = JSON.parse(raw);
@@ -69,22 +70,54 @@ function loadRound(key) {
         typeof data.finished === 'boolean' && (!data.finished || data.attempts.length)) {
       return data;
     }
-  } catch { /* 忽略損毀的單日存檔。 */ }
+  } catch { /* 忽略損毀的挑戰存檔。 */ }
   return newRound();
 }
 
-const saved = read('huenote:lang');
-let lang = ['zh', 'en'].includes(saved) ? saved : (/^zh/i.test(navigator.language) ? 'zh' : 'en');
-let day = dayAt(Date.now(), mode);
-let round = loadRound(day.key);
-let returning = round.finished;
+let lang = read('huenote:lang') === 'en' ? 'en' : 'zh';
+const t = (zh, en) => lang === 'zh' ? zh : en;
+let day = daily ? { key: ROUNDS_KEY } : dayAt(Date.now(), mode);
+let round;
+let snapshot;
 let friendLink = '';
 let timer;
 let lastSubmit;
-const t = (zh, en) => lang === 'zh' ? zh : en;
+let selectedTier = null;
+const target = () => daily ? round.target : day.target;
 
 function saveRound() {
-  write(day.key, JSON.stringify(round));
+  snapshot = JSON.stringify(round);
+  write(day.key, snapshot);
+}
+
+// 主線只在初次遊玩與解鎖新一輪時產生目標色，恢復進度直接使用存檔。
+function readRounds(raw) {
+  try {
+    const data = JSON.parse(raw);
+    if (validRounds(data)) return data;
+  } catch { /* 無效資料從第一輪開始 */ }
+  return null;
+}
+
+function restore(raw) {
+  snapshot = raw;
+  if (daily) {
+    round = readRounds(raw);
+    if (!round) {
+      round = startRounds();
+      saveRound();
+    }
+  } else {
+    round = loadChallenge(raw);
+  }
+}
+
+function resetView() {
+  selectedTier = null;
+  friendLink = '';
+  lastSubmit = null;
+  $('jackpot').classList.remove('celebrate');
+  $('live').textContent = '';
 }
 
 function translate() {
@@ -97,12 +130,15 @@ function translate() {
   $('helpBtn').setAttribute('aria-label', $('helpTitle').textContent);
   $('dailyRule').hidden = !daily;
   $('challengeRule').hidden = daily;
+  if (mode.kind === 'bonus') {
+    $('dailyFooter').textContent = t('加碼題每天台北時間 00:00 換色', 'New bonus colors at midnight in Taipei');
+  }
   if (!daily) {
     const rule = replayable
       ? t('結算後可以再玩一次。', 'You can play again after finishing.')
       : t('使用同一個挑戰連結，隔天仍是同一色。', 'A friend challenge keeps the same color across days.');
     $('challengeRule').textContent = rule + ' ' + $('practiceNote').textContent;
-    if (mode.kind === 'lucky') $('newDayTitle').textContent = t('新的一天，新的一輪！', 'A new day, a fresh round!');
+    $('newChallengeTitle').textContent = t('新的一天，新的一輪！', 'A new day, a fresh challenge!');
   }
   document.querySelectorAll('.close').forEach(btn => btn.setAttribute('aria-label', t('關閉', 'Close')));
   for (const { buttons, label } of channels) {
@@ -113,9 +149,9 @@ function translate() {
 }
 
 function renderMode(best) {
-  const issue = day.trial ? t('試玩', 'Preview') : t('每日挑戰 #', 'Daily #') + day.number;
-  $('issue').textContent = daily ? issue : modeTitle(mode, lang);
-  const date = daily || mode.kind === 'bonus' ? day.date : mode.date;
+  const n = daily ? round.roundIndex + 1 : null;
+  $('issue').textContent = daily ? t('第 ' + n + ' 輪', 'Round ' + n) : modeTitle(mode, lang);
+  const date = daily ? null : mode.kind === 'bonus' ? day.date : mode.date;
   $('dateDot').hidden = $('date').hidden = !date;
   if (date) {
     $('date').dateTime = date;
@@ -136,6 +172,7 @@ function renderMode(best) {
     $('comparison').textContent = '';
   }
   $('countdown').hidden = $('dailyFooter').hidden = !daily && mode.kind !== 'bonus';
+  if (daily) $('countdown').hidden = !round.finished;
   $('bonus1').hidden = $('bonus2').hidden = !daily;
   $('dailyLink').hidden = $('practiceNote').hidden = daily;
   $('replay').hidden = !replayable || !round.finished;
@@ -179,7 +216,7 @@ function hintsFor(hex) {
     blue: t('偏藍 → 加黃', 'Too blue → Add yellow')
   };
   const balanced = t(['亮度接近', '紅綠接近', '黃藍接近'], ['Lightness close', 'Red/green close', 'Yellow/blue close']);
-  return directionHints(hex, day.target).map((key, i) => phrases[key] || '✓ ' + balanced[i]);
+  return directionHints(hex, target()).map((key, i) => phrases[key] || '✓ ' + balanced[i]);
 }
 
 function renderHistory() {
@@ -216,30 +253,74 @@ function renderHistory() {
   });
 }
 
+// 本輪目標只屬於畫面，不列入存檔與計分。
+const badges = TIERS.map(tier => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.tier = tier;
+  button.addEventListener('click', () => {
+    if (syncGame() || round.finished) return;
+    selectedTier = selectedTier === tier ? null : tier;
+    renderTiers(bestAttempt(round)?.score ?? 0);
+  });
+  $('tiers').append(button);
+  return button;
+});
+
+function renderTiers(score) {
+  const highest = highestTier(score);
+  const message = [];
+  if (selectedTier) message.push(t('目標 ', 'Goal ') + selectedTier + '%');
+  if (highest) message.push(t('最高達成 ', 'Highest ') + highest + '%');
+  if (!message.length) message.push(round.finished ? t('尚未達成', 'None reached') : t('點選下方百分比', 'Choose a goal'));
+  $('tierStatus').textContent = message.join(' · ');
+  badges.forEach((button, i) => {
+    const tier = TIERS[i];
+    const reached = score >= tier;
+    button.classList.toggle('reached', reached);
+    button.classList.toggle('highest', highest === tier);
+    button.setAttribute('aria-pressed', String(selectedTier === tier));
+    button.disabled = round.finished;
+    const state = reached ? t('已達成', 'Reached') : t('未達成', 'Not reached');
+    button.setAttribute('aria-label', tier + '% · ' + state +
+      (highest === tier ? t('，最高達成階', ', highest reached') : ''));
+    button.textContent = tier + '%';
+  });
+}
+
+for (let i = 0; i < 24; i++) {
+  const piece = document.createElement('i');
+  piece.style.left = (i * 4 + 2) + '%';
+  piece.style.setProperty('--delay', (i * 97 % 480) + 'ms');
+  piece.style.setProperty('--drift', (i * 37 % 71 - 35) + 'px');
+  $('confetti').append(piece);
+}
+
 function render() {
   const best = bestAttempt(round);
   const done = round.finished;
   renderMode(best);
+  renderTiers(best?.score ?? 0);
+  $('jackpot').hidden = !done || best.score !== 100;
   $('play').hidden = done;
   $('finish').hidden = !best || done;
   $('result').hidden = !done;
-  $('target').style.backgroundColor = day.target;
+  $('target').style.backgroundColor = target();
   $('targetCode').hidden = $('mixCode').hidden = !done;
-  $('targetCode').textContent = done ? day.target : '';
+  $('targetCode').textContent = done ? target() : '';
   $('mixCode').textContent = done ? best.hex : '';
   $('copyStatus').textContent = '';
-  $('shareText').textContent = done ? shareText(round.attempts.map(a => a.score), day.number, lang, mode) : '';
-  $('mixLabel').textContent = done ? t('最佳色', 'Best mix') : t('你的調色', 'Your mix');
+  $('shareText').textContent = done ? shareText(round.attempts.map(a => a.score), daily ? round.roundIndex + 1 : null, lang, mode) : '';
+  $('mixLabel').textContent = done ? t('你的顏色', 'Your color') : t('你的調色', 'Your mix');
   $('verdict').textContent = done ? verdict(best.score, lang) : '';
   if (done) {
     $('prompt').textContent = t('最佳吻合度 ', 'Best match ');
     $('accent').textContent = best.score + '%';
     $('mix').style.backgroundColor = best.hex;
-    $('progress').textContent = (daily && returning ? t('今天已完成 · ', 'Already played · ') : '') +
-      (day.trial ? t('試玩不計分 · ', 'Unscored · ') : '');
+    $('progress').textContent = '';
   } else {
     const [prompt, accent] = {
-      daily: [t('調出今天的', 'Match today’s '), t('顏色', 'color')],
+      daily: [t('調出這一輪的', 'Match this '), t('顏色', 'color')],
       lucky: [t('調出你的', 'Mix your '), t('幸運色', 'lucky color')],
       bonus: [t('再調一個', 'Match this '), t('顏色', 'color')],
       pk: [t('和好友比', 'Match this '), t('色感', 'color')]
@@ -249,7 +330,7 @@ function render() {
     $('progress').textContent = best
       ? t('目前最佳 ', 'Best so far ') + best.score + '% · ' +
         t('剩下 ' + (MAX_ATTEMPTS - round.attempts.length) + ' 次機會', (MAX_ATTEMPTS - round.attempts.length) + ' of 5 tries left')
-      : t('你有 5 次機會，吻合度達 85% 就算成功。', 'Five tries. Match 85% or more to win.');
+      : t('共 5 次機會，達 85% 就算成功。', 'Five tries. Match 85% or more to win.');
     renderMix();
   }
   renderHistory();
@@ -265,52 +346,58 @@ function renderStats() {
   const scores = {};
   for (const key of keys) {
     if (!/^huenote:day:\d{4}-\d{2}-\d{2}$/.test(key)) continue;
-    const entry = loadRound(key);
+    const entry = loadChallenge(read(key));
     if (entry.finished) scores[key.slice(-10)] = bestAttempt(entry).score;
   }
-  const stats = statistics(scores, day.date);
+  const results = daily ? round.results : readRounds(read(ROUNDS_KEY))?.results || [];
+  const stats = statistics(scores, results);
   for (const id of ['played', 'streak', 'longest']) $(id).textContent = stats[id];
   for (const id of ['rate', 'record', 'average']) $(id).textContent = stats[id] + '%';
 }
 
-function enterNewDay(now) {
-  day = dayAt(now, mode);
-  if (mode.kind === 'pk') {
-    if ($('statsDialog').open) renderStats();
-    return;
-  }
-  round = loadRound(day.key);
-  friendLink = '';
-  returning = round.finished;
-  lastSubmit = null;
-  render();
-  $('live').textContent = '';
-  if ($('statsDialog').open) $('statsDialog').close();
-  if (helpDialog.open) helpDialog.close('rollover');
-  if (!$('newDayDialog').open) $('newDayDialog').showModal();
-}
-
-// 背景分頁的計時器可能暫停，回到頁面和操作前也要依台北午夜重新計算。
-function syncDay() {
+// 主線只看 nextUnlockAt。加碼與幸運色沿用台北日期，PK 的種子則不隨時間變動。
+function syncGame() {
   const now = Date.now();
-  const changed = now < day.start || now >= day.midnight;
-  if (changed) enterNewDay(now);
-  if (!$('countdown').hidden) {
-    const remaining = countdownText(day.midnight - now);
-    if ($('timeLeft').textContent !== remaining) $('timeLeft').textContent = remaining;
+  const rollover = replayable && (now < day.start || now >= day.midnight);
+  if (rollover) day = dayAt(now, mode);
+  const raw = read(day.key, rollover ? null : snapshot);
+  const changed = rollover || raw !== snapshot;
+  const previousIndex = round.roundIndex;
+  if (changed) restore(raw);
+
+  const unlocked = daily && advanceRound(round, now);
+  if (unlocked) saveRound();
+  if (changed || unlocked) {
+    if (rollover || previousIndex !== round.roundIndex) resetView();
+    else friendLink = '';
+    render();
+    if ($('statsDialog').open) renderStats();
+    if (rollover) {
+      if ($('statsDialog').open) $('statsDialog').close();
+      if (helpDialog.open) helpDialog.close();
+      if (!$('challengeDialog').open) $('challengeDialog').showModal();
+    }
+    if (unlocked) {
+      $('live').textContent = t('新一輪開始！', 'Your next round is ready!');
+      window.scrollTo(0, 0);
+    }
   }
-  return changed && mode.kind !== 'pk';
+  return changed || unlocked;
 }
 
 function refreshClock() {
   clearTimeout(timer);
-  syncDay();
-  timer = setTimeout(refreshClock, document.hidden || $('countdown').hidden
-    ? Math.min(60000, day.midnight - Date.now()) : 1000 - Date.now() % 1000);
+  syncGame();
+  const deadline = daily ? round.nextUnlockAt : replayable ? day.midnight : null;
+  if (deadline === null) return;
+  const remaining = Math.max(0, deadline - Date.now());
+  if (!$('countdown').hidden) $('timeLeft').textContent = countdownText(remaining);
+  const delay = $('countdown').hidden ? Math.min(60000, remaining) : remaining % 1000 || 1000;
+  timer = setTimeout(refreshClock, delay);
 }
 
 function changeMix(i, value) {
-  if (syncDay() || round.finished) return;
+  if (syncGame() || round.finished) return;
   lastSubmit = null;
   round.mix[i] = i === 0 ? (value + 360) % 360 : Math.max(0, Math.min(100, value));
   renderMix();
@@ -323,14 +410,20 @@ channels.forEach(({ range, buttons }, i) => {
 });
 
 function completeAction(submit) {
-  if (syncDay() || round.finished) return;
-  if (submit) submitMix(round, day.target);
+  if (syncGame() || round.finished) return;
+  if (submit) submitMix(round, target());
   else if (round.attempts.length) round.finished = true;
   else return;
+  if (daily && round.finished) finishRound(round, Date.now());
   saveRound();
   render();
   if (round.finished) {
-    $('live').textContent = [$('headline'), $('subtitle'), $('comparison')]
+    refreshClock();
+    if (!$('jackpot').hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      $('jackpot').classList.add('celebrate');
+    }
+    $('live').textContent = [$('headline'), $('subtitle'), $('comparison'), $('jackpot')]
+      .filter(node => !node.hidden)
       .map(node => node.textContent).filter(Boolean).join(' · ');
     $('headline').scrollIntoView({ block: 'nearest' });
   } else {
@@ -357,11 +450,9 @@ $('play').addEventListener('click', event => {
 $('play').addEventListener('submit', event => { event.preventDefault(); completeAction(true); });
 $('finish').addEventListener('click', () => completeAction(false));
 $('replay').addEventListener('click', () => {
-  if (!replayable || !round.finished || syncDay()) return;
+  if (!replayable || !round.finished || syncGame()) return;
   round = newRound();
-  friendLink = '';
-  returning = false;
-  lastSubmit = null;
+  resetView();
   saveRound();
   render();
   $('live').textContent = $('headline').textContent;
@@ -376,33 +467,28 @@ languageButtons.forEach(btn => btn.addEventListener('click', () => {
 }));
 
 $('statsBtn').addEventListener('click', () => {
-  if (syncDay()) return;
+  if (syncGame()) return;
   renderStats();
   $('statsDialog').showModal();
 });
 $('helpBtn').addEventListener('click', () => {
-  if (!syncDay()) helpDialog.showModal();
+  if (!syncGame()) helpDialog.showModal();
 });
 helpDialog.addEventListener('close', () => {
   if (!daily) return;
-  // 跨日提示取代了玩法視窗，玩家尚未親自關閉說明。
-  if (helpDialog.returnValue === 'rollover') {
-    helpDialog.returnValue = '';
-    return;
-  }
   const settings = loadSettings();
   if (settings.seenHelp !== true) {
     write('huenote:settings', JSON.stringify({ ...settings, seenHelp: true }));
   }
 });
-$('newDayDialog').addEventListener('close', () => {
+$('challengeDialog').addEventListener('close', () => {
   $('headline').scrollIntoView({ block: 'nearest' });
 });
 document.querySelectorAll('.dismiss').forEach(btn =>
   btn.addEventListener('click', () => btn.closest('dialog').close()));
 
 async function copyText(node, status, success) {
-  if (!round.finished || syncDay()) return;
+  if (!round.finished || syncGame()) return;
   try {
     await navigator.clipboard.writeText(node.textContent);
     status.textContent = success;
@@ -415,7 +501,7 @@ async function copyText(node, status, success) {
 $('copy').addEventListener('click', () =>
   copyText($('shareText'), $('copyStatus'), t('已複製成績。', 'Result copied.')));
 $('createPK').addEventListener('click', () => {
-  if (!round.finished || syncDay()) return;
+  if (!round.finished || syncGame()) return;
   friendLink = createPK(bestAttempt(round).score);
   renderFriendLink();
   $('pkUrl').focus({ preventScroll: true });
@@ -425,7 +511,7 @@ $('copyPK').addEventListener('click', () =>
   copyText($('pkUrl'), $('pkStatus'), t('已複製挑戰連結。', 'Link copied.')));
 
 $('shareX').addEventListener('click', () => {
-  if (!round.finished || syncDay()) return;
+  if (!round.finished || syncGame()) return;
   const url = 'https://x.com/intent/post?text=' + encodeURIComponent($('shareText').textContent);
   window.open(url, '_blank', 'noopener,noreferrer');
 });
@@ -434,16 +520,11 @@ window.addEventListener('focus', refreshClock);
 window.addEventListener('pageshow', refreshClock);
 document.addEventListener('visibilitychange', refreshClock);
 window.addEventListener('storage', event => {
-  if (event.key === day.key && event.newValue) {
-    memory.delete(day.key);
-    round = loadRound(day.key);
-    friendLink = '';
-    returning = round.finished;
-    render();
-    if ($('statsDialog').open) renderStats();
-  }
+  if (event.key === day.key || event.key === null) refreshClock();
+  if (event.key === ROUNDS_KEY && $('statsDialog').open) renderStats();
 });
 
+restore(read(day.key));
 translate();
 render();
 if (daily && loadSettings().seenHelp !== true) helpDialog.showModal();
