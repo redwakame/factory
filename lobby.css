@@ -1,0 +1,70 @@
+/* Each game sets its own accent and dialog surface. */
+.lobby-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid;
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 13px;
+  color: var(--lobby-tone, var(--gold));
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font: 650 16px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.lobby-link svg { width: 20px; height: 20px; }
+html:lang(en) .lobby-link [lang="zh-Hant"],
+html:lang(zh) .lobby-link [lang="en"] { display: none; }
+.lobby-link span span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lobby-link:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+@media (hover: hover) {
+  .lobby-link:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+}
+
+header .lobby-link { margin-right: 14px; }
+header .brand, header #home { margin-right: auto; }
+@media (max-width: 520px) {
+  header .lobby-link {
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 4px;
+    margin-right: 8px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+  header .lobby-link svg { width: 18px; height: 18px; }
+}
+@media (max-width: 420px) {
+  header .brand img { display: none; }
+  header .brand { font-size: 20px; }
+}
+@media (max-width: 359px) {
+  header .lobby-link { margin-right: 6px; padding-inline: 2px; }
+  header .brand, header .brand:lang(en) { font-size: 18px; white-space: normal; }
+}
+
+.lobby-strip {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 8px;
+  margin-bottom: 12px;
+  background: var(--dialog-paper);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.lobby-strip:focus { outline: none; }

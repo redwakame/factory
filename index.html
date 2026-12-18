@@ -18,12 +18,18 @@
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./lobby.css">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
 
 <header class="topbar">
   <div class="topbar-inner">
+    <a class="lobby-link" href="https://play.muse-ai.cv/">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 11 10-8 10 8M5 9v11h5v-6h4v6h5V9"/></svg>
+      <span lang="zh-Hant">回首頁<span>（遊戲大廳）</span></span>
+      <span lang="en">Home<span> (Game lobby)</span></span>
+    </a>
     <div class="brand"><img src="./favicon.svg" alt="" width="36" height="36"><span data-en="Mystery Box">謎匣</span></div>
     <nav class="top-actions" aria-label="功能" data-label="Game controls">
       <div class="languages" role="group" aria-label="語言" data-label="Language">
@@ -210,6 +216,7 @@
 
 <noscript><p style="color:#F3ECDD;padding:20px;text-align:center">《謎匣》需要開啟 JavaScript 才能遊玩。</p></noscript>
 
+<script src="./dialog-nav.js"></script>
 <script src="./puzzles.js"></script>
 <script src="./puzzles.en.js"></script>
 <script src="./app.js"></script>
