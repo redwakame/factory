@@ -5,12 +5,14 @@
   const PUZZLES = Array.isArray(window.MIZIA_PUZZLES) ? window.MIZIA_PUZZLES : [];
   const english = new Map((window.MIZIA_PUZZLES_EN || []).map(p => [p.bankId, p]));
   const MAX_GUESSES = 3;
-  const RETRY_MS = 15 * 60 * 1000;
-  const NEXT_MS = 30 * 60 * 1000;
-  const LEGACY_NEXT_MS = 60 * 60 * 1000;
+  const FIRST_TIMED_LEVEL = 10; // 關號從 1 起算，答對第 10 關才開始等待。
+  const RETRY_MS = 3 * 60 * 1000;
+  const NEXT_MS = 60 * 60 * 1000;
+  const LEGACY_RETRY_MS = 15 * 60 * 1000;
   const PROGRESS = 'mizia:progress';
   const LANG = 'mizia:lang';
   const SITE_URL = 'https://redwakame.github.io/factory';
+  const embedded = window.self !== window.top;
   const STARS = { 1: '★★★', 2: '★★☆', 3: '★☆☆' };
   const el = Object.fromEntries(Array.from(document.querySelectorAll('[id]'), node => [node.id, node]));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,13 +35,25 @@
     try { return JSON.parse(raw); } catch { return null; }
   }
 
-  let lang = read(LANG) === 'en' ? 'en' : 'zh';
+  function preferredLanguage() {
+    const savedLang = read(LANG);
+    if (savedLang === 'en' || savedLang === 'zh') return savedLang;
+    return /^zh/i.test(navigator.language || 'zh') ? 'zh' : 'en';
+  }
+  // 活動直達連結僅覆蓋這次開啟的語言，手動切換才儲存偏好。
+  const queryLang = new URLSearchParams(location.search).get('lang');
+  let lang = queryLang === 'en' || queryLang === 'zh' ? queryLang : preferredLanguage();
   const t = (zh, en) => lang === 'en' ? en : zh;
   const labels = Array.from(document.querySelectorAll('[data-en], [data-label]'), node => ({
     node, zh: node.dataset.en ? node.textContent : node.getAttribute('aria-label')
   }));
   function translate() {
     document.documentElement.lang = t('zh-Hant-TW', 'en');
+    el.helpLanguage.lang = t('en', 'zh-Hant-TW');
+    el.helpLanguage.textContent = t('English', '繁體中文');
+    const entry = './?lang=' + lang;
+    el.embedBar.querySelector('a').href = entry;
+    el.embedBar.querySelector('code').textContent = SITE_URL + '/?lang=' + lang;
     for (const node of [el.puzzleView, el.puzzleTitle, el.scene, el.question, el.clues,
       el.options, el.bonusList, el.explanationText]) {
       node.lang = document.documentElement.lang;
@@ -61,7 +75,6 @@
   // 更新途中若兩份題庫版本不同，先保留存檔，避免用較短的舊題庫讀取新進度。
   if (!PUZZLES.length || english.size !== PUZZLES.length ||
       PUZZLES.some(p => english.get(p.bankId)?.answerId !== p.answerId)) {
-    el.loadError.hidden = false;
     return;
   }
 
@@ -79,6 +92,7 @@
   }
 
   const count = n => Number.isSafeInteger(n) && n >= 0;
+  const instantNext = level => level + 1 < FIRST_TIMED_LEVEL;
   function validStats(s) {
     return s && s.dist && [s.played, s.wins, s.currentStreak, s.maxStreak,
       s.dist[1], s.dist[2], s.dist[3], s.dist.fail].every(count) &&
@@ -115,7 +129,11 @@
   let suppressClick = false;
   let tick;
   function save() {
-    saved = JSON.stringify(progress);
+    // 舊分頁會把「已解完但沒有倒數」視為壞檔。存檔指向已解鎖的下一關，
+    // 新版另記正在看的成績，保留詳解及分享功能。
+    const level = progress.level;
+    const reviewing = instantNext(level) && progress.levels[level].solved && level + 1 < PUZZLES.length;
+    saved = JSON.stringify(reviewing ? { ...progress, level: level + 1, reviewLevel: level } : progress);
     write(PROGRESS, saved);
   }
   function load(raw) {
@@ -123,11 +141,24 @@
     if (validProgress(parsed)) {
       progress = parsed;
       saved = raw;
-      // 以原本答對的時刻起算。標記這次等待的長度，避免重新載入時重複縮短。
-      const legacyWait = progress.nextUnlockAt !== null && progress.nextWaitMs === undefined;
-      if (legacyWait) {
-        progress.nextUnlockAt = progress.nextUnlockAt - LEGACY_NEXT_MS + NEXT_MS;
-        progress.nextWaitMs = NEXT_MS;
+      // 若舊分頁已開始下一關，就保留較新的作答，不退回前一關。
+      const current = progress.levels[progress.level];
+      if (progress.level > 0 && progress.reviewLevel === progress.level - 1 &&
+          instantNext(progress.reviewLevel) && !current.guesses.length && !current.notes.length && !current.failures) {
+        progress.level = progress.reviewLevel;
+      }
+      delete progress.reviewLevel;
+      // 前九關已答對就直接前進。第 10 關起保留原解鎖時間，避免延長既有等待。
+      let migrated = false;
+      if (instantNext(progress.level) && progress.nextUnlockAt !== null) {
+        progress.level++;
+        progress.nextUnlockAt = null;
+        delete progress.nextWaitMs;
+        migrated = true;
+      } else if (progress.retryUnlockAt !== null && progress.retryWaitMs !== RETRY_MS) {
+        progress.retryUnlockAt -= LEGACY_RETRY_MS - RETRY_MS;
+        progress.retryWaitMs = RETRY_MS;
+        migrated = true;
       }
       // 題庫只在尾端加題。原本通關的玩家直接接新關。
       const oldCount = progress.levels.length;
@@ -135,7 +166,7 @@
         if (progress.levels[oldCount - 1].solved) progress.level = oldCount;
         while (progress.levels.length < PUZZLES.length) progress.levels.push(emptyLevel());
       }
-      if (legacyWait || oldCount < PUZZLES.length) save();
+      if (migrated || oldCount < PUZZLES.length) save();
     } else {
       progress = startRound();
       save();
@@ -149,18 +180,20 @@
       stats.wins++;
       stats.currentStreak++;
       stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
-      if (!allClear()) {
+      if (!instantNext(progress.level) && !allClear()) {
         progress.nextWaitMs = NEXT_MS;
         progress.nextUnlockAt = Date.now() + NEXT_MS;
       }
     } else {
       stats.currentStreak = 0;
       state.failures++;
+      progress.retryWaitMs = RETRY_MS;
       progress.retryUnlockAt = Date.now() + RETRY_MS;
     }
   }
 
   function allClear() { return state.solved && progress.level === PUZZLES.length - 1; }
+  function canContinue() { return instantNext(progress.level) && state.solved && !allClear(); }
   function levelName() { return t('第 ' + (progress.level + 1) + ' 關', 'Level ' + (progress.level + 1)); }
   function ratingText() {
     const ratings = {
@@ -197,6 +230,7 @@
     if (retry) {
       progress.levels[progress.level] = emptyLevel(progress.levels[progress.level].failures);
       progress.retryUnlockAt = null;
+      delete progress.retryWaitMs;
     } else {
       progress.level++;
       progress.nextUnlockAt = null;
@@ -242,6 +276,7 @@
     try {
       if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
     } catch (e) { d.setAttribute('open', ''); }
+    if (embedded) d.querySelector('.lobby-strip')?.focus({ preventScroll: true });
   }
   function closeDialog(d) {
     try { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); } catch (e) { d.removeAttribute('open'); }
@@ -396,6 +431,13 @@
   }
   function renderResult() {
     el.resultPanel.hidden = !state.finished;
+    const immediate = canContinue();
+    el.btnContinue.hidden = !immediate;
+    el.paceNote.hidden = !immediate || (progress.level !== 0 && progress.level + 2 !== FIRST_TIMED_LEVEL);
+    if (immediate) {
+      const next = progress.level + 2;
+      el.continueText.textContent = t('繼續挑戰第 ' + next + ' 關', 'Play Level ' + next + ' now');
+    }
     if (!state.finished) {
       el.countdown.textContent = '';
       return;
@@ -411,8 +453,8 @@
       : t('本關挑戰失敗，三次機會已用完', 'All three guesses used');
     el.resultTitle.textContent = complete ? t('全部破關', 'All levels cleared!')
       : ratingText() + (win ? ' ' + STARS[n] : '');
-    el.cooldown.hidden = complete;
-    if (complete) el.countdown.textContent = '';
+    el.cooldown.hidden = complete || immediate;
+    if (el.cooldown.hidden) el.countdown.textContent = '';
     el.clockLabel.textContent = win ? t('距離下一關解鎖', 'Next level in') : t('距離重試本關', 'Retry this level in');
     el.roundSummary.hidden = el.btnRestart.hidden = !complete;
     el.roundSummary.textContent = complete ? roundSummary() : '';
@@ -517,7 +559,11 @@
       renderResult();
       advance();
       el.resultTitle.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
+      if (embedded && window.innerHeight < 520) {
+        el.resultTitle.scrollIntoView({ block: 'start' });
+      } else {
+        window.scrollTo(0, 0);
+      }
     } else {
       const left = MAX_GUESSES - state.guesses.length;
       announce(t('猜錯了，剩下 ' + left + ' 次機會。', 'Guesses remaining: ' + left + '. ') +
@@ -526,6 +572,14 @@
     }
   }
   el.btnSubmit.addEventListener('click', submit);
+  el.btnContinue.addEventListener('click', () => {
+    if (sync() || !canContinue()) return;
+    progress.level++;
+    save();
+    showLevel();
+    el.puzzleTitle.focus({ preventScroll: true });
+    announce(levelName() + ' · ' + puzzle.title);
+  });
 
   // ===== 關卡統計 =====
   function renderStats() {
@@ -756,15 +810,23 @@
     renderAll();
     if (el.shareSheet.open) openShareSheet();
   }
+  function chooseLanguage(next) {
+    write(LANG, next);
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', next);
+      try { history.replaceState(history.state, '', url); } catch { /* 受限預覽仍可切換 */ }
+    }
+    setLanguage(next);
+  }
+  el.helpModal.querySelector('.lobby-strip')?.append(el.helpLanguage);
+  el.helpLanguage.addEventListener('click', () => chooseLanguage(t('en', 'zh')));
   document.querySelectorAll('[data-lang]').forEach(button => {
-    button.addEventListener('click', () => {
-      write(LANG, button.dataset.lang);
-      setLanguage(button.dataset.lang);
-    });
+    button.addEventListener('click', () => chooseLanguage(button.dataset.lang));
   });
   window.addEventListener('storage', event => {
     if (event.key === PROGRESS || event.key === null) sync();
-    if (event.key === LANG) setLanguage(read(LANG) === 'en' ? 'en' : 'zh');
+    if (event.key === LANG && !new URLSearchParams(location.search).has('lang')) setLanguage(preferredLanguage());
   });
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('focus', sync);
@@ -772,12 +834,15 @@
 
   load(read(PROGRESS));
   if (!advance()) showLevel();
-  if (!progress.seenHelp) openDialog(el.helpModal);
+  el.loadError.hidden = true;
+  el.embedBar.hidden = !embedded;
+  // 小型預覽直接呈現題目，仍可從「？」查看說明。
+  if (!embedded && !progress.seenHelp) openDialog(el.helpModal);
 
-  // 離線快取（可選）：只快取本站檔案
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () { /* 失敗不影響遊玩 */ });
+  // 受限的 iframe 連讀取 serviceWorker 都可能被瀏覽器拒絕。
+  if (!embedded && window.isSecureContext) {
+    window.addEventListener('load', async () => {
+      try { await navigator.serviceWorker?.register('./sw.js'); } catch { /* 離線快取為選用功能 */ }
     });
   }
 })();

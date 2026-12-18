@@ -1,5 +1,5 @@
 /* 只處理《謎匣》根目錄資產，其他遊戲自行管理。 */
-const CACHE = 'mizia-v4';
+const CACHE = 'mizia-v5';
 const ASSETS = ['./', './index.html', './style.css', './lobby.css', './dialog-nav.js', './app.js', './puzzles.js', './puzzles.en.js', './favicon.svg', './manifest.webmanifest'];
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
@@ -13,7 +13,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    await Promise.all(['mizia-v1', 'mizia-v2', 'mizia-v3'].map(name => caches.delete(name)));
+    await Promise.all(['mizia-v1', 'mizia-v2', 'mizia-v3', 'mizia-v4'].map(name => caches.delete(name)));
     await self.clients.claim();
   })());
 });
