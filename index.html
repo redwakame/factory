@@ -48,9 +48,23 @@
 </header>
 
 <main class="app" id="app">
-  <section class="load-error card" id="loadError" hidden>
-    <p data-en="The puzzles couldn't load. Please refresh the page.">謎匣卡住了，請重新整理。</p>
+  <!-- 不依賴 JavaScript 的備援入口，成功顯示題目後才收起。 -->
+  <section class="load-error card" id="loadError">
+    <strong>謎匣 · <span lang="en">Mystery Box</span></strong>
+    <a class="btn btn-gold btn-block" href="./" target="_blank" rel="noopener noreferrer">開新分頁 <span lang="en">Open in new tab</span> ↗</a>
+    <code class="game-url">https://redwakame.github.io/factory/</code>
+    <p>看不到題目嗎？請開新分頁，或複製上方網址到瀏覽器，並啟用 JavaScript。</p>
+    <p lang="en">No puzzle? Open a new tab or paste the link into a browser with JavaScript enabled.</p>
   </section>
+
+  <aside id="embedBar" class="embed-bar" hidden>
+    <details>
+      <summary data-en="Game link">遊戲網址</summary>
+      <code class="game-url">https://redwakame.github.io/factory/</code>
+      <p data-en="If the preview blocks new tabs, copy this link into your browser. Your progress may be saved separately.">若預覽不允許開新分頁，可複製上方網址到瀏覽器。預覽和新分頁的進度可能分開儲存。</p>
+    </details>
+    <a href="./" target="_blank" rel="noopener noreferrer"><span data-en="Open in new tab">在新分頁開啟</span> <span aria-hidden="true">↗</span></a>
+  </aside>
 
   <section class="puzzle" id="puzzleView" hidden>
     <div class="puzzle-head">
@@ -80,7 +94,7 @@
       <svg class="pendant left" viewBox="-64 -55 128 120" aria-hidden="true"><use href="#lantern"/></svg>
       <svg class="pendant right" viewBox="-64 -55 128 120" aria-hidden="true"><use href="#lantern"/></svg>
       <div class="top-n" id="topN"></div>
-      <h1 class="puzzle-title" id="puzzleTitle"></h1>
+      <h1 class="puzzle-title" id="puzzleTitle" tabindex="-1"></h1>
       <div class="difficulty" id="difficulty" role="img"></div>
     </div>
 
@@ -91,6 +105,11 @@
       </div>
       <p class="result-status" id="resultStatus"></p>
       <h2 class="result-title" id="resultTitle" tabindex="-1"></h2>
+      <button type="button" class="btn btn-block btn-gold" id="btnContinue" hidden>
+        <span id="continueText"></span>
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
+      <p class="pace-note" id="paceNote" hidden data-en="Play through Level 10 without waiting. After you solve it, new levels unlock an hour after each win.">前 10 關連著玩。從第 10 關答對後開始，每過一關等 1 小時。</p>
       <div class="cooldown" id="cooldown">
         <span id="clockLabel"></span>
         <strong id="countdown" role="timer" aria-labelledby="clockLabel"></strong>
@@ -153,13 +172,14 @@
 
 <dialog class="modal" id="helpModal" aria-labelledby="helpTitle">
   <div class="modal-body">
+    <button type="button" id="helpLanguage" lang="en">English</button>
     <h2 id="helpTitle" class="modal-title" data-en="How to play">怎麼玩《謎匣》</h2>
     <ol class="help-steps">
-      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Read the clues">讀線索</strong><p data-en="Read the story and clues. Pick an answer and tap “Submit guess”.">讀完情境和線索，選一個答案，再按「開匣指認」。</p></div></li>
-      <li><span class="step-icon" aria-hidden="true">🏮</span><div><strong data-en="Three guesses per level">每關三次機會</strong><p data-en="A miss rules out that choice. Your first two misses each reveal a hint.">猜錯會排除該選項，前兩次猜錯還會各開一條加碼提示。</p></div></li>
-      <li><span class="step-icon" aria-hidden="true">⏳</span><div><strong data-en="Unlock the next puzzle">解鎖謎匣</strong><p data-en="After three misses, retry in 15 minutes. Solve a puzzle to unlock the next one in 30 minutes.">三次都猜錯，15 分鐘後重試本關。答對後等 30 分鐘，就能進入下一關。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Read the clues">讀線索</strong><p data-en="Use the clues to pick an answer, then tap Submit guess.">讀完情境和線索，選一個答案，再按「開匣指認」。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">🏮</span><div><strong data-en="Three guesses per level">每關三次機會</strong><p data-en="Each of your first two misses reveals a hint. After three misses, retry in 3 minutes.">前兩次猜錯各開一條加碼提示。三次都猜錯，等 3 分鐘就能重試。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">⏳</span><div><strong data-en="Play the first 10 levels back to back">前 10 關連著玩</strong><p data-en="From Level 10 on, each win unlocks the next level in 1 hour.">第 1～9 關答對就能繼續挑戰。從第 10 關起，答對後等 1 小時解鎖下一關。</p></div></li>
     </ol>
-    <p data-en="You can close this tab while you wait. Share your lanterns without revealing the answer.">等待時可以關閉分頁。分享燈籠成績不會透露答案。</p>
+    <p data-en="You can close this tab while you wait. Sharing won’t spoil the answer.">等待時可以關閉分頁。分享燈籠成績不會透露答案。</p>
     <button type="button" class="btn btn-primary btn-block" id="btnHelpClose" data-close data-en="Got it">知道了</button>
   </div>
 </dialog>
@@ -213,8 +233,6 @@
     </div>
   </div>
 </dialog>
-
-<noscript><p style="color:#F3ECDD;padding:20px;text-align:center">《謎匣》需要開啟 JavaScript 才能遊玩。</p></noscript>
 
 <script src="./dialog-nav.js"></script>
 <script src="./puzzles.js"></script>

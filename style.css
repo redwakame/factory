@@ -260,6 +260,14 @@ body {
 .btn-gold { background: var(--gold); color: #2A2622; }
 .btn-block { width: 100%; }
 .btn-submit { width: 100%; font-size: 19px; letter-spacing: .06em; min-height: 54px; }
+#btnContinue {
+  min-height: 52px; gap: 10px; margin: 4px 0; font-size: 18px;
+  background: linear-gradient(#ffda83, #eeb24b);
+  box-shadow: inset 0 1px #fff0c4, 0 3px 0 #996014;
+}
+#btnContinue:focus-visible { outline-color: var(--bg); }
+#btnContinue:hover { filter: brightness(1.04); }
+.pace-note { color: var(--ink-soft); margin: 10px 0 0; font-size: 16px; text-wrap: balance; }
 
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
@@ -344,7 +352,37 @@ body {
 }
 .footer a:hover { color: white; }
 .footer p { margin: 6px 0; }
-.load-error { text-align: center; font-size: 18px; }
+.load-error { text-align: center; margin-top: 16px; }
+.load-error strong { font: 700 22px var(--serif); }
+.load-error p { margin: 8px 0; }
+.load-error a { margin: 6px 0; flex-wrap: wrap; text-decoration: none; }
+.game-url {
+  display: block; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all;
+  padding: 8px 4px; font: 16px/1.4 var(--sans);
+}
+.embed-bar {
+  position: relative; border-bottom: 1px solid rgba(233, 180, 76, .3);
+  color: var(--moon); font-size: 16px;
+}
+.embed-bar summary {
+  width: fit-content; min-height: 44px; line-height: 44px;
+  color: var(--moon-soft); cursor: pointer;
+}
+.embed-bar a {
+  position: absolute; top: 0; right: 0; min-height: 44px; padding-inline: 4px;
+  display: flex; align-items: center; gap: 6px;
+  color: #ffce77; font-weight: 700; text-underline-offset: 4px;
+}
+.embed-bar .game-url { background: var(--bg); border-radius: 8px; }
+.embed-bar p { margin: 8px 0 12px; }
+@media (max-height: 380px) {
+  .embed-bar:not([hidden]) + .puzzle .puzzle-head { padding-block: 5px; }
+  .embed-bar:not([hidden]) + .puzzle .difficulty { display: none; }
+}
+@media (max-height: 200px) {
+  #btnContinue { min-height: 44px; margin-block: 0; padding-block: 6px; }
+  .result-title { margin-bottom: 4px; }
+}
 
 /* ---------- 彈窗 ---------- */
 dialog {
@@ -369,6 +407,11 @@ dialog::backdrop { background: rgba(8, 10, 22, .68); -webkit-backdrop-filter: bl
 .help-steps p { margin: 0; font-size: 16px; }
 .step-icon { font-size: 26px; line-height: 1.3; }
 .modal .btn-block { margin-top: 12px; }
+#helpLanguage {
+  min-width: 44px; min-height: 44px; padding: 0 10px;
+  font: 600 16px var(--sans); color: var(--ink); cursor: pointer;
+  border: 1px solid #ad956b; border-radius: 12px; background: var(--paper-2);
+}
 
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .stat-card { background: var(--paper-2); border-radius: 12px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; }
