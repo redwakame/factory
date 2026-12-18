@@ -6,7 +6,8 @@
   const english = new Map((window.MIZIA_PUZZLES_EN || []).map(p => [p.bankId, p]));
   const MAX_GUESSES = 3;
   const RETRY_MS = 15 * 60 * 1000;
-  const NEXT_MS = 60 * 60 * 1000;
+  const NEXT_MS = 30 * 60 * 1000;
+  const LEGACY_NEXT_MS = 60 * 60 * 1000;
   const PROGRESS = 'mizia:progress';
   const LANG = 'mizia:lang';
   const SITE_URL = 'https://redwakame.github.io/factory';
@@ -122,13 +123,19 @@
     if (validProgress(parsed)) {
       progress = parsed;
       saved = raw;
-      // 題庫只在尾端加題。原本通關的玩家直接接新關，正在等待的人沿用舊時間戳。
+      // 以原本答對的時刻起算。標記這次等待的長度，避免重新載入時重複縮短。
+      const legacyWait = progress.nextUnlockAt !== null && progress.nextWaitMs === undefined;
+      if (legacyWait) {
+        progress.nextUnlockAt = progress.nextUnlockAt - LEGACY_NEXT_MS + NEXT_MS;
+        progress.nextWaitMs = NEXT_MS;
+      }
+      // 題庫只在尾端加題。原本通關的玩家直接接新關。
       const oldCount = progress.levels.length;
       if (oldCount < PUZZLES.length) {
         if (progress.levels[oldCount - 1].solved) progress.level = oldCount;
         while (progress.levels.length < PUZZLES.length) progress.levels.push(emptyLevel());
-        save();
       }
+      if (legacyWait || oldCount < PUZZLES.length) save();
     } else {
       progress = startRound();
       save();
@@ -142,7 +149,10 @@
       stats.wins++;
       stats.currentStreak++;
       stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
-      if (!allClear()) progress.nextUnlockAt = Date.now() + NEXT_MS;
+      if (!allClear()) {
+        progress.nextWaitMs = NEXT_MS;
+        progress.nextUnlockAt = Date.now() + NEXT_MS;
+      }
     } else {
       stats.currentStreak = 0;
       state.failures++;
@@ -190,6 +200,7 @@
     } else {
       progress.level++;
       progress.nextUnlockAt = null;
+      delete progress.nextWaitMs;
     }
     save();
     showLevel();

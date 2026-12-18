@@ -1,7 +1,10 @@
 :root {
+  scroll-padding-top: calc(80px + env(safe-area-inset-top));
   --paper: #faf7f0;
   --ink: #26231f;
   --indigo: #3b4a8c;
+  --lobby-tone: var(--indigo);
+  --dialog-paper: var(--paper);
   --coral: #e27d60;
   --muted: #69645d;
   --rule: #ded9ce;
@@ -65,6 +68,10 @@ svg {
   align-items: center;
 }
 .mast {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 10;
+  background: var(--paper) url("./paper.svg");
   max-width: 640px;
   margin: 0 auto;
   padding: 8px 10px 8px 14px;
@@ -408,13 +415,14 @@ dialog {
   color: inherit;
   border: none;
   border-radius: 16px;
-  padding: 24px;
+  scroll-padding-top: 66px;
+  padding: 0 24px 24px;
   box-shadow: 0 16px 64px #26231f33;
 }
 dialog::backdrop { background: #241d1866; }
 #challengeDialog { max-width: 360px; text-align: center; }
 #challengeDialog img { display: block; margin: 0 auto 14px; }
-.close { position: absolute; top: 12px; right: 12px; font-size: 26px; }
+.close { font-size: 26px; }
 .dismiss { width: 100%; margin-top: 20px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 8px; margin: 22px 0; }
 dt { font-size: 16px; }

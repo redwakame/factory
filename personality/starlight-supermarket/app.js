@@ -182,7 +182,7 @@ function render(screen, keepPosition=false) {
   document.documentElement.lang=t('zh-Hant-TW','en');
   document.title=title()+t(' · 人格測驗',' · Personality quiz');
   el('brand').textContent=title();
-  el('home').setAttribute('aria-label',t('回首頁','Home'));
+  el('home').setAttribute('aria-label',t('回到星光超市起點','Starlight Supermarket start screen'));
   for(const lang of ['zh','en']) el(lang).setAttribute('aria-pressed',String(state.lang===lang));
   el('footer').innerHTML='<p>'+t('這是人格趣味測驗，不是心理診斷，也不是官方 MBTI 認證。','This quiz is for fun. It provides neither a psychological diagnosis nor official MBTI certification.')+
     '</p><p>'+t('阿斌的 AI 實驗工廠','Abin’s AI Workshop')+' · '+

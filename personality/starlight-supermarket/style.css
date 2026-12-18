@@ -203,3 +203,8 @@ li {margin-top:18px;border-top:1px solid var(--line);padding-top:13px}
   .letter {width:28px;height:28px}
   .primary {font-size:1rem}
 }
+
+@media (max-width: 460px) {
+  .bar {gap:0}
+  #home img {display:none}
+}

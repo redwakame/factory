@@ -18,12 +18,18 @@
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./lobby.css">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
 
 <header class="topbar">
   <div class="topbar-inner">
+    <a class="lobby-link" href="https://play.muse-ai.cv/">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 11 10-8 10 8M5 9v11h5v-6h4v6h5V9"/></svg>
+      <span lang="zh-Hant">回首頁<span>（遊戲大廳）</span></span>
+      <span lang="en">Home<span> (Game lobby)</span></span>
+    </a>
     <div class="brand"><img src="./favicon.svg" alt="" width="36" height="36"><span data-en="Mystery Box">謎匣</span></div>
     <nav class="top-actions" aria-label="功能" data-label="Game controls">
       <div class="languages" role="group" aria-label="語言" data-label="Language">
@@ -151,7 +157,7 @@
     <ol class="help-steps">
       <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Read the clues">讀線索</strong><p data-en="Read the story and clues. Pick an answer and tap “Submit guess”.">讀完情境和線索，選一個答案，再按「開匣指認」。</p></div></li>
       <li><span class="step-icon" aria-hidden="true">🏮</span><div><strong data-en="Three guesses per level">每關三次機會</strong><p data-en="A miss rules out that choice. Your first two misses each reveal a hint.">猜錯會排除該選項，前兩次猜錯還會各開一條加碼提示。</p></div></li>
-      <li><span class="step-icon" aria-hidden="true">⏳</span><div><strong data-en="Unlock the next puzzle">解鎖謎匣</strong><p data-en="After three misses, retry in 15 minutes. Solve a puzzle to unlock the next one in an hour.">三次都猜錯，15 分鐘後重試本關。答對後等 1 小時，就能進入下一關。</p></div></li>
+      <li><span class="step-icon" aria-hidden="true">⏳</span><div><strong data-en="Unlock the next puzzle">解鎖謎匣</strong><p data-en="After three misses, retry in 15 minutes. Solve a puzzle to unlock the next one in 30 minutes.">三次都猜錯，15 分鐘後重試本關。答對後等 30 分鐘，就能進入下一關。</p></div></li>
     </ol>
     <p data-en="You can close this tab while you wait. Share your lanterns without revealing the answer.">等待時可以關閉分頁。分享燈籠成績不會透露答案。</p>
     <button type="button" class="btn btn-primary btn-block" id="btnHelpClose" data-close data-en="Got it">知道了</button>
@@ -210,6 +216,7 @@
 
 <noscript><p style="color:#F3ECDD;padding:20px;text-align:center">《謎匣》需要開啟 JavaScript 才能遊玩。</p></noscript>
 
+<script src="./dialog-nav.js"></script>
 <script src="./puzzles.js"></script>
 <script src="./puzzles.en.js"></script>
 <script src="./app.js"></script>
