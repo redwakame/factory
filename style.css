@@ -338,6 +338,7 @@ body {
   gap: 2px 18px; padding: 10px 12px; background: var(--bg); color: var(--moon);
   border-radius: 12px; white-space: pre-line; font-weight: 600;
 }
+#clockLabel { text-wrap: balance; line-height: 1.45; }
 #countdown { color: #ffce77; font: 700 30px/1.25 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .summary { color: #ffda95; line-height: 1.8; }
 #puzzleView[hidden] ~ .footer { display: none; }
