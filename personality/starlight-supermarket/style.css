@@ -49,7 +49,9 @@ main {margin-block:clamp(16px,5vh,58px) 22px}
 main:focus {outline:0}
 footer {color:#d6e0e4;text-align:center;font-size:1rem}
 footer p {margin:4px auto}
-footer p:last-child {font-size:1rem;color:#e8cea5}
+footer p:nth-last-child(2) {font-size:1rem;color:#e8cea5}
+footer a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:10px;color:#e8cea5;text-underline-offset:4px}
+footer a:hover {color:var(--cream)}
 p,h1,h2,h3 {margin:0}
 h1,h2,h3 {line-height:1.32;text-wrap:balance}
 h1 {font-size:clamp(1.65rem,3.3vw,2.5rem)}

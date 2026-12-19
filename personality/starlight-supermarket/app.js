@@ -150,17 +150,26 @@ function comparison() {
     btn('their',t('看 AI 的結果','View AI result'),'secondary')+btn('mine',t('回到我的結果','Back to my result'),'plain')+'</div></article>';
 }
 
+const GAME_URL = 'https://redwakame.github.io/factory/personality/starlight-supermarket/';
+function shareClosing() {
+  return t(
+    '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666',
+    'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666'
+  );
+}
 function summaryText() {
   if(state.screen==='comparison') {
     const report=compareSheets(state.answers,bot().answers);
     return [title()+' · '+report.left+' × '+report.right,
       pairings[report.mask][t(0,2)],
       t('人格相似度','Personality similarity')+' '+report.personality+'%',
-      t('選擇同步率','Choice sync')+' '+report.sync+'%'].join('\n');
+      t('選擇同步率','Choice sync')+' '+report.sync+'%',
+      GAME_URL,
+      shareClosing()].join('\n');
   }
   const ai=state.screen==='assistantResult';
   const type=score(ai?bot().answers:state.answers).type;
-  return title()+' ✦ '+(ai?'AI · ':'')+type+' · '+profiles[type][state.lang][0];
+  return [title()+' ✦ '+(ai?'AI · ':'')+type+' · '+profiles[type][state.lang][0], GAME_URL, shareClosing()].join('\n');
 }
 
 function permitted(view) {
@@ -186,7 +195,9 @@ function render(screen, keepPosition=false) {
   for(const lang of ['zh','en']) el(lang).setAttribute('aria-pressed',String(state.lang===lang));
   el('footer').innerHTML='<p>'+t('這是人格趣味測驗，不是心理診斷，也不是官方 MBTI 認證。','This quiz is for fun. It provides neither a psychological diagnosis nor official MBTI certification.')+
     '</p><p>'+t('阿斌的 AI 實驗工廠','Abin’s AI Workshop')+' · '+
-    (canSave?t('進度只存於此瀏覽器','Saved in this browser only'):t('暫時無法儲存，請勿重整','Storage unavailable. Keep this tab open.'))+'</p>';
+    (canSave?t('進度只存於此瀏覽器','Saved in this browser only'):t('暫時無法儲存，請勿重整','Storage unavailable. Keep this tab open.'))+'</p>'+
+    '<p><a href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer">'+
+    t('在 X 追蹤 @adarobot666','Follow @adarobot666 on X')+'</a></p>';
   const pages={welcome,question,myResult:()=>result(false),import:importer,assistantResult:()=>result(true),comparison};
   el('page').innerHTML=pages[state.screen]();
   if (opened) document.querySelector('details').open=true;
