@@ -1,5 +1,5 @@
 夜幕堡壘 I　｜　Nightfall Fortress I
-個人 AI 助理優先版 1.2　·　English instructions below
+個人 AI 助理優先版 1.3　·　English instructions below
 
 解壓縮 ZIP，在電腦上用最新版 Firefox 開啟 Nightfall-I.html。
 遊戲本身不需連網、登入、邀請碼、API 金鑰或伺服器。請允許 JavaScript 與 Web Crypto。
@@ -28,9 +28,9 @@
 入城開始計時，含休息及回首頁時間。兩個模式各保留一局，獨立計時。套用成功只表示已記錄輸入。
 交卷前可回頭修正。確認封存後停止計時，該局無法再改。請另存兩行完整回報，私下交給主持人核定。
 使用同一個瀏覽器與檔案位置，並只開一個遊戲分頁。若瀏覽器允許儲存，可接續進度和查看最近 20 份回報。
-未套用的草稿在重新整理後消失。若顯示「僅存於本分頁」，請勿重整或關閉。新版不會讀取舊版存檔。
+未套用的草稿在重新整理後消失。若顯示「僅存於本分頁」，請勿重整或關閉。請保留舊檔與舊紀錄。沿用同一檔案位置升級時，若已有開啟但未交卷的舊密函，請重新解封。
 
-Nightfall Fortress I  ·  Personal AI preview 1.2
+Nightfall Fortress I  ·  Personal AI preview 1.3
 
 Extract the ZIP. Open Nightfall-I.html in current desktop Firefox. Select EN at the top right.
 The game needs JavaScript and Web Crypto. It needs no network, login, invite, API key or server.
@@ -64,4 +64,4 @@ Applying a reply records the input. Revise before submission. Locking the run st
 Save the two-line report and give it to the host privately for a verdict.
 Keep one game tab in the same browser at the same file location. With storage enabled the game saves your progress
 and the latest 20 reports. Unapplied drafts disappear on reload. In tab-only mode, keep this tab open and do not reload.
-The preview does not import previous editions’ saves.
+Keep previous files and reports. If you upgrade in place, reopen any unsubmitted letter in the vault.

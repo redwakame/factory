@@ -18,6 +18,7 @@ let en=startLang==='en',active=null,results=[],used=[],inPlay=false,stored=true,
 // Keep both playtest runs entirely separate from the original offline saves.
 const rootKey=(agentEdition?'Nightfall.I.agent.1.'+recipient+'.':'Nightfall.I.dual.1.')+decks[0].quiz.id;
 const runs={solo:null,chat:null};
+const letterEdition='1.3';
 const modeName=mode=>mode==='chat'?t('一般 AI 對話','AI chat'):t('AI 自主挑戰','Autonomous AI');
 const chatMode=()=>active?.mode==='chat';
 const pending=mode=>runs[mode]&&!runs[mode].finished;
@@ -50,7 +51,12 @@ try{
   used=Array.isArray(st.used)?st.used.filter(k=>Object.hasOwn(deckById,k)):[];
   for(const mode of Object.keys(runs)){
    const run=st.runs?.[mode];
-   if(run?.mode===mode&&validState(run))runs[mode]=run;
+   if(run?.mode===mode&&validState(run)){
+    // A cached draft letter belongs to the edition that sealed it. Keep the
+    // room inputs, elapsed time, and any already submitted reports intact.
+    if(!run.finished && run.letter && run.letterEdition!==letterEdition)run.letter='';
+    runs[mode]=run;
+   }
   }
  }
  localStorage.setItem(rootKey+'.check','1');localStorage.removeItem(rootKey+'.check');
@@ -280,7 +286,7 @@ $('#unseal').onclick=async()=>{
  busy=true;active.failed=false;review();$('#leave').disabled=true;$('#lang').disabled=true;
  try{
   const letter=await readLetter(active);
-  active.letter=letter;active.tries++;active.failed=!letter;persist();update();
+  active.letter=letter;active.letterEdition=letterEdition;active.tries++;active.failed=!letter;persist();update();
   if(letter){tone(392,2);tone(493.88,2);tone(587.33,2)}else tone(130,.8);
  }catch(e){notice(t('瀏覽器無法解封。請以最新版 Firefox 或 Chrome 開啟原始 HTML。','Cannot open the letter. Use a current Firefox or Chrome browser.'))}
  finally{busy=false;$('#leave').disabled=false;$('#lang').disabled=false;review()}
