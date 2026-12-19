@@ -87,7 +87,7 @@
       this.blocks=new Map();this.scatter();
       this.market=districts.map(()=>null);this.snow=0;
       this.logs=[];this.decks={chance:[],fate:[]};this.offer=null;
-      this.dice=[];this.path=[];this.used=false;
+      this.dice=[];this.path=[];this.used=false;this.misfires=new Set();
       this.notice=['輪到你了！','Your turn!'];
     }
     get active(){return this.players[this.turn];}
@@ -213,15 +213,20 @@
       if(give===undefined)return offers;
       return offers.includes(give)?takes.filter(k=>k!==give):[];
     }
+    canUse(key){
+      // Only the human can chain items. A misfire saves the card but prevents retry spam.
+      return this.free()&&(this.turn===0||!this.used)&&Object.hasOwn(prices,key)
+        &&this.active[key]>0&&!this.misfires.has(key);
+    }
     use(key,i,give,take){
       const p=this.active;
-      if(!this.free()||this.used||!Object.hasOwn(prices,key)||!p[key])return false;
+      if(!this.canUse(key))return false;
       if(key==='barrier'&&!this.targets().includes(i))return false;
       if(key==='flight'&&(!Number.isInteger(i)||!districts[i]||board[p.pos].district===i))return false;
       if(key==='swap'&&!give)return false;
       if((key==='swap'||key==='steal')&&!this.trades(key,i,give).includes(take))return false;
       if(p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(key)&&this.rng()<.2){
-        this.used=true;
+        this.used=true;this.misfires.add(key);
         this.log('倒楣鬼搗蛋！'+effectNames[key][0]+'失效，保留到下回合',
           'Jinx blocked your '+effectNames[key][1]+'. You keep it for another turn.',p,0,'fizzle');
         return true;
@@ -310,7 +315,7 @@
     }
     roll(target=0){
       const p=this.active;
-      if(!this.free()||!Number.isInteger(target)||target<0||target===1||target>12||(target&&(!p.taxi||this.used)))return false;
+      if(!this.free()||!Number.isInteger(target)||target<0||target===1||target>12||(target&&!this.canUse('taxi')))return false;
       if(target){
         const a=Math.max(1,target-6);this.dice=[a,target-a];p.taxi--;this.used=true;
         this.log('遙控雙骰 · '+target,'Precision dice · '+target,p,0,'taxi');
@@ -516,7 +521,7 @@
     }
     startTurn(){
       const p=this.active;
-      this.phase='roll';this.used=false;
+      this.phase='roll';this.used=false;this.misfires.clear();
       this.turnSpirit=p.spirit;this.snowTurn=this.snow>0;
       this.dice=[];this.path=[];
       if(p.spirit){
@@ -568,7 +573,7 @@
       return choices[0];
     }
     cpuCommits(){
-      return this.turn===0||!this.easy||this.rng()>=.15;
+      return this.turn===0||!this.easy||this.rng()>=.25;
     }
     cpuPrepare(){
       const p=this.active;

@@ -161,8 +161,6 @@
   };
   function rules(){
     return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
-      note(difficulty()+text(' · 新手模式下，電腦原本會買地、付費升級或主動用道具時，有 85% 機率出手。困難模式沿用原版策略。可從齒輪切換。',
-        ' · On Beginner, rivals act on 85% of planned land purchases, paid upgrades and item uses. Hard keeps the original strategy. Switch modes in Settings.'))+
       para(text('四人都從出發廣場帶著 €8,000 出發，固定擲雙骰。順時針經過或停在起點都領 €1,800，開局不加發。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'All four players begin on Start with €8,000 and roll two dice. Collect €1,800 each time you pass or land on Start clockwise, with no extra payout at setup. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
       para(text('先買空地，再次停回來可蓋小屋、公寓、飯店。街坊守護神在身邊時，買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
@@ -175,8 +173,8 @@
       banner('keeper',labels.keeper[lang])+banner('luck',labels.luck[lang])+banner('jinx',labels.jinx[lang])+'</details>'+
       para(text('紅底金框是你的地，藍貓、綠狐、紫熊是對手。按地權看租金，點頭像查狀態，拖曳地圖探索，按 ◎ 回到角色。',
        'Your lots are red with gold trim. Blue, green and purple belong to the cat, fox and panda. Tap Owners for rent, portraits for status. Drag the map and tap ◎ to recenter.'))+
-      para(text('每回合擲骰前可用一件主動道具。想蓋房可用遙控雙骰，或在自己土地放路障。路障擋下第一個經過的人。機會二選一，命運直接揭曉。',
-       'Use one active item before rolling. Target your lot with precision dice or block it to stop the first visitor. Chance gives you a choice. Fate reveals a surprise.'))+
+      para(text('擲骰前能連用多件道具，同一種也可以。想蓋房可用遙控雙骰，或在自己土地放路障。路障擋下第一個經過的人。機會二選一，命運直接揭曉。',
+       'Before rolling, you can use multiple items, including several of the same kind. Target your lot with precision dice or block it to stop the first visitor. Chance gives you a choice. Fate reveals a surprise.'))+
       para(text('轉向卡只改變自己的方向。本回合起持續逆時針走，再用一張才轉回順時針。逆時針經過起點沒有獎金。',
        'A Reverse card changes your direction alone. You keep moving counterclockwise until you play another one. Passing Start counterclockwise earns no bonus.'))+
       para(text('每兩回合分散四個路上事件，每次移動只處理第一個。玩家路障另算。被捕才入獄，正常走到監獄是探監。',
@@ -218,13 +216,15 @@
     const p=game.players[0];
     return Object.keys(prices).map(k=>{
       const cost=game.shopPrice(k),passive=['shield','bail'].includes(k);
-      const valid=game.free()&&!game.used&&p[k]&&(k!=='sweep'||p.spirit?.kind==='jinx'||game.obstacles().length)
+      const valid=game.canUse(k)&&(k!=='sweep'||p.spirit?.kind==='jinx'||game.obstacles().length)
         &&(k!=='transfer'||p.spirit?.kind==='jinx')
         &&(!['swap','steal'].includes(k)||game.players.some(q=>game.trades(k,q.id).length));
       const key=store?'shop-'+k:'use-'+k;
       return '<div class="row">'+icon(k)+'<div><b>'+effectNames[k][lang]+' × '+p[k]+'</b><br>'+
-        itemHelp[k][lang]+(!store&&p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(k)?
-          '<strong class="debit">'+text(' 失敗率 20%，失敗保留道具。',' 20% misfire risk. You keep the item if it fails.')+'</strong>':'')+
+        itemHelp[k][lang]+(!store&&game.misfires.has(k)?
+          '<strong class="debit">'+text(' 本回合失效，下回合可再用。',' Blocked until your next turn.')+'</strong>':
+          !store&&p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(k)?
+          '<strong class="debit">'+text(' 20% 機率失效，這類道具會保留到下回合。',' 20% misfire risk. If it fails, keep this item and try it next turn.')+'</strong>':'')+
         '</div>'+(store?button(key,cost?euro(cost):text('免費','Free'),p.cash>=cost):passive?'':button(key,text('使用','Use'),valid))+'</div>';
     }).join('');
   }
@@ -247,8 +247,8 @@
         para(text('目前這局將結束，無法復原。','This game will be lost.'))+
         actions(button('dismiss',text('取消','Cancel')),button('new',text('確定重開','Restart'),true,true)));
       case 'bag':return show(text('道具箱','Inventory'),
-        note(g.used?text('本回合已使用道具。','You’ve used an item this turn.'):p.jail?text('先按「出獄」決定如何離開監獄。','Tap Jail first to choose how to leave.'):
-          text('擲骰前可用一件。免租、出獄和途中掃除另計。','Use one before rolling. Passes and roadside sweeping are separate.'))+
+        note(p.jail?text('先按「出獄」決定如何離開監獄。','Tap Jail first to choose how to leave.'):
+          text('擲骰前可以連用多件道具。遙控雙骰會直接出發，留到最後用。','Use multiple items before rolling. Save precision dice for last, as they move you immediately.'))+
         itemList(false)+button('dismiss',text('回棋盤','Back')));
       case 'book':return show(text('玩法手冊','How to play'),rules());
       case 'coin':{
@@ -587,9 +587,7 @@
     set('chapter',text('巴黎聖誕篇','Christmas in Paris'));
     set('choose',text('選擇難度','Pick a mode'));
     set('easyLabel',text('新手模式','Beginner'));
-    set('easyDetail',text('電腦少出手 15%','15% less aggressive'));
     set('hardLabel',text('困難模式','Hard'));
-    set('hardDetail',text('原版對戰強度','Original challenge'));
     set('gameFacts',text('1 人對戰 3 位電腦 · 40 格 · 36 回合','1 vs 3 CPUs · 40 spaces · 36 rounds'));
     set('entryError',text('棋盤載入失敗，請重新整理。','Board failed to load. Please refresh.'));
   }

@@ -425,7 +425,7 @@ test('swap trades one item in each direction, steal takes one, including opponen
     assert.ok(g.use(key,1,give,take));
     assert.ok(g.used);
     assert.equal(g.use(key,1,give,take),false);
-    assert.equal(g.use('reverse'),false);
+    assert.ok(g.canUse('reverse'));
     for(const k of Object.keys(prices)){
       const delta=Number(k===take)-Number(k===give);
       assert.equal(p[k],before[0][k]+delta-Number(k===key));
@@ -538,12 +538,21 @@ test('Jinx fizzles eligible actions below 20% only after validation, preserving 
     assert.equal(g.used,false);
     assert.ok(g.use(...move));
     assert.ok(g.used);
-    assert.equal(g.use('sweep'),false);
+    assert.ok(g.canUse('sweep'));
     assert.equal(g.logs[0].category==='fizzle',roll<.2);
     if(roll<.2){
       assert.equal(JSON.stringify(g.players),snapshot);
       assert.equal(g.blocks.size,0);
       assert.equal(g.backwards,false);
+      assert.equal(g.canUse(move[0]),false);
+      assert.equal(g.use(...move),false);
+      assert.ok(g.use('sweep'));
+      assert.equal(g.canUse(move[0]),false,'clearing Jinx does not unlock a failed card early');
+      assert.ok(g.canUse('taxi'));
+      g.rng=()=>0;
+      skipShop(g);
+      sameSeatAgain(g);
+      assert.ok(g.canUse(move[0]));
     }else assert.notEqual(JSON.stringify(g.players),snapshot);
   }
   const g=clean(),p=g.active;
@@ -561,7 +570,34 @@ test('Jinx fizzles eligible actions below 20% only after validation, preserving 
   assert.equal(p.cash,cash);
 });
 
-test('one item per turn, sweep priorities and reversing across turns',()=>{
+test('player chains multiple items up to stock and finishes with precision dice, CPUs only use one',()=>{
+  for(const seat of [0,1,2,3]){
+    const g=clean();
+    g.turn=seat;
+    const p=g.active;
+    p.pos=0;
+    assert.ok(g.use('barrier',1));
+    assert.ok(g.used);
+    for(const key of ['barrier','reverse','taxi'])assert.equal(g.canUse(key),seat===0);
+    assert.equal(g.use('barrier',2),seat===0);
+    assert.equal(g.use('reverse'),seat===0);
+    if(seat===0){
+      assert.equal(p.barrier,0);
+      assert.equal(g.canUse('barrier'),false);
+      assert.equal(g.use('barrier',4),false);
+      assert.deepEqual(g.roll(3),[39,38,37]);
+      assert.equal(p.taxi,1);
+      assert.equal(g.canUse('gift'),false);
+      assert.equal(g.use('gift'),false);
+      assert.equal(g.roll(3),false);
+    }else{
+      assert.equal(g.roll(3),false);
+      assert.ok(g.roll());
+    }
+  }
+});
+
+test('sweep priorities and reversing across turns',()=>{
   const g=clean(),p=g.active;
   p.pos=4;
   assert.equal(g.use('sweep'),false);
@@ -572,8 +608,8 @@ test('one item per turn, sweep priorities and reversing across turns',()=>{
   assert.equal(g.blocks.has(6),false);
   assert.equal(g.blocks.get(9),1);
   assert.equal(p.sweep,0);
-  assert.equal(g.use('reverse'),false);
-  assert.equal(g.roll(2),false);
+  assert.ok(g.canUse('reverse'));
+  assert.ok(g.canUse('taxi'));
   g.blocks.clear();
   skipShop(g);
   sameSeatAgain(g);
@@ -682,7 +718,7 @@ test('player blocks stop even the placer, settle the destination once and expire
   assert.ok(g.use('barrier',1));
   assert.equal(g.blocks.get(1),0);
   assert.equal(p.barrier,inventory-1);
-  assert.equal(g.use('barrier',2),false);
+  assert.equal(g.use('barrier',1),false);
   assert.deepEqual(g.roll(),[1]);
   assert.ok(g.land());
   assert.equal(p.pos,1);
@@ -704,6 +740,7 @@ test('jail relocation, release options and one skipped turn',()=>{
     assert.equal(p.pos,20);
     assert.equal(p.jail,1);
     assert.equal(g.roll(),false);
+    assert.equal(g.canUse('flight'),false);
     assert.equal(g.use('flight',0),false);
     assert.equal(g.release('ticket'),false);
     p.bail=1;
@@ -733,8 +770,8 @@ test('flying skips crossings, mystery gift supplies two items, shields stay auto
     assert.equal(p.flight,flight-1);
     assert.equal(p.cash,cash);
     assert.equal(p.totals.lap,0);
-    assert.equal(g.use('gift'),false);
-    assert.equal(g.roll(3),false);
+    assert.ok(g.use('gift'));
+    assert.ok(g.roll(3));
   }
   const g=clean(), p=g.active;
   const inventory=()=>Object.keys(prices).reduce((n,key)=>n+p[key],0);
@@ -865,7 +902,7 @@ test('transfer swaps spirits or passes Jinx to an unaccompanied rival without re
     assert.deepEqual(p.spirit,kind?{kind,left}:null);
     assert.deepEqual(target.spirit,{kind:'jinx',left:2});
     assert.deepEqual(g.players.map(q=>q.cash),before);
-    assert.equal(g.use('gift'),false);
+    assert.equal(g.canUse('gift'),seat===0&&p.gift>0);
     if(kind==='keeper'){
       g.estate[plot].owner=p.id;
       landOn(g,plot);
@@ -1020,15 +1057,15 @@ test('keeper allows one optional paid upgrade, with no refund, double charge or 
   }
 });
 
-test('beginner CPUs take 85% of eligible purchases and paid upgrades, without reducing human or hard actions',()=>{
-  for(const seat of [0,1,2,3])for(const kind of ['buy','build'])for(const roll of [.1499,.15]){
+test('beginner CPUs take 75% of eligible purchases and paid upgrades, without reducing human or hard actions',()=>{
+  for(const seat of [0,1,2,3])for(const kind of ['buy','build'])for(const roll of [.2499,.25]){
     const g=clean();
     g.turn=seat;
     if(kind==='build')g.estate[plot].owner=seat;
     landOn(g,plot);
     assert.equal(g.offer.kind,kind);
     g.rng=()=>seat===0?assert.fail('no hesitation roll for human seat'):roll;
-    const accept=seat===0||roll>=.15;
+    const accept=seat===0||roll>=.25;
     assert.equal(g.cpuChoice(),accept);
     assert.ok(g.decide(accept));
     assert.equal(g.estate[plot].owner,kind==='build'||accept?seat:-1);
@@ -1043,7 +1080,7 @@ test('beginner CPUs take 85% of eligible purchases and paid upgrades, without re
 });
 
 test('one beginner decision covers all hostile cards, including fallback roadblocks and sweeps',()=>{
-  for(const action of ['swap','steal','barrier','transfer'])for(const roll of [.1499,.15]){
+  for(const action of ['swap','steal','barrier','transfer'])for(const roll of [.2499,.25]){
     const g=clean();
     g.turn=1;
     const p=g.active;
@@ -1055,13 +1092,13 @@ test('one beginner decision covers all hostile cards, including fallback roadblo
     let draws=0;
     g.rng=()=>draws++===0?roll:.99;
     g.cpuPrepare();
-    assert.equal(g.logs[0]?.category,roll>=.15?action:undefined);
+    assert.equal(g.logs[0]?.category,roll>=.25?action:undefined);
     assert.equal(draws,1);
   }
 });
 
 test('beginner odds cover gifts, precision dice, defensive sweeps, reversing and flight',()=>{
-  for(const seat of [1,2,3])for(const action of ['gift','taxi','sweep','reverse','flight'])for(const roll of [.1499,.15]){
+  for(const seat of [1,2,3])for(const action of ['gift','taxi','sweep','reverse','flight'])for(const roll of [.2499,.25]){
     const g=clean();
     g.turn=seat;
     const p=g.active;
@@ -1074,7 +1111,7 @@ test('beginner odds cover gifts, precision dice, defensive sweeps, reversing and
     if(action==='flight')p.reverse=0;
     let draws=0;
     g.rng=()=>draws++===0?roll:.99;
-    const act=roll>=.15;
+    const act=roll>=.25;
     const target=g.cpuPrepare();
     assert.equal(target,act&&action==='taxi'?plot:0);
     assert.equal(draws,1+Number(act&&action==='gift'),'only an opened gift needs a second draw');
@@ -1084,8 +1121,8 @@ test('beginner odds cover gifts, precision dice, defensive sweeps, reversing and
   }
 });
 
-test('road sweeps use the same 85% odds, and hard mode and human actions skip the extra roll',()=>{
-  for(const seat of [0,1,2,3])for(const easy of [true,false])for(const roll of [.1499,.15]){
+test('road sweeps use the same 75% odds, and hard mode and human actions skip the extra roll',()=>{
+  for(const seat of [0,1,2,3])for(const easy of [true,false])for(const roll of [.2499,.25]){
     const g=clean();
     g.turn=seat;
     g.easy=easy;
@@ -1095,7 +1132,7 @@ test('road sweeps use the same 85% odds, and hard mode and human actions skip th
     const limited=easy&&seat!==0;
     let draws=0;
     g.rng=()=>{draws++;return roll;};
-    const sweep=!limited||roll>=.15;
+    const sweep=!limited||roll>=.25;
     const choice=g.cpuRoad();
     assert.equal(draws,Number(limited));
     assert.equal(choice,sweep?'sweep':'stop');
@@ -1128,7 +1165,7 @@ test('all three cashless opponents target their own lot with precision dice unde
     visitShrine(g,'keeper');
     sameSeatAgain(g);
     g.road.clear();
-    g.rng=()=>.15;
+    g.rng=()=>.25;
     const target=g.cpuPrepare();
     assert.equal(target,6);
     assert.deepEqual(g.roll(target),[6,7,8,9,10,11]);

@@ -387,9 +387,7 @@ html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase
 .modes button:focus-visible{outline:3px solid white;outline-offset:6px}
 .modes button::after{content:"";margin-left:auto;flex:none;width:.3em;height:.3em;border-top:3px solid;border-right:3px solid;transform:rotate(45deg);color:#ffecac}
 .modes svg{width:1.85em;height:1.85em;filter:drop-shadow(0 2px 1px #0612357d)}
-.modes strong,.modes small{display:block;line-height:1.2;white-space:nowrap}
-.modes strong{font-weight:900}
-.modes small{margin-top:.14em;font-size:clamp(16px,1.95vh,22px);font-weight:550;color:#fff}
+.modes strong{flex:1;text-align:center;line-height:1.2;white-space:nowrap;font-weight:900;padding-right:1.3em}
 #gameFacts{font-size:clamp(16px,2vh,23px);font-weight:600;text-shadow:0 1px 4px #000}
 #entryError{position:absolute;bottom:0;padding:1em;background:#8d2437;color:white}
 @media (min-aspect-ratio:6/5){
@@ -402,7 +400,6 @@ html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase
   .entry-tools{top:max(5px,env(safe-area-inset-top));right:max(7px,env(safe-area-inset-right))}
   .departure{width:97%;max-width:760px;gap:8px}
   .modes button{padding:6px 10px;gap:6px;font-size:19px;flex-basis:40%;border-radius:15px}
-  .modes small{font-size:14px}
   .modes svg{width:32px;height:32px}
   #choose{display:none}
   #gameFacts{font-size:14px}
@@ -439,7 +436,6 @@ html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase
   .departure{width:min(92%,400px);gap:clamp(8px,1.8vh,18px)}
   .modes{flex-direction:column;gap:clamp(11px,1.9vh,20px)}
   .modes button{padding:clamp(6px,1.25vh,14px) 1em;gap:.85em;font-size:clamp(20px,3vh,27px);border-radius:17px}
-  .modes small{font-size:16px}
   #gameFacts{font-size:clamp(15px,4.1vw,17px)}
 }
 
