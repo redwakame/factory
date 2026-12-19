@@ -4,7 +4,7 @@
   const $=id=>document.getElementById(id);
   const map=new ParisMap.MapView($('board'),i=>{if(canPlay())panel('tile',i);});
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let game,lang=0,speed=1,busy=false,ready=false;
+  let game,lang=new URLSearchParams(location.search).get('lang')==='en'?1:0,speed=1,busy=false,ready=false;
   const text=(zh,en)=>lang?en:zh;
   const difficulty=()=>game.easy?text('新手模式','Beginner'):text('困難模式','Hard');
   const canPlay=()=>ready&&!busy&&game.turn===0&&game.phase==='roll'&&!$('popup').open;
@@ -641,6 +641,14 @@
     if(game.logs[0].category==='fizzle')show(text('道具失效','Item misfired'),
       sticker(game.active,'jinx')+note(game.notice[lang])+button('dismiss',text('回棋盤','Back to board'),true,true));
     busy=false;refresh();
+  }
+  // Keep pending game decisions intact when the player cancels navigation.
+  for(const link of document.querySelectorAll('#game .lobby-link')){
+    link.addEventListener('click',event=>{
+      if(!game||game.phase==='over'||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      if(!window.confirm(text('回到遊戲大廳？離開後，這局的進度不會保留。',
+        'Return to the game lobby? You’ll lose progress in this game.')))event.preventDefault();
+    });
   }
   $('popup').oncancel=e=>{if($('close').hidden)e.preventDefault();};
   $('close').onclick=close;

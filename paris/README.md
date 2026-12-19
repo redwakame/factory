@@ -1,5 +1,7 @@
 # 環遊世界・巴黎聖誕篇｜World Tour · Christmas in Paris
 
+[繁中遊玩](https://redwakame.github.io/factory/paris/) · [Play in English](https://redwakame.github.io/factory/paris/?lang=en) · [遊戲大廳](https://play.muse-ai.cv/)
+
 戴上紅色貝雷帽，帶黃金獵犬和白貓、小狐狸、熊貓在巴黎爭奪地產。你操作黃金獵犬，三位對手由本機程式控制。
 
 直接在瀏覽器開啟 `paris/index.html`，或從倉庫根目錄執行 `python3 -m http.server 8080 --bind 127.0.0.1` 後開啟 <http://127.0.0.1:8080/paris/>。如果拿到單檔版，直接用瀏覽器開啟 `Paris.html`。不需安裝、連線或登入。當局狀態只存在記憶體，關閉或重新整理後要重新選擇難度開局。

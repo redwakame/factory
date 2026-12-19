@@ -86,6 +86,8 @@ const cards = Array.from({ length: 5 }, (_, i) => {
 
 function translate() {
   document.documentElement.lang = t('zh-Hant-TW', 'en');
+  const parisLink = document.getElementById('parisLink');
+  if (parisLink) parisLink.search = t('', '?lang=en');
   document.title = t('占卜小貓｜今天的幸運色', 'Fortune Cat | Your lucky color');
   translations.forEach(item => { item.node.textContent = item[lang]; });
   languageButtons.forEach(btn => btn.setAttribute('aria-pressed', String(lang === btn.dataset.lang)));

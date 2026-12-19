@@ -194,7 +194,12 @@ function render(screen, keepPosition=false) {
   el('home').setAttribute('aria-label',t('回到星光超市起點','Starlight Supermarket start screen'));
   for(const lang of ['zh','en']) el(lang).setAttribute('aria-pressed',String(state.lang===lang));
   el('footer').innerHTML='<p>'+t('這是人格趣味測驗，不是心理診斷，也不是官方 MBTI 認證。','This quiz is for fun. It provides neither a psychological diagnosis nor official MBTI certification.')+
-    '</p><p>'+t('阿斌的 AI 實驗工廠','Abin’s AI Workshop')+' · '+
+    '</p><nav class="game-links" aria-label="'+t('更多遊戲','More games')+'">'+
+    '<a href="../../">'+t('謎匣','Mystery Box')+'</a>'+
+    '<a href="../../color/">'+t('拾色帖','Hue Note')+'</a>'+
+    '<a href="../../cat/">'+t('占卜小貓','Fortune Cat')+'</a>'+
+    '<a href="../../paris/'+t('','?lang=en')+'">'+t('環遊世界・巴黎聖誕篇','World Tour · Christmas in Paris')+'</a>'+
+    '</nav><p>'+t('阿斌的 AI 實驗工廠','Abin’s AI Workshop')+' · '+
     (canSave?t('進度只存於此瀏覽器','Saved in this browser only'):t('暫時無法儲存，請勿重整','Storage unavailable. Keep this tab open.'))+'</p>'+
     '<p><a href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer">'+
     t('在 X 追蹤 @adarobot666','Follow @adarobot666 on X')+'</a></p>';

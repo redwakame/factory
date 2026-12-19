@@ -4,8 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#113967">
-  <title>環遊世界・巴黎｜World Tour Paris</title>
+  <title>環遊世界・巴黎聖誕篇｜World Tour · Christmas in Paris</title>
+  <meta name="description" content="跟三位電腦對手擲骰、買地、蓋飯店，挑戰巴黎聖誕夜的 36 回合。免登入，本局不存檔。">
+  <link rel="canonical" href="https://redwakame.github.io/factory/paris/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://redwakame.github.io/factory/paris/">
+  <meta property="og:title" content="環遊世界・巴黎聖誕篇｜World Tour · Christmas in Paris">
+  <meta property="og:description" content="擲雙骰，跟三位電腦對手爭奪巴黎地產。Roll the dice and build your fortune in Paris.">
+  <meta property="og:image" content="https://redwakame.github.io/factory/paris/paris-cover.webp">
+  <meta property="og:image:width" content="1586">
+  <meta property="og:image:height" content="992">
+  <meta property="og:image:alt" content="黃金獵犬、白貓、狐狸和熊貓在巴黎鐵塔下玩桌遊。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://redwakame.github.io/factory/paris/paris-cover.webp">
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../lobby.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,6 +27,10 @@
       <img src="paris-cover.webp" width="1586" height="992" fetchpriority="high" alt="">
     </div>
     <div class="entry-tools">
+      <a class="lobby-link" href="https://play.muse-ai.cv/">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 11 10-8 10 8M5 9v11h5v-6h4v6h5V9"/></svg>
+        <span lang="zh-Hant">回首頁<span>（遊戲大廳）</span></span>
+        <span lang="en">Home<span> (Game lobby)</span></span></a>
       <button id="entryLang" aria-label="Switch to English">EN</button>
       <button id="entrySound" aria-label="切換靜音"></button>
     </div>
@@ -51,6 +68,10 @@
   </main>
   <main id="game" hidden>
     <header>
+      <a class="lobby-link" href="https://play.muse-ai.cv/">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 11 10-8 10 8M5 9v11h5v-6h4v6h5V9"/></svg>
+        <span lang="zh-Hant">回首頁<span>（遊戲大廳）</span></span>
+        <span lang="en">Home<span> (Game lobby)</span></span></a>
       <span id="globe"></span>
       <h1 id="title">環遊世界</h1>
       <i class="tricolor"></i><strong id="city">巴黎</strong>
@@ -83,7 +104,14 @@
       <nav id="tools"></nav>
     </footer>
     <dialog id="popup" aria-labelledby="headline">
-      <header><h2 id="headline"></h2><button id="close" aria-label="關閉">×</button></header>
+      <header>
+        <a class="lobby-link" href="https://play.muse-ai.cv/">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 11 10-8 10 8M5 9v11h5v-6h4v6h5V9"/></svg>
+          <span lang="zh-Hant">回首頁<span>（遊戲大廳）</span></span>
+          <span lang="en">Home<span> (Game lobby)</span></span></a>
+        <h2 id="headline"></h2>
+        <button id="close" aria-label="關閉">×</button>
+      </header>
       <div id="content"></div>
     </dialog>
   </main>
