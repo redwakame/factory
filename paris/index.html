@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#113967">
+  <title>環遊世界・巴黎｜World Tour Paris</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game">
+    <header>
+      <span id="globe"></span>
+      <h1 id="title">環遊世界</h1>
+      <i class="tricolor"></i><strong id="city">巴黎</strong>
+      <div id="clock"><span id="sun"></span><span id="round"></span></div>
+      <button id="lang" aria-label="Switch to English">EN</button>
+      <button id="audio" aria-label="音效"></button>
+      <button id="settings" aria-label="遊戲設定"></button>
+    </header>
+    <section id="field">
+      <canvas id="board" aria-label="巴黎棋盤"></canvas>
+      <div id="viewer">
+        <button id="minus" aria-label="縮小">−</button>
+        <button id="center" aria-label="回到角色">◎</button>
+        <button id="plus" aria-label="放大">+</button>
+      </div>
+      <div id="flight" hidden></div>
+    </section>
+    <aside>
+      <div id="players"></div>
+      <button id="overview" aria-label="全景地圖"><canvas id="mini"></canvas></button>
+      <button id="roll" disabled>載入中…</button>
+    </aside>
+    <footer>
+      <div id="status" role="status"></div>
+      <nav id="tools"></nav>
+    </footer>
+    <dialog id="popup" aria-labelledby="headline">
+      <header><h2 id="headline"></h2><button id="close" aria-label="關閉">×</button></header>
+      <div id="content"></div>
+    </dialog>
+  </main>
+  <script src="engine.js"></script>
+  <script src="icons.js"></script>
+  <script src="mascots.js"></script>
+  <script src="scenery.js"></script>
+  <script src="board.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
