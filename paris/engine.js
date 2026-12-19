@@ -20,17 +20,18 @@
   const euro = n => '€' + n.toLocaleString('en-US');
   const labels={
     plot:['建地','Lot'], start:['出發廣場','Start'], shop:['聖誕市集','Holiday market'],
-    chance:['機會','Chance'], fate:['命運','Fate'], jail:['監獄','Jail'],
-    luck:['幸運女神','Lady Luck'], jinx:['倒楣鬼','Jinx']
+    chance:['機會','Chance'], fate:['命運','Fate'], jail:['監獄','Jail'], shrine:['神秘籤','Mystery draw'],
+    luck:['幸運女神','Lady Luck'], jinx:['倒楣鬼','Jinx'], keeper:['街坊守護神','Hearthkeeper']
   };
   const streetNames = [
-    ['花市','Flowers'],['河岸','Quay'],['劇院','Opera'],['廣場','Plaza'],['公園','Park'],['小巷','Lane']
+    ['花市','Flowers'],['河岸','Quay'],['劇院','Opera'],['廣場','Plaza'],['公園','Park'],['小巷','Lane'],
+    ['書店','Bookshop'],['麵包坊','Bakery']
   ];
   const board = points.map(({x,y},i) => {
     const district=Math.floor(i/10), slot=i%10;
-    const kind=({0:['start','shop','jail','shop'][district],2:district%2?'fate':'chance',
-      5:district%2?'jinx':'luck',8:district%2?'chance':'fate'})[slot]||'plot';
-    const lot=[1,3,4,6,7,9].indexOf(slot);
+    const kind=({0:'start',2:'chance',10:'shop',20:'jail',22:'fate',30:'shop'})[i]||
+      (slot===5?'shrine':'plot');
+    const lot=[1,3,4,6,7,9,2,8].indexOf(slot);
     const price=kind==='plot'?800+50*((i*7+district*5)%16):0;
     const label=[0,1].map(l=>districts[district][l]+(l?' · ':'')+
       (kind==='plot'?streetNames[lot]:labels[kind])[l]);
@@ -46,10 +47,13 @@
     hotel:{name:['大飯店','Grand hotel'],cost:1100,rate:1.50}
   };
   const levels=Object.keys(types);
+  // Luck grows on the next three turns of this player, independent of the other seats.
+  const luckLevel=p=>p.spirit?.kind==='luck'?4-p.spirit.left:0;
+  const luckDiscount=p=>[0,50,75,100][luckLevel(p)];
   const empty=()=>({owner:-1,level:0,kind:'land'});
-  const prices={barrier:280,taxi:420,sweep:160,bail:250,shield:540,reverse:150,flight:320,gift:290};
+  const prices={barrier:280,taxi:420,transfer:390,sweep:160,bail:250,shield:540,reverse:150,flight:320,gift:290};
   const effectNames={
-    barrier:['路障','Roadblock'],taxi:['遙控雙骰','Precision dice'],sweep:['掃帚','Broom'],
+    barrier:['路障','Roadblock'],taxi:['遙控雙骰','Precision dice'],transfer:['指定轉移卡','Pass the Jinx'],sweep:['掃帚','Broom'],
     bail:['出獄券','Jail pass'],shield:['免租券','Rent pass'],reverse:['轉向卡','Reverse'],
     flight:['飛行券','Flight'],gift:['禮物盒','Mystery gift'],luck:labels.luck,jinx:labels.jinx
   };
@@ -75,7 +79,7 @@
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
         name,id,cash:8000,pos:[0,3,37,6][id],taxi:2,sweep:1,bail:0,shield:0,
-        reverse:1,barrier:2,flight:1,gift:1,jail:0,spirit:null,out:false,
+        reverse:1,barrier:2,flight:1,gift:1,transfer:1,jail:0,spirit:null,out:false,
         totals:{rent:0,fees:0,lap:0}
       }));
       this.blocks=new Map();this.scatter();
@@ -90,9 +94,9 @@
     value(i){return board[i].price+levels.slice(1,this.estate[i].level+1).reduce((s,k)=>s+types[k].cost,0);}
     worth(p){return p.cash+this.plots(p).reduce((s,t)=>s+this.value(t.i),0);}
     ranking(){return this.players.slice().sort((a,b)=>Number(a.out)-Number(b.out)||this.worth(b)-this.worth(a)||b.cash-a.cash);}
-    log(zh,en,p=this.active,delta=0,category='action'){
+    log(zh,en,p=this.active,delta=0,category='action',target=null){
       this.notice=[zh,en];
-      this.logs.unshift({round:this.round,id:p.id,text:this.notice,delta,category});
+      this.logs.unshift({round:this.round,id:p.id,text:this.notice,delta,category,target});
     }
     pay(amount,to=null){
       const p=this.active;
@@ -112,28 +116,46 @@
       if(n<0)n=-this.pay(-n);else this.active.cash+=n;
       this.log(zh+' '+cashText(n),en+' '+cashText(n),this.active,n,key);
     }
-    rent(i,level=this.estate[i].level){
+    rent(i,level){
       const district=board[i].district,rate=this.market[district]?.rate||1;
-      return Math.round(board[i].price*types[levels[level]].rate*rate);
+      const e=this.estate[i];
+      const base=Math.round(board[i].price*types[levels[level??e.level]].rate*rate);
+      return level==null&&e.landmark?base*3:base;
     }
-    fee(i){
-      if(this.estate[i].owner<0||this.estate[i].owner===this.turn)return 0;
-      return Math.round(this.rent(i)*({luck:.5,jinx:1.35}[this.active.spirit?.kind]||1));
+    fee(i,passing=false){
+      const e=this.estate[i];
+      if(e.owner<0||e.owner===this.turn||(passing&&!e.landmark))return 0;
+      const rate=this.active.spirit?.kind==='jinx'?135:100-luckDiscount(this.active);
+      return Math.round((passing?this.rent(i,3):this.rent(i))*rate/100);
     }
-    charge(i){
-      const n=this.fee(i),p=this.active,owner=this.players[this.estate[i].owner],t=board[i];
+    charge(i,passing=false){
+      const n=this.fee(i,passing),p=this.active,owner=this.players[this.estate[i].owner],t=board[i];
+      const zh=passing?'經過':this.estate[i].landmark?'停留':'',en=passing?'Toll · ':this.estate[i].landmark?'Stay · ':'';
+      if(luckLevel(p)){
+        const saved=euro((passing?this.rent(i,3):this.rent(i))-n);
+        this.log('幸運度 '+luckLevel(p)+' · 過路費減免 '+luckDiscount(p)+'%，省下 '+saved,
+          'Luck '+luckLevel(p)+' · '+luckDiscount(p)+'% off rent, saved '+saved,p,0,'luck');
+      }
       if(!n)return;
       if(p.shield){
         p.shield--;this.log('免租券省下 '+euro(n),'Rent pass saved '+euro(n),p,0,'shield');return;
       }
       const paid=this.pay(n,owner);
       p.totals.fees+=paid;owner.totals.rent+=paid;
-      this.log(t.label[0]+' · 付給'+owner.name[0]+' −'+euro(paid),t.label[1]+' · Paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
-      this.log(t.label[0]+' · 收到'+p.name[0]+' +'+euro(paid),t.label[1]+' · Rent from '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
+      this.log(zh+t.label[0]+' · 付給'+owner.name[0]+' −'+euro(paid),en+t.label[1]+' · Paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
+      this.log(t.label[0]+' · 收到'+p.name[0]+'的'+(zh?zh+'費':'租金')+' +'+euro(paid),en+t.label[1]+' · From '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
+    }
+    spirits(){
+      return ['luck','jinx','keeper'].filter(kind=>!this.players.some(q=>q!==this.active&&q.spirit?.kind===kind));
     }
     bless(kind){
+      if(!this.spirits().includes(kind)){
+        this.log('神靈已在其他玩家身邊，原狀態不變','That spirit is with another player. No change.');
+        return false;
+      }
       this.active.spirit={kind,left:3};
       this.log(labels[kind][0]+'附身 3 回合',labels[kind][1]+' joins for 3 turns',this.active,0,kind);
+      return true;
     }
     arrest(){
       const p=this.active;
@@ -183,6 +205,15 @@
       if(!this.free()||this.used||!Object.hasOwn(prices,key)||!p[key])return false;
       let zh='',en='';
       switch(key){
+        case 'transfer':{
+          const target=this.players[i];
+          if(p.spirit?.kind!=='jinx'||!Number.isInteger(i)||!target||target===p||target.out)return false;
+          target.spirit=p.spirit;
+          p.spirit=null;
+          zh=' · 把倒楣鬼送給'+target.name[0]+'，剩 '+target.spirit.left+' 回合';
+          en=' · Jinx moves to '+target.name[1]+' ('+target.spirit.left+' left)';
+          break;
+        }
         case 'barrier':
           if(!this.targets().includes(i))return false;
           this.blocks.set(i,p.id);
@@ -204,7 +235,7 @@
         default:return false;
       }
       this.used=true;p[key]--;
-      this.log(effectNames[key][0]+zh,effectNames[key][1]+en,p,0,key);
+      this.log(effectNames[key][0]+zh,effectNames[key][1]+en,p,0,key,key==='transfer'?i:null);
       return true;
     }
     roll(target=0){
@@ -289,7 +320,10 @@
     }
     finish(){
       this.offer=null;this.phase='end';
-      if(this.active.out)this.log('資產耗盡，破產退場','Bankrupt and out of the game');
+      if(this.active.out){
+        this.active.spirit=null;
+        this.log('資產耗盡，破產退場','Bankrupt and out of the game');
+      }
       return true;
     }
     land(){
@@ -302,6 +336,16 @@
         }
         if(this.roadEvent?.i===i)this.meet();
         if(p.out||p.jail)return this.finish();
+        // Red lights and roadblocks can shorten the route. Only intermediate lots charge tolls.
+        const lot=this.estate[i];
+        if(i!==this.path.at(-1)&&lot.landmark&&lot.owner!==p.id){
+          this.charge(i,true);
+          if(p.out){
+            this.path.length=this.path.indexOf(i)+1;
+            this.roadEvent=null;
+            return this.finish();
+          }
+        }
         if(this.blocks.has(i)){
           const by=this.players[this.blocks.get(i)];this.blocks.delete(i);
           this.log('撞上'+by.name[0]+'的路障，停在第 '+(i+1)+' 格',
@@ -309,19 +353,31 @@
         }
       }
       const t=board[p.pos],e=this.estate[p.pos];
-      const ask=(kind,price=0,card=null)=>{
-        this.offer={kind,i:p.pos,price,card};this.phase='offer';return true;
+      const ask=(kind,price=0,card=null,blessed=false)=>{
+        this.offer={kind,i:p.pos,price,card,blessed};this.phase='offer';return true;
       };
       switch(t.kind){
         case 'plot':
           if(e.owner<0)return ask('buy',t.price);
           if(e.owner!==p.id)this.charge(t.i);
-          else if(e.level<3)return ask('build',types[levels[e.level+1]].cost);
-          else this.log('回到自己的大飯店','A night in your own hotel');
+          else if(e.landmark)this.log('回到自己的地標飯店','A night at your own landmark hotel');
+          else if(e.level===3){
+            e.landmark=true;
+            this.log('免費發展為地標飯店 · 經過 '+euro(this.rent(t.i,3))+'，停留 '+euro(this.rent(t.i)),
+              'Free landmark upgrade · Pass '+euro(this.rent(t.i,3))+' · Stay '+euro(this.rent(t.i)),p,0,'landmark');
+          }
+          else if(p.spirit?.kind==='keeper'){
+            const oldRent=this.rent(t.i);
+            e.kind=levels[++e.level];
+            const rentChange=euro(oldRent)+' → '+euro(this.rent(t.i));
+            this.log('街坊守護神免費升級為'+types[e.kind].name[0]+' · 租金 '+rentChange,
+              'Free upgrade from the Hearthkeeper! '+types[e.kind].name[1]+' · Rent '+rentChange,p,0,'upgrade');
+            if(e.level<3)return ask('build',types[levels[e.level+1]].cost,null,true);
+          }else return ask('build',types[levels[e.level+1]].cost);
           break;
         case 'shop':return ask('shop');
         case 'chance':case 'fate':return ask('card',0,this.take(t.kind));
-        case 'luck':case 'jinx':this.bless(t.kind);break;
+        case 'shrine':return ask('shrine');
         case 'jail':this.log('探監日，自由出入','Just visiting. No jail time.');break;
         case 'start':this.log('回到出發廣場','Back at Start');break;
       }
@@ -332,7 +388,21 @@
       if(this.phase!=='offer'||this.offer.i!==this.active.pos)return false;
       const {i,kind,price}=this.offer,p=this.active,t=board[i],e=this.estate[i];
       if(kind==='card')return this.drawChoice(choice);
-      if(choice===false){this.log('略過'+t.label[0],'Passed on '+t.label[1]);return this.finish();}
+      if(kind==='shrine'){
+        if(typeof choice!=='boolean')return false;
+        if(choice){
+          const available=this.spirits();
+          if(!available.length)return false;
+          this.bless(pick(this.rng,available));
+        }
+        else this.log('略過神秘籤','Skipped the mystery draw');
+        return this.finish();
+      }
+      if(choice===false){
+        if(this.offer.blessed)this.log('保留免費升級，這次不加蓋','Kept the free upgrade and skipped further construction');
+        else this.log('略過'+t.label[0],'Passed on '+t.label[1]);
+        return this.finish();
+      }
       if(kind==='shop'){
         if(!Object.hasOwn(prices,choice)||p.cash<this.shopPrice(choice))return false;
         const cost=this.shopPrice(choice);
@@ -352,8 +422,9 @@
       this.turnSpirit=p.spirit;this.snowTurn=this.snow>0;
       this.dice=[];this.path=[];
       if(p.spirit){
-        if(p.spirit.kind==='luck')this.reward('幸運女神送禮','Lady Luck’s gift',220,'luck');
-        else this.reward('倒楣鬼搗蛋','Jinx strikes',-Math.min(110,p.cash),'jinx');
+        if(p.spirit.kind==='luck')this.reward('幸運度 '+luckLevel(p)+' · 過路費減免 '+luckDiscount(p)+'% · 女神送禮',
+          'Luck '+luckLevel(p)+' · '+luckDiscount(p)+'% off rent · Lady Luck’s gift',220,'luck');
+        else if(p.spirit.kind==='jinx')this.reward('倒楣鬼搗蛋','Jinx strikes',-Math.min(110,p.cash),'jinx');
       }
     }
     next(){
@@ -392,14 +463,21 @@
         this.release(p.bail?'ticket':p.cash>1300?'bail':'wait');
         if(!this.free())return 0;
       }
-      if(p.spirit?.kind==='jinx'&&p.sweep)this.use('sweep');
+      if(p.spirit?.kind==='jinx'&&p.transfer){
+        const other=this.ranking().find(q=>q!==p&&!q.out);
+        if(other)this.use('transfer',other.id);
+      }else if(p.spirit?.kind==='jinx'&&p.sweep)this.use('sweep');
       else if(p.gift)this.use('gift');
       if(this.used)return 0;
       const ahead=this.ahead(this.snow?6:12);
       const scores=ahead.map((i,k)=>{
         const e=this.estate[i],t=board[i];
-        if(e.owner===p.id&&e.level<3&&p.cash>=types[levels[e.level+1]].cost)return (p.id===3?8:5)+e.level;
-        if(t.kind==='luck'&&!p.spirit)return 4;
+        if(e.owner===p.id&&e.level===3&&!e.landmark)return 15;
+        if(e.owner===p.id&&e.level<3){
+          if(p.spirit?.kind==='keeper')return 10+e.level;
+          if(p.cash>=types[levels[e.level+1]].cost)return (p.id===3?8:5)+e.level;
+        }
+        if(t.kind==='shrine'&&(!p.spirit||p.spirit.kind==='jinx'))return 4;
         if(e.owner===-1&&t.price&&p.cash>=t.price+600)return p.id===2?4:3;
         return 0;
       });
@@ -422,6 +500,7 @@
     cpuChoice(){
       if(this.phase!=='offer')return false;
       const {kind,price,card}=this.offer,p=this.active;
+      if(kind==='shrine')return this.spirits().length>0&&(!p.spirit||p.spirit.kind==='jinx'||p.spirit.left===1);
       if(kind==='card'){
         const utility=c=>({cash:c.amount,risk:p.id===2?500:150,barrier:300,bail:p.bail?80:270,
           taxi:530,shield:p.shield?150:420,luck:720,land:1100,gift:350,boom:200}[c.effect]||100);
@@ -435,5 +514,5 @@
     }
   }
   scope.Paris={Game,board,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
-    effectNames,effectText,jailIndex,bailPrice,lapBonus};
+    effectNames,effectText,jailIndex,bailPrice,lapBonus,luckLevel,luckDiscount};
 })(typeof module==='object'&&module.exports ? module.exports : window);

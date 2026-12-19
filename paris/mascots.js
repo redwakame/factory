@@ -296,6 +296,36 @@
       ['運氣也在我的計畫裡。','Luck was part of the plan.'],
       ['躺著也能走運耶。','Good luck found my hammock.']
     ],
+    keeper: [
+      ['守護神！一起巡街嗎？','Hearthkeeper! Walkies?'],
+      ['守護神，屋頂歸我巡喔。','I’ll take the rooftops, Keeper.'],
+      ['守護神也看好這區？','You like this district too, Keeper?'],
+      ['守護神值班，我補眠。','Keeper’s on duty. Nap time!']
+    ],
+    upgrade: [
+      ['免費升級！狗窩也有份？','Free upgrade! My kennel too?'],
+      ['沒花半毛，窗台更高了！','A higher perch, free of charge!'],
+      ['升一級，神明買單！','Up one level on the Keeper’s tab!'],
+      ['睡醒白賺一級！','One nap, one free upgrade!']
+    ],
+    landmark: [
+      ['飯店變地標！快幫我拍照！','My hotel’s a landmark! Say cheese!'],
+      ['巴黎新地標，本喵的貓跳台。','Paris’s newest landmark? My cat tree.'],
+      ['飯店升地標，成本零元！','One hotel, one landmark, zero cost!'],
+      ['我的午睡地點變地標了！','My napping spot’s a landmark!']
+    ],
+    transfer: [
+      ['接好！我叼了隻倒楣鬼來！','Catch! I fetched you a Jinx!'],
+      ['喵，倒楣鬼寄你家了。','Meow! I mailed you a Jinx.'],
+      ['倒楣鬼一隻，恕不退貨。','One Jinx. All sales final.'],
+      ['倒楣鬼外送，免運喔！','One Jinx with free delivery!']
+    ],
+    receive: [
+      ['我要接的是球啦！','I wanted to catch a BALL!'],
+      ['箱子留下，裡面那隻帶走！','I’ll keep the box. Take it back!'],
+      ['收到了，你的名字也記下了。','Noted. You’re on my list.'],
+      ['我點的是竹筍欸！','I ordered bamboo shoots!']
+    ],
     jinx: [
       ['我沒叫牠跟我回家呀！','I didn’t say “follow me”!'],
       ['倒楣鬼，別踩我尾巴！','Jinx, get off my tail!'],

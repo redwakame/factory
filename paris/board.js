@@ -5,6 +5,7 @@
   const washes=['#ff9c8c','#96ceff','#80dfa9','#d9a7f7'];
   const badge=id=>Paris.ownerTags[id][document.documentElement.lang==='en'?1:0];
   const sprites={};
+  const spiritGlow={luck:'#fff09cd9',jinx:'#efd5ffd9',keeper:'#9cffd9ed'};
   const tokenEdges={barrier:'#a03d28',redlight:'#a03d28',
     envelope:'#0c6c58',kit:'#0c6c58',star:'#0c6c58'};
   function prepare(){
@@ -13,7 +14,7 @@
       for(let n=0;n<(type==='tower'?1:6);n++)art[type+n]=scenery(type,n);
     }
     for(let i=0;i<4;i++)art['pawn'+i]=mascot(i);
-    for(const key of ['tree','police','bag','home','luck','jinx','jail','chance','fate',...Object.keys(tokenEdges)])art[key]=icon(key);
+    for(const key of ['tree','police','bag','home','jail','chance','fate','shrine',...Object.keys(spiritGlow),...Object.keys(tokenEdges)])art[key]=icon(key);
     return Promise.all(Object.entries(art).map(([key,svg])=>new Promise((resolve,reject)=>{
       const img=new Image();
       img.onload=()=>{
@@ -52,9 +53,9 @@
   }
   const tileStyles={
     start:['#ffe98f','★'],chance:['#ffc12d','chance'],fate:['#b490ef','fate'],
-    shop:['#7ec8be','bag'],jail:['#91a4bd','jail'],
-    luck:['#ffdea4','luck'],jinx:['#dc9edd','jinx']
+    shop:['#7ec8be','bag'],jail:['#91a4bd','jail'],shrine:['#203664','shrine']
   };
+  const decks=board.filter(t=>t.kind==='chance'||t.kind==='fate');
   function poly(c,pts,fill,stroke=null,line=1) {
     c.beginPath();
     pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
@@ -64,6 +65,20 @@
   }
   function diamond(c,x,y,w,fill,stroke=null,l=1){
     poly(c,[[x-w,y],[x,y-w/2],[x+w,y],[x,y+w/2]],fill,stroke,l);
+  }
+  function crown(c,x,y,width){
+    c.save();
+    c.translate(x,y);c.scale(width/32,width/32);
+    c.lineJoin='round';
+    for(const [a,b] of [[-20,5],[20,-6]]){
+      poly(c,[[a-4,b],[a-1,b-1],[a,b-6],[a+1,b-1],[a+4,b],[a+1,b+1],[a,b+6],[a-1,b+1]],
+        '#fffde1','#db8915',1);
+    }
+    poly(c,[[-15,-7],[-7,-1],[0,-11],[7,-1],[15,-7],[11,9],[-11,9]],
+      '#ffcd30','#733611',2);
+    poly(c,[[-11,5],[11,5],[11,9],[-11,9]],'#fff195','#9b4f10',1.25);
+    poly(c,[[0,-5],[3,0],[0,4],[-3,0]],'#ef3943','#fff9c9',1);
+    c.restore();
   }
   function image(c,key,x,y,w){
     const s=sprites[key]; if(s)c.drawImage(s,x-w/2,y-w*s.height/s.width,w,w*s.height/s.width);
@@ -79,6 +94,21 @@
     }
     c.strokeStyle=edge;c.lineWidth=owner===0?3:1.5;c.stroke();
     c.fillStyle=fg;c.fillText(txt,x,y+1);
+  }
+  function deckSign(c,t,x,y,size,withIcon){
+    const chance=t.kind==='chance',gold=chance?'#ffcf51':'#eed3ff';
+    const caption=Paris.labels[t.kind][document.documentElement.lang==='en'?1:0];
+    const iconSpace=withIcon?size*1.85:0;
+    c.font='bold '+size+'px system-ui, sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    const half=(c.measureText(caption).width+size*.95+iconSpace)/2;
+    const top=y-size*.81,bottom=y+size*.81;
+    c.beginPath();c.roundRect(x-half,top,2*half,bottom-top,size*.42);
+    c.fillStyle=chance?'#773909':'#4c2871';c.fill();
+    c.strokeStyle=gold;c.lineWidth=1.8;c.stroke();
+    c.fillStyle='#fff9e4';c.fillText(caption,x+iconSpace*.48,y+.5);
+    if(withIcon)image(c,t.kind,x-half+iconSpace*.63,y+size*.75,size*1.56);
+    return {i:t.i,bounds:[x-half,top,x+half,bottom]};
   }
   function surface(el){
     const c=el.getContext('2d');
@@ -109,14 +139,19 @@
         c.strokeRect(x(t)-d/2,y(t)-d/2,d,d);
       }
       if(big&&cell>12){
-        c.fillStyle=owner<0?'#2f3552':'white'; c.font='bold 10px sans-serif';
-        c.textAlign='center'; c.textBaseline='middle';c.fillText(owner<0?t.i+1:badge(owner)[0],x(t),y(t));
+        c.fillStyle=owner<0&&t.kind!=='shrine'?'#2f3552':'white'; c.font='bold 10px sans-serif';
+        c.textAlign='center'; c.textBaseline='middle';
+        c.fillText(owner<0?t.i+1:g.estate[t.i].landmark?'★':badge(owner)[0],x(t),y(t));
       }
       const token=g.blocks?.has(t.i)?'barrier':g.road?.get(t.i);
       if(big&&token&&cell>7){
         c.beginPath();c.arc(x(t)+cell*.62,y(t),Math.max(2,cell*.18),0,Math.PI*2);
         c.fillStyle=tokenEdges[token];c.fill();c.strokeStyle='#fff9dd';c.lineWidth=1;c.stroke();
       }
+    }
+    if(cell>=6.4){
+      const size=clamp(cell*1.52,10,16);
+      decks.forEach((t,i)=>deckSign(c,t,w/2,h/2+(i?1:-1)*size*.95,size,true));
     }
     for(const p of g.players.filter(p=>!p.out).sort((a,b)=>(a.id===g.turn)-(b.id===g.turn))){
       const t=board[p.pos];
@@ -197,10 +232,10 @@
   }
   function pathTile(c,t,x,y,u,owner,token,blockOwner){
     const [bg,mark]=tileStyles[t.kind]||['#ffefd9',''];
-    const edge=colors[owner]||'#af9470';
+    const edge=colors[owner]||(mark==='shrine'?'#aa7026':'#af9470');
     diamond(c,x,y+u*.082,u,'#b59675','#917959');
     diamond(c,x,y,u,washes[owner]||bg,edge,owner>=0?4:1.2);
-    diamond(c,x,y,u*.91,null,owner===0?'#ffe364':'#ffffffbf',owner===0?3:1.8);
+    diamond(c,x,y,u*.91,null,owner===0?'#ffe364':mark==='shrine'?'#ffda71':'#ffffffbf',owner===0?3:1.8);
     if(blockOwner!=null){
       const split=mark.length>1, size=Math.max(22,u*.72);
       const cx=x+(split?.27:0)*u;
@@ -227,7 +262,7 @@
       u*=.81;
     }
     if(mark.length>1){
-      const size=mark==='luck'||mark==='jinx' ? .86 : .74;
+      const size=mark==='shrine' ? .86 : .74;
       image(c,mark,x,y+u*size*.42,u*size);
     }
     else if(mark){
@@ -254,12 +289,12 @@
   function spirit(c,p,x,y,width){
     const {kind,left}=p.spirit;
     const halo=c.createRadialGradient(x,y,width*.18,x,y,width*.7);
-    halo.addColorStop(0,'#fffef6');
-    halo.addColorStop(.65,kind==='luck'?'#fff09cd9':'#efd5ffd9');
+    halo.addColorStop(0,kind==='keeper'?'#ffeb92':'#fffef6');
+    halo.addColorStop(.65,spiritGlow[kind]);
     halo.addColorStop(1,'#ffffff00');
     c.fillStyle=halo;c.fillRect(x-width*.7,y-width*.7,width*1.4,width*1.4);
     image(c,kind,x,y+width*.5,width);
-    label(c,String(left),x+.34*width,y+.32*width,clamp(width*.4,12,18),'white',colors[p.id],'#fff6da');
+    label(c,String(left),x+.34*width,y+.32*width,clamp(width*.4,12,18),'white',colors[p.id],kind==='keeper'?'#ffd05b':'#fff6da');
   }
   function jailBars(c,p,x,base,s){
     const w=s*.80,h=s*.42;
@@ -387,6 +422,7 @@
         const e=g.estate[i],color=colors[e.owner];
         const ground=Math.min(u*.92,Math.max(s*.5,u*.80));
         diamond(c,x,y,ground,washes[e.owner],color,3);
+        if(e.landmark)diamond(c,x,y,ground*.92,null,'#ffe36c',2.5);
         if(e.level){
           image(c,key+(Math.floor(i/4)%6),x,base,s);
           if(!this.owners)this.hits.unshift({i,bounds:[x-s*.4,base-s*.88,x+s*.4,y]});
@@ -415,7 +451,13 @@
       // Keep the landlord and rent readable even when a visitor stands on the lot.
       for(const {i,x,y,owner} of plates){
         const e=g.estate[i],amount=euro(g.rent(i));
-        const txt=badge(owner)+(u>=65&&e.level?' L'+e.level:'')+' '+amount;
+        if(e.landmark&&!this.owners){
+          const width=clamp(u*.70,18,62),top=y-1.18*u;
+          crown(c,x,top,width);
+          this.hits.unshift({i,bounds:[x-width*.5,top-width*.38,x+width*.5,top+width*.36]});
+        }
+        const grade=e.landmark?(u>=65?' ★ ':'★'):u>=65&&e.level?' L'+e.level+' ':' ';
+        const txt=badge(owner)+grade+amount;
         const size=clamp(u*.21,Math.min(12,u*.30),19);
         const visitor=[...group.keys()].some(p=>Math.abs(X(p.x)-x)<(u<60?1.18:.85)*u&&
           Y(p.y)>y+.1*u&&Y(p.y)<y+1.74*u);
@@ -424,9 +466,19 @@
         const row=board[i].y;
         const stagger=Math.sign(row)*([3,6].includes(Math.abs(row))?-.06:.06);
         const cy=y+(this.owners?0:visitor?-.79*u:u*.23)+(u<54?u*stagger:0);
-        label(c,txt,x,cy,size,'white',colors[owner],owner===0?'#ffe364':'white',owner);
+        label(c,txt,x,cy,size,e.landmark?'#fff6bf':'white',colors[owner],owner===0||e.landmark?'#ffe364':'white',owner);
         const half=c.measureText(txt).width*.5+size*.41;
         this.hits.unshift({i,bounds:[x-half,cy-size*.68,x+half,cy+size*.68]});
+      }
+      for(const t of decks){
+        const x=X(t.x),y=Y(t.y);
+        if(!visible(x,y))continue;
+        const dir=t.y<0?1:-1,occupied=group.has(t);
+        // Leave the head of a visiting pawn clear of the sign above Fate.
+        const cx=x+dir*(dir<0&&occupied?1.53:.66)*u,cy=y+dir*.86*u;
+        c.beginPath();c.moveTo(x+dir*u*.32,y+dir*u*.29);c.lineTo(cx,cy);
+        c.strokeStyle=t.kind==='chance'?'#844311':'#4c2871';c.lineWidth=3;c.stroke();
+        this.hits.unshift(deckSign(c,t,cx,cy,clamp(u*.26,12,20),occupied));
       }
       const animate=!this.motion.matches&&!document.hidden&&g.phase!=='over';
       let hasSpirit=false;

@@ -310,3 +310,27 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
   #speech .sticker{padding:3px 6px}
   #speech{bottom:2px}
 }
+.player.keeper{background:linear-gradient(130deg,#e6fff3,#8bdabc);border-color:#15734c}
+.badge.keeper{background:#075b46}
+.event.keeper,.say-keeper .sticker,.say-upgrade .sticker{background:#dcf7e5;border-color:#38816c}
+.event.keeper .notice{background:transparent;padding:4px 0 0;color:#164a3b}
+.luck-meter{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:7px 0}
+.luck-meter span{text-align:center;border:1px solid #b88940;border-radius:6px;padding:6px 0;background:#fffaf0;color:#65401e;font-weight:700}
+.luck-meter [aria-current]{background:#724118;color:#fff6c5}
+#content summary{cursor:pointer;min-height:44px;padding:10px 3px;font-weight:bold}
+#content details .event{margin-top:8px}
+
+.deck.shrine{background:radial-gradient(ellipse at top,#453f83,#192348);color:#fff5c8;border-color:#ce9a44}
+#content .event .summary{display:grid;grid-template-columns:auto 1fr;font-size:18px}
+#content .event .summary svg{width:48px;height:48px}
+#content .event.keeper .notice{line-height:1.4}
+#content .event.luck .summary{color:#704218}
+.recipients button{display:flex;align-items:center;gap:10px;text-align:left}
+.recipients button svg{width:48px;height:48px;flex-shrink:0}
+.exchange .sticker:first-child{margin-right:6%;background:#fff0c7}
+.exchange .sticker:last-child{margin:6px 0 0 6%;flex-direction:row-reverse;background:#f4e3ff;border-color:#754597}
+.exchange .sticker svg{flex:none}
+@media(max-height:420px){
+  #speech.exchange .sticker p{display:inline}
+  #speech.exchange .sticker{margin:0;font-size:14px}
+}

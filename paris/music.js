@@ -255,6 +255,26 @@
       case 'rent':chime([88,95,91,100],.066,'bell',.38,.13);break;
       case 'fee':note(0,526,.32,.22,'reed',168);note(.136,306,.25,.12,'wood',98);break;
       case 'luck':chime([72,76,79,83,86,91,95],.056,'bell',.78,.154);break;
+      case 'keeper':
+        // A doorstep bell with a warm, answering fifth.
+        note(0,hz(67),.71,.12,'piano');
+        chime([86,83],.17,'bell',.54,.16);
+        note(.17,hz(74),.47,.1,'sine');break;
+      case 'upgrade':
+        // Two quick timber taps and a little rising flourish.
+        note(0,213,.096,.18,'wood',116);note(.09,294,.1,.17,'wood',185);
+        [72,76,79,84].forEach((key,i)=>note(.15+.055*i,hz(key),.34,.14,'bell'));
+        note(.315,hz(91),.35,.09,'sine');break;
+      case 'landmark':
+        // A little ribbon-cutting fanfare with a glint of brass.
+        chime([67,72,76,79],.082,'reed',.32,.136);
+        [60,64,67,72].forEach(key=>note(.36,hz(key),.58,.095,'piano'));
+        note(.36,hz(84),.66,.15,'bell');note(.46,hz(91),.5,.09,'bell');break;
+      case 'transfer':
+        // A flying parcel and a disappointed squeak on arrival.
+        note(0,320,.195,.13,'sine',1030);note(.14,1030,.182,.125,'sine',245);
+        hit(.28,660,.09,.33);note(.28,230,.13,.22,'wood',104);
+        note(.35,440,.25,.13,'reed',185);break;
       case 'jinx':
         [0,.138,.265].forEach((d,i)=>note(d,360-i*52,.21,.20,'reed',150-i*32));
         break;
