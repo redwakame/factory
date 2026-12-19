@@ -508,10 +508,20 @@
       const animate=!this.motion.matches&&!document.hidden&&g.phase!=='over';
       let hasSpirit=false;
       for(const [pos,ps] of group){
+        // Line up behind the active pawn on the open side of Start.
+        const lineup=pos.i===0&&ps.length>1;
+        if(lineup){
+          ps.sort((a,b)=>Number(b.id===g.turn)-Number(a.id===g.turn));
+          const x=X(0),y=Y(0),left=x-(ps.length-1)*u*.84;
+          c.beginPath();c.roundRect(left-.46*u,y-.20*u,x-left+.60*u,.54*u,.22*u);
+          c.fillStyle='#ffecb9';c.fill();c.strokeStyle='#c6903a';c.lineWidth=2;c.stroke();
+          label(c,document.documentElement.lang==='en'?'START':'起點',(x+left)/2,y+.48*u,
+            clamp(u*.31,12,21),'#fff9d9','#905025','#ffe6a2');
+        }
         ps.forEach((p,j)=>{
-          const active=p.id===g.turn,rad=ps.length>1?.71:1;
-          const x=X(pos.x)+(j-(ps.length-1)/2)*u*.39;
-          const y=Y(pos.y)+(ps.length>1?j%2*.23*u:0);
+          const active=p.id===g.turn,rad=lineup?.92:ps.length>1?.71:1;
+          const x=X(pos.x)+(lineup?-j*.84:(j-(ps.length-1)/2)*.39)*u;
+          const y=Y(pos.y)+(lineup?.10*u:ps.length>1?j%2*.23*u:0);
           if(!visible(x,y))return;
           const s=u*(active?1.25:.98)*rad;
           if(active&&ps.length===1){

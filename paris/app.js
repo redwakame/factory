@@ -163,8 +163,8 @@
     return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
       note(difficulty()+text(' · 新手模式下，電腦原本會買地、付費升級或主動用道具時，有 85% 機率出手。困難模式沿用原版策略。可從齒輪切換。',
         ' · On Beginner, rivals act on 85% of planned land purchases, paid upgrades and item uses. Hard keeps the original strategy. Switch modes in Settings.'))+
-      para(text('每人 €8,000，固定擲雙骰。順向經過起點領 €1,800。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
-       'Start with €8,000 and roll two dice. Collect €1,800 for passing Start forwards. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
+      para(text('四人都從出發廣場帶著 €8,000 出發，固定擲雙骰。順時針經過或停在起點都領 €1,800，開局不加發。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
+       'All four players begin on Start with €8,000 and roll two dice. Collect €1,800 each time you pass or land on Start clockwise, with no extra payout at setup. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
       para(text('先買空地，再次停回來可蓋小屋、公寓、飯店。街坊守護神在身邊時，買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
        'Buy land and return to build a townhouse, apartments, then a hotel. With the Hearthkeeper, a new purchase includes a free townhouse. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'))+
       para(text('三級飯店下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
@@ -296,7 +296,7 @@
             (e.landmark?text('經過 ','Pass ')+euro(g.fee(i,true))+text(' · 停留 ',' · Stay '):text('附身後應付 ','Rent with spirit '))+euro(g.fee(i)));
         }else if(t.kind==='shrine')body+=card(icon('shrine'),text('停在這格可抽一張神秘籤，也可以略過。','Land here to draw a spirit or pass.'));
         else body+=card(icon(t.kind==='shop'?'bag':t.kind==='start'?'tree':t.kind),{
-          shop:text('可買一件道具','Buy one item'),start:text('順向經過領 €1,800','Collect €1,800 going forwards'),
+          shop:text('可買一件道具','Buy one item'),start:text('順時針經過或停在這裡領 €1,800','Pass or land here clockwise for €1,800'),
           chance:text('選其中一個機會','Choose one of two offers'),fate:text('直接揭曉命運','Fate decides'),
           jail:text('走到這格只算探監','Landing here is just a visit')
         }[t.kind]);

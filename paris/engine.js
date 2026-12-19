@@ -80,7 +80,7 @@
       this.easy=true;
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
-        name,id,cash:8000,pos:[0,3,37,6][id],taxi:2,sweep:1,bail:0,shield:0,
+        name,id,cash:8000,pos:0,taxi:2,sweep:1,bail:0,shield:0,
         backwards:false,reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
         totals:{rent:0,fees:0,lap:0}
       }));

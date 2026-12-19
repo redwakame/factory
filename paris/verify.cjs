@@ -1307,6 +1307,38 @@ test('round limit, skip eliminated seats and last survivor',()=>{
   assert.equal(h.ranking()[0].id,0);
 });
 
+test('all four players start together without a bonus and earn exactly one for reaching or passing Start',()=>{
+  for(const seat of [0,1,2,3]){
+    for(const route of ['depart','land','pass','blocked','reverse','fly']){
+      const g=clean();
+      assert.ok(g.players.every(q=>q.pos===0&&q.cash===8000&&q.totals.lap===0));
+      assert.equal(board[0].kind,'start');
+      g.turn=seat;
+      const p=g.active;
+      if(route==='land'||route==='blocked')p.pos=38;
+      if(route==='pass')p.pos=39;
+      if(route==='blocked')g.blocks.set(39,seat);
+      if(route==='reverse'){
+        p.pos=1;
+        assert.ok(g.use('reverse'));
+      }
+      if(route==='fly'){
+        p.pos=39;
+        assert.ok(g.use('flight',0));
+      }
+      assert.ok(g.roll());
+      assert.ok(g.land());
+      assert.equal(g.land(),false);
+      const paid=route==='pass'||route==='land';
+      assert.equal(p.pos,{depart:2,land:0,pass:1,blocked:39,reverse:39,fly:2}[route]);
+      assert.equal(p.cash,paid?9800:8000);
+      assert.equal(p.totals.lap,paid?1800:0);
+      assert.equal(g.logs.filter(entry=>entry.category==='lap').length,Number(paid));
+      assert.ok(g.players.every(q=>q===p||q.pos===0&&q.cash===8000&&q.totals.lap===0));
+    }
+  }
+});
+
 test('forward laps pay once; reversing across Start or visiting jail does not',()=>{
   const g=clean(), p=g.active;
   const startCash=p.cash;
