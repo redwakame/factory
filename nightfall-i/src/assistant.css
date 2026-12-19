@@ -1,0 +1,98 @@
+html:lang(zh) body,html:lang(zh) #invitation,html:lang(zh) .chatLayout textarea {
+ font-family:"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",system-ui,sans-serif;
+}
+/* The cover and the challenge table have independent artwork. */
+body:not(.playing) .scene {display:none}
+body:not(.playing) .dust {z-index:0}
+#home {min-height:100svh;position:relative;isolation:isolate;background:linear-gradient(135deg,#0e1b40,#080f2b 46%,#101839);padding:98px 4.9vw 54px}
+.heroArt {position:absolute;inset:0 0 0 30%;z-index:-1;overflow:hidden}
+.heroArt img {height:100%;width:100%;object-fit:cover;display:block;object-position:46% 50%}
+.heroArt::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,#050d2977,transparent 22%,transparent 78%,#0409217a)}
+.heroArt {mask-image:linear-gradient(90deg,transparent,#0002 8%,#000b 24%,#000 39%)}
+.intro {width:min(36vw,515px);min-width:362px;position:relative;z-index:1}
+.intro .eyebrow {font-size:clamp(.72rem,1.03vw,1rem);letter-spacing:.22em;gap:14px}
+.intro h1 {font-size:clamp(4.6rem,7vw,6.8rem);line-height:1.13;margin:21px 0 23px}
+html:lang(en) .intro h1 {font-size:clamp(4.2rem,6.15vw,6.6rem);margin:14px 0 20px;line-height:.97}
+.intro .lede {white-space:pre-line;margin:15px auto 26px;font-size:clamp(1rem,1.22vw,1.14rem);letter-spacing:.045em;line-height:1.65;max-width:26em;text-wrap:balance}
+html:lang(en) .intro .lede {max-width:330px}
+.intro .homebuttons {width:min(100%,438px);grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#dispatch,html:not([data-recipient="host"]) #enter {grid-column:1/-1;min-height:81px}
+#dispatch,html:not([data-recipient="host"]) #enter {
+ color:#301d10;background:linear-gradient(110deg,#ffe9c3,#f6c47f);gap:17px;
+ border-color:#ffefd1;box-shadow:0 7px 20px #04061866,inset 0 0 0 3px #efcb8a,inset 0 0 0 4px #90643798;
+}
+#dispatch b,html:not([data-recipient="host"]) #enter b {letter-spacing:.07em;font-size:1.25rem}
+html:lang(en) #dispatch b {letter-spacing:0}
+#dispatch small,html:not([data-recipient="host"]) #enter small {color:#61421d}
+html[data-recipient="host"] .modeOption:not(#dispatch) {grid-template-columns:minmax(0,1fr);text-align:center;padding:12px 5px;line-height:1.5;gap:6px;min-height:74px}
+html[data-recipient="host"] .modeOption:not(#dispatch) svg {display:none}
+html[data-recipient="host"] .modeOption:not(#dispatch) b {font:600 1.03rem/1.45 var(--serif);letter-spacing:.055em}
+html[data-recipient="host"]:lang(en) .modeOption:not(#dispatch) b {letter-spacing:0}
+html[data-recipient="host"] .modeOption:not(#dispatch) small {font-size:.835rem;margin-top:3px;letter-spacing:0}
+html[data-recipient="host"] .modeOption:not(#dispatch):hover {border-color:#fff2d5;background-color:#152651}
+.intro .where {font-size:.85rem;color:#c2cde9;letter-spacing:.06em;margin:22px 0 0}
+#panel:has(.dispatchBody) {width:min(600px,94vw);padding:clamp(16px,3.6vh,34px)}
+.agentField {display:flex;align-items:center;justify-content:space-between;gap:15px;margin:4px 0 12px}
+.dispatchBody label {font:600 1.07rem/1.5 var(--serif);color:var(--gold);display:block}
+.agentField label {white-space:nowrap}
+.agentField select {font:inherit;padding:9px 11px;width:64%;min-width:0;color:var(--white);background:#09122d;border-radius:6px;border:1px solid #909bc7}
+.agentField select:focus-visible {outline:2px solid var(--gold);outline-offset:3px}
+.dispatchBody p {font-size:.955rem;line-height:1.65}
+.dispatchBody .primary {margin-top:15px;min-height:51px}
+.dispatchBody .deliveryNote {font-size:.89rem;color:#bfcbe2;line-height:1.55;margin-top:12px}
+.dispatchBody .deliveryNote:not(:last-child) {text-align:center;margin:5px auto 15px;font-family:monospace}
+#invitation {font: .98rem/1.62 system-ui,sans-serif;height:clamp(126px,20vh,238px);margin:6px 0 0;display:block}
+.dispatchBody .pair {margin-top:10px}
+.dispatchBody .pair button {flex:1;gap:8px}
+@media(min-width:861px) and (max-height:710px){
+ #home {padding-top:86px;padding-bottom:28px}
+ .intro h1 {font-size:4.75rem;margin:10px 0 16px}
+ html:lang(en) .intro h1 {font-size:3.95rem;margin:10px 0}
+ .intro .lede {margin:12px 0}
+ .intro .where {margin-top:12px}
+}
+@media(min-width:861px) and (max-aspect-ratio:3/2) {
+ #home {padding-left:4%}
+ .heroArt {inset:0 0 0 34%}
+ .heroArt img {object-position:38% center}
+ .intro {width:38vw}
+}
+@media(max-width:860px),(max-aspect-ratio:1/1){
+ header {padding:14px 4%}
+ #home {flex-direction:column;align-items:center;justify-content:flex-start;padding:0 0 26px;min-height:100svh}
+ .heroArt {position:relative;inset:auto;width:100%;height:clamp(255px,65vw,48svh);mask-image:linear-gradient(180deg,#000 0%,#000 77%,transparent)}
+ .heroArt img {object-position:50% 46%}
+ .heroArt::after {background:linear-gradient(180deg,#050d29a1,transparent 30%,transparent 75%,#080f2b4d)}
+ .intro {margin-top:-14px;min-width:0;width:100%;max-width:490px;padding:0 18px}
+ .intro .eyebrow {font-size:.78rem;letter-spacing:.17em}
+ .intro h1 {font-size:clamp(3.25rem,13.25vw,5rem);margin:13px 0 15px}
+ html:lang(en) .intro h1 {font-size:clamp(2.08rem,9.45vw,3.25rem);margin:16px auto;line-height:1.12}
+ .intro .lede {margin:12px auto 16px;max-width:100%;letter-spacing:.02em;font-size:1rem}
+ .intro .where {margin-top:16px;font-size:.8rem}
+ .intro .homebuttons {gap:10px}
+ #dispatch,html:not([data-recipient="host"]) #enter {padding:12px 16px;gap:12px;min-height:72px}
+ #dispatch b,html:not([data-recipient="host"]) #enter b {font-size:1.05rem}
+ #dispatch small {font-size:.815rem}
+ html[data-recipient="host"] .modeOption:not(#dispatch) b {font-size:.98rem}
+ html[data-recipient="host"] .modeOption:not(#dispatch) small {font-size:.78rem}
+ html[data-recipient="host"] .modeOption:not(#dispatch) {min-height:65px}
+}
+@media(max-width:420px) {
+ #panel:has(.dispatchBody) {padding:17px}
+ .intro .eyebrow {font-size:.715rem}
+ .intro .duel span {font-size:.79rem}
+ .intro .duel b {font-size:.93rem}
+ .intro .lede {font-size:.95rem}
+ .dispatchBody .pair button {white-space:normal;min-height:49px;font-size:.91rem}
+ .dispatchBody label {font-size:1rem}
+ .agentField select {padding:7px 5px;width:66%}
+ #panel:has(.dispatchBody) h2 {font-size:1.32rem}
+ #downloadAgent {font-size:1.02rem;letter-spacing:.035em}
+}
+@media(max-width:365px) {
+ .intro {padding:0 12px}
+ #dispatch,html:not([data-recipient="host"]) #enter {padding:12px;gap:9px}
+ #dispatch b,html:not([data-recipient="host"]) #enter b {font-size:1rem}
+ #dispatch small {font-size:.735rem}
+ html[data-recipient="host"] .modeOption:not(#dispatch) small {font-size:.74rem}
+}

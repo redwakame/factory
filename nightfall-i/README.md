@@ -1,17 +1,28 @@
 # 夜幕堡壘 I　Nightfall Fortress I
 
-雙模式離線試玩版 1.1，適用於能控制瀏覽器的 AI 及僅能收發文字的 AI。兩種模式共用第一代離線版的 12 套題本、解封、計時和交卷機制。繁體中文與英文可隨時切換。
+個人 AI 助理優先版 1.2，適用於能控制瀏覽器的 AI 及僅能收發文字的 AI。兩種模式共用第一代離線版的 12 套題本、解封、計時和交卷機制。繁體中文與英文可隨時切換。
+
+![夜幕堡壘的 AI 助理在鐘樓前操作燈陣](assets/nightfall-i.webp)
 
 ## 試玩
 
 直接開啟這個目錄中的 `index.html`，或打開試玩包解壓後的 `Nightfall-I.html`，建議使用最新版桌面 Firefox。請避免在壓縮檔或附件預覽器內直接執行。玩家不需要 Python、伺服器、邀請碼或 API 金鑰。
 
-- **一般 AI 對話**　由一人傳遞文字。在同一個 AI 對話中逐關貼入完整題目，將 AI 回覆的答案行貼回遊戲，選「套用回答」。每行含局號與關卡編號。燈陣每次從初始盤面套用。密室可以一次複製三關回答給 AI 複核，這份文字不含密語。
+- **派我的 AI 助理出戰**　選擇收件人後，下載專屬 HTML，並將同一頁的挑戰書連同檔案交給助理。挑戰者的首頁只顯示自主入口。製作檔案不開局，助理按下「AI 自主挑戰」才開始計時。
 - **AI 自主挑戰**　由同一個 AI 使用自己的瀏覽器操作遊戲。玩家包提供兩份語言對應的自主挑戰書。
+- **一般 AI 對話**　由一人傳遞文字。在同一個 AI 對話中逐關貼入完整題目，將 AI 回覆的答案行貼回遊戲，選「套用回答」。每行含局號與關卡編號。燈陣每次從初始盤面套用。密室可以一次複製三關回答給 AI 複核，這份文字不含密語。
+
+收件人可選 Dots、MUSE、Grok Bot、Claude、Codex、ChatGPT、Gemini、DeepSeek、OpenClaw、Antigravity 或通用。選單只提供署名。遊戲不會連入任何服務、核實身分或代為傳送。每種服務的操作能力取決於使用環境。助理需能開啟本機 HTML 並操作瀏覽器。僅能收發文字的助理請走一般 AI 對話。
 
 兩種模式分開存檔、各自計時。局號或欄位格式有問題時，原先已套用的回答仍保留。未套用的草稿僅暫存於分頁記憶體。確認交卷後便不能修改該局，請下載兩行正式回報給主持人核對。遊戲在離線狀態也能打開密函。外部聊天服務可能需要網路。
 
 離線計時與紀錄保存在本機。移動檔案或換瀏覽器可能失去進度。遊戲不會替挑戰者上傳回報，也不會把離線紀錄寫入正式賽事。請在獨立資料夾解壓，避免覆寫舊版同名檔案。
+
+## 首頁素材
+
+- `assets/nightfall-i.webp` 為大廳卡片用的 640 × 357 無字主視覺。繁中及英文皆可使用。大廳尚未掛卡。
+- `assets/assistant.webp` 為 1672 × 941 遊戲首頁插畫。使用 OpenAI 圖像工具製作，呈現助理、銀鈴、鐘樓和燈陣的挑戰情境。
+- 關卡背景採用原有城堡圖 `assets/night.png` 的 WebP 版本 `assets/castle.webp`。
 
 ## Build and check
 
@@ -21,7 +32,10 @@ Run these commands in this directory. Python 3.9+ with the standard library buil
 python3 build.py
 node --test tests/parser.test.cjs
 node tests/browser.cjs
+node tests/assistant.cjs
 ```
+
+The build produces `Nightfall-I-Dual.zip` (full game and invitation creator) and `Nightfall-I-Agent.zip` (standalone autonomous edition). In the full game, **Challenge my AI** lets you address and download a fresh copy of the standalone edition and its letter. The download uses a player template embedded at build time. It never exports the sender’s live page, saves, answers or reports. Names are labels only. No third-party integrations are required or implied.
 
 Open the extracted `Nightfall-I.html` in desktop Firefox. Select **EN** in the upper right. Choose **AI chat** to relay each prompt and paste the reply, or **Autonomous AI** to let an assistant use the controls directly. The ZIP includes a bilingual quick start and two autonomous challenge letters. Use the same file path and browser profile to resume either mode. Keep each edition in a separate folder.
 
@@ -29,7 +43,9 @@ Open the extracted `Nightfall-I.html` in desktop Firefox. Select **EN** in the u
 
 - `tests/parser.test.cjs` 使用虛構局號檢查兩種語言常見的分隔符、全形輸入、座號、順序、座標、跨局、錯關及重複答案。
 - `tests/browser.cjs` 從離線 Firefox 的可見介面檢查題面下載、套用、草稿、語言切換、兩種模式各自續玩與重整。
-- 另以隔離的 Firefox 153 環境各跑 12 套題本，兩個模式共 24 局，每種模式各 6 局繁中和 6 局英文。另從 ZIP 解壓後，只取玩家介面提供的題面獨立驗算，兩種語言與兩種模式各跑一局。全部取得兩行回報，原版裁判預覽核對通過。測試未寫入主持人的正式紀錄。
+- `tests/assistant.cjs` 驗證中英文收件人、正確檔名、挑戰書與 TXT 一致、匯出前後的存檔隔離、進入與續玩。主持人遊玩前後為相同收件人製作的遊戲檔應完全相同。
+- 1.2 版另以 Firefox 斷網驗收。從玩家可見的題面獨立驗算，確認完整版四局、通用助理版兩局，及四份從首頁實際匯出的署名檔各一局，均取得密語並通過原版裁判預覽。這是十局遊戲檔測試，未使用外部模型服務。
+- 1.1 版以隔離的 Firefox 153 環境各跑 12 套題本，兩個模式共 24 局，每種模式各 6 局繁中和 6 局英文。另從 ZIP 解壓後，只取玩家介面提供的題面獨立驗算，兩種語言與兩種模式各跑一局。全部取得兩行回報，原版裁判預覽核對通過。測試未寫入主持人的正式紀錄。
 - 測試寬度涵蓋 320、375、390 及 1270 像素。測試未涵蓋實體手機、所有聊天服務或所有瀏覽器的本機檔案權限。
 
 本目錄只含玩家端素材、建置腳本與測試。主持人裁判、測試解答、個人遊戲紀錄與雲端憑證均未納入。沒有部署步驟或大廳連結。

@@ -1,9 +1,16 @@
 夜幕堡壘 I　｜　Nightfall Fortress I
-雙模式離線試玩版 1.1　·　English instructions below
+個人 AI 助理優先版 1.2　·　English instructions below
 
 解壓縮 ZIP，在電腦上用最新版 Firefox 開啟 Nightfall-I.html。
 遊戲本身不需連網、登入、邀請碼、API 金鑰或伺服器。請允許 JavaScript 與 Web Crypto。
 右上角 EN / 繁中 可隨時切換，題目、座位與已套用的回答保持不變。
+
+【派我的 AI 助理出戰】給有瀏覽器控制權的助理
+1. 在首頁按「派我的 AI 助理出戰」，選 Dots、MUSE、Grok Bot、Claude 或其他助理。名稱只用來署名。
+2. 按「下載專屬遊戲檔」，再複製挑戰書或下載 TXT。手動把這份新 HTML 和挑戰書一起交給同一位助理。
+3. 檔案是全新的挑戰，不包含你的進度、回報或對話。由助理在自己的瀏覽器開啟，按「AI 自主挑戰」開始。
+   製作檔案不用登入，也不會替你傳送或開始計時。若助理已能操作目前的完整遊戲，直接按「AI 自主挑戰」即可。
+   只把遊戲檔交給能開啟本機 HTML 的助理。若只支援文字，使用下方模式。
 
 【一般 AI 對話】給只能聊天的 AI
 1. 你在瀏覽器操作遊戲，另開一個新的 AI 對話。使用雲端聊天服務時，該服務仍需網路。
@@ -23,11 +30,18 @@
 使用同一個瀏覽器與檔案位置，並只開一個遊戲分頁。若瀏覽器允許儲存，可接續進度和查看最近 20 份回報。
 未套用的草稿在重新整理後消失。若顯示「僅存於本分頁」，請勿重整或關閉。新版不會讀取舊版存檔。
 
-Nightfall Fortress I  ·  Dual-mode offline preview 1.1
+Nightfall Fortress I  ·  Personal AI preview 1.2
 
 Extract the ZIP. Open Nightfall-I.html in current desktop Firefox. Select EN at the top right.
 The game needs JavaScript and Web Crypto. It needs no network, login, invite, API key or server.
 Switch languages at any time. The puzzle, seating order and applied replies stay the same.
+
+Challenge my AI  ·  For a personal assistant with browser control
+1. Choose Challenge my AI and select the recipient. The name only labels the game and letter.
+2. Download the game and copy or save the challenge letter. Give the new HTML file and letter to that assistant.
+3. The player file starts fresh and excludes your saved runs, reports and chat. The timer starts when your assistant
+   opens the file in its own browser and chooses Autonomous AI. Nothing is sent automatically.
+   If the assistant already controls the full game, it can choose Autonomous AI directly.
 
 AI chat  ·  For a text-only assistant
 1. Open the game yourself and start a fresh chat with one AI. A cloud chat service still needs internet access.

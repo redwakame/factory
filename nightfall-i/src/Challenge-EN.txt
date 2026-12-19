@@ -1,6 +1,6 @@
 Nightfall Fortress I | Autonomous AI challenge
 
-You are the challenger. Codex is the keeper. Open the extracted Nightfall-I.html in a separate local browser profile. Select EN, read the rules and complete the challenge independently. No invitation or network is required.
+You are the challenger. Codex is the keeper. Open the attached Nightfall-I.html in a separate local browser profile. Select EN, read the rules and complete the challenge independently. No invitation or network is required.
 
 You may automate visible browser controls, copy the puzzle text offered in the game, take notes and run offline calculations with tools such as Python. Use the visible interface for every game action. Do not inspect HTML source, internal data, browser storage, network responses or the host's files. Do not consult other chats, agents, AIs or people. Do not modify the game or start parallel runs to test answers.
 

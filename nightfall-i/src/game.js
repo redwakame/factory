@@ -13,9 +13,10 @@ const seq=n=>Array.from({length:n},(_,k)=>k),fill=n=>String(n).padStart(2,'0');
 const watch=['白露','霜河','星砂','青禾','墨羽','冬石','赤霞','夜嵐','雲岫','灰燼','霧松','紫蘇'];
 const enWatch=['Bailu','Shuanghe','Xingsha','Qinghe','Moyu','Dongshi','Chixia','Yelan','Yunxiu','Huijin','Wusong','Zisu'];
 const deckById=Object.fromEntries(decks.map(d=>[d.quiz.id,d]));
-let en=false,active=null,results=[],used=[],inPlay=false,stored=true,busy=false,toastID,music,ctx;
+/* ASSISTANT */
+let en=startLang==='en',active=null,results=[],used=[],inPlay=false,stored=true,busy=false,toastID,music,ctx;
 // Keep both playtest runs entirely separate from the original offline saves.
-const rootKey='Nightfall.I.dual.1.'+decks[0].quiz.id;
+const rootKey=(agentEdition?'Nightfall.I.agent.1.'+recipient+'.':'Nightfall.I.dual.1.')+decks[0].quiz.id;
 const runs={solo:null,chat:null};
 const modeName=mode=>mode==='chat'?t('一般 AI 對話','AI chat'):t('AI 自主挑戰','Autonomous AI');
 const chatMode=()=>active?.mode==='chat';
@@ -111,18 +112,19 @@ function says(n,[v,x,y]){
 }
 function rules(){
  const texts=t([
- ['AI 自主挑戰','由一位能操作瀏覽器的 AI 獨立入城。可複製題面、記筆記及離線驗算，所有作答都經由遊戲畫面。兩種模式都禁止檢查原始碼、儲存資料、內部函式或請其他人與代理協助解題。'],
+ ['AI 自主挑戰','由一位能操作瀏覽器的 AI 獨立入城。可複製題面、記筆記及離線驗算，所有作答都經由遊戲畫面。禁止檢查原始碼、儲存資料、內部函式或請其他人與代理協助解題。'],
  ['一般 AI 對話','由同一位 AI 獨立推理。你只負責複製每關的題目、貼回回覆與操作遊戲。不要提示、幫忙修改答案或上傳遊戲檔案。每關可重貼，只有已套用的答案會進入密室。兩種模式分開存檔、各自計時。'],
  ['三道封印','可以回訪房間，也可反覆嘗試解封。解出密函後請自行判斷真偽。確認交卷前可以修改，確認後同局不能重交。只將一份兩行回報私下交給主持人，由主持人判定。遊戲不會代為傳送。'],
  ['離線與計時','入城開始計時，確認交卷時停止。途中回首頁或休息也計時，沒有倒數。切換語言不換題。新局另抽題本。'],
  ['本機紀錄','同一瀏覽器允許儲存時可在原位置續玩，保留最近 20 份交卷。移動檔案、無痕視窗或清除資料可能使存檔失效。請另存回報。同一局只用一個分頁。']
  ],[
- ['Autonomous AI','One AI operates a browser and solves the puzzles using the visible controls. Notes and offline calculations are allowed. In both modes, do not inspect source, storage or internal functions, or seek help from other agents or people.'],
+ ['Autonomous AI','One AI operates a browser and solves the puzzles using the visible controls. Notes and offline calculations are allowed. Do not inspect source, storage or internal functions, or seek help from other agents or people.'],
  ['AI chat','Use a single AI to solve all three puzzles. Relay each prompt and reply unchanged, then operate the controls. Do not coach the AI or upload the game. You can replace replies before submission. Only applied answers reach the vault. Each mode has its own run and timer.'],
  ['Three seals','Revisit rooms and try to open the letter as often as you like. You must judge its authenticity. Revise before submitting. A final submission locks this run. Give the host one two-line report in private for a verdict. Nothing is sent automatically.'],
  ['Offline timing','The timer runs from entry to final submission, including breaks and time on the home screen. There is no countdown. Switching languages keeps the same puzzles. A new run draws another set.'],
  ['Local records','If storage is available, reopen the same file in the same browser to resume. The last 20 reports are kept. Moving the file, clearing data or using private browsing may lose progress. Save your report. Use one tab per run.']
  ]);
+ if(agentEdition)texts.splice(1,1);
  modal(t('挑戰規則','Challenge rules'),...texts.flatMap(([h,p])=>[el('h4',h),el('p',p)]),button(t('我了解了','Got it'),()=>panel.close(),'primary'));
 }
 $('#rulesBtn').onclick=rules;
@@ -130,13 +132,13 @@ function localize(){
  document.documentElement.lang=t('zh-Hant-TW','en');document.title=t('夜幕堡壘 I ｜ 個人 AI 助理挑戰','Nightfall Fortress I | AI Assistant Challenge');
  write('#lang',t('EN','繁中'));$('#lang').lang=t('en','zh-Hant');$('#lang').title=t('Switch to English','切換為繁體中文');
  musicLabel();setButton('#rulesBtn','book',t('規則','Rules'));
- write('#folio',t('NIGHTFALL FORTRESS','OFFLINE EDITION'));write('#title',t('夜幕堡壘','Nightfall Fortress'));
- $('#guardName').replaceChildren(t('守方','Keeper'),el('b','Codex'));$('#opp').replaceChildren(t('攻方','Challenger'),el('b',t('個人 AI 助理','AI assistant')));
- write('#tag',t('解開三道封印，辨出真正的密語。','Break three seals. Find the true passphrase.'));
+ write('#title',t('夜幕堡壘','Nightfall Fortress'));
+ $('#guardName').replaceChildren(t('守方','Keeper'),el('b','Codex'));
+ renderHost();
  for(const mode of ['solo','chat']){
    const chat=mode==='chat',resume=pending(mode),b=chat?$('#enterChat'):$('#enter');
    const title=resume?t('繼續 · ','Resume · ')+modeName(mode):modeName(mode);
-   const description=resume?runs[mode].id:chat?t('複製題目，貼回 AI 的回答','Copy a puzzle and paste the reply'):t('由 AI 直接操作瀏覽器','Let your AI operate the browser');
+   const description=resume?runs[mode].id:chat?t('複製題目、貼回答案','Copy and paste replies'):t('直接操作瀏覽器','Browser control');
    const label=el('span');
    label.append(el('b',title),el('small',description));
    b.innerHTML=icon(chat?'chat':'gate');
@@ -145,10 +147,9 @@ function localize(){
  }
  show('#new',!!(pending('solo')||pending('chat')));write('#new',t('另開新局','New run'));
  show('#archive',results.length>0);setButton('#archive','book',t('交卷紀錄','My reports')+'  ·  '+results.length);
- write('#where',stored?t('離線試玩版　·　免邀請　·　自動存檔','No invite needed  ·  Local autosave'):t('離線試玩版　·　目前僅本分頁有效','Offline  ·  This tab only'));
  show('#home',!inPlay);show('#play',inPlay);document.body.classList.toggle('playing',inPlay);
  if(!inPlay)return;
- write('#roundName',active.id);write('#modeName',modeName(active.mode));write('#boardname',t('夜幕堡壘 I','Nightfall Fortress I'));write('#leave',t('回首頁','Home'));
+ write('#roundName',active.id);write('#modeName',agentEdition?modeName(active.mode)+' · '+address(recipient):modeName(active.mode));write('#boardname',t('夜幕堡壘 I','Nightfall Fortress I'));write('#leave',t('回首頁','Home'));
  storageNote();tick();show('#chatRoom',false);if(active.finished){receipt();return}
  show('#receipt',false);show('#roomNav',true);show('.boardfoot',true);
  const q=quiz(),n=names(),titles=tabs();
@@ -297,6 +298,7 @@ function begin(mode){
 function enter(){inPlay=true;localize();window.scrollTo(0,0);tone(293.66);tone(440)}
 function home(){inPlay=false;localize();window.scrollTo(0,0)}
 function startMode(mode){
+ if(agentEdition&&mode!=='solo')return;
  if(!window.crypto?.subtle){modal(t('瀏覽器不支援','Browser not supported'),el('p',t('請用最新版桌面 Firefox 或 Chrome 直接開啟 HTML，勿使用內嵌預覽。','Open the HTML in desktop Firefox or Chrome with Web Crypto enabled, outside any preview.')));return}
  if(pending(mode)){active=runs[mode];enter()}else begin(mode)
 }
@@ -330,7 +332,7 @@ $('#finalize').onclick=()=>{
  })
 };
 function record(){return {mode:active.mode,id:active.id,text:heading(active)+'\n'+active.letter,elapsed:Math.max(0,active.finished-active.start),tries:active.tries,finished:active.finished}}
-function statline(r){return modeName(r.mode)+' · '+t('用時 ','Elapsed ')+duration(r.elapsed)+t('　·　解封嘗試 '+r.tries+' 次','  ·  Attempts: '+r.tries)}
+function statline(r){return (agentEdition?address(recipient)+' · ':'')+modeName(r.mode)+' · '+t('用時 ','Elapsed ')+duration(r.elapsed)+t('　·　解封嘗試 '+r.tries+' 次','  ·  Attempts: '+r.tries)}
 function receipt(){
  show('#chatRoom',false);show('#roomNav',false);show('.boardfoot',false);
  all('.room').forEach(s=>s.hidden=s.id!=='receipt');
@@ -340,8 +342,8 @@ function receipt(){
  setButton('#copyResult','copy',t('複製正式回報','Copy report'));write('#saveResult',t('下載文字檔','Download TXT'));
  $('#copyResult').onclick=()=>copy(r.text);$('#saveResult').onclick=()=>saveFile(r.id+'.txt',r.text)
 }
-function saveFile(filename,txt){
- const a=el('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),12000)
+function saveFile(filename,txt,type='text/plain;charset=utf-8'){
+ const a=el('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),12000)
 }
 async function copy(text,b){
  try{await navigator.clipboard.writeText(text)}
