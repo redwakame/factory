@@ -230,14 +230,16 @@ assert.equal(statistics(legacy, [{ roundIndex: 0, best: 84 }]).streak, 0);
 console.log('PASS legacy and round stats, skipped days, streak, best and average');
 
 const link = 'https://redwakame.github.io/factory/color/';
+const closeZh = '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666';
+const closeEn = 'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666';
 assert.equal(shareText([50, 85, 96], 3, 'zh'),
-  '🎨 拾色帖 第 3 輪　最佳 96%\n🌘\n🌖\n🌕\n' + link);
+  '🎨 拾色帖 第 3 輪　最佳 96%\n🌘\n🌖\n🌕\n' + link + '\n' + closeZh);
 assert.equal(shareText([49, 69, 70, 94, 95], 3, 'en'),
-  '🎨 Hue Note Round 3  Best 95%\n🌑\n🌘\n🌗\n🌖\n🌕\n' + link);
+  '🎨 Hue Note Round 3  Best 95%\n🌑\n🌘\n🌗\n🌖\n🌕\n' + link + '\n' + closeEn);
 assert.equal(shareText([45, 100], 1, 'zh'),
-  '🎨 拾色帖 第 1 輪　100% 完美命中！\n🌑\n🌕\n' + link);
+  '🎨 拾色帖 第 1 輪　100% 完美命中！\n🌑\n🌕\n' + link + '\n' + closeZh);
 assert.equal(shareText([100], 1, 'en'),
-  '🎨 Hue Note Round 1  100% jackpot!\n🌕\n' + link);
+  '🎨 Hue Note Round 1  100% jackpot!\n🌕\n' + link + '\n' + closeEn);
 console.log('PASS exact spoiler-free zh/en shares and all five moon bands');
 
 const lucky = parseMode('?mode=lucky&hex=f27a6b&sign=aries&role=love&d=2026-12-19');
@@ -279,7 +281,8 @@ const created = new URL(createPK(100));
 assert.equal(created.origin + created.pathname, link);
 assert.match(created.search, /^\?mode=pk&seed=[A-Za-z0-9_-]{6}&score=100$/);
 assert.equal(parseMode(created.search).score, 100);
-assert.ok(shareText([95], 1, 'zh', pk).endsWith(link + '?mode=pk&seed=K7P2QX&score=95'));
+assert.ok(shareText([95], 1, 'zh', pk).includes('\n' + link + '?mode=pk&seed=K7P2QX&score=95\n'));
+assert.ok(shareText([95], 1, 'zh', pk).endsWith(closeZh));
 for (const [mode, destination] of [
   [lucky, 'https://redwakame.github.io/factory/cat/'],
   [parseMode('?mode=bonus&n=2'), link + '?mode=bonus&n=2'],
@@ -288,7 +291,8 @@ for (const [mode, destination] of [
   for (const lang of ['zh', 'en']) {
     const text = shareText([100], 1, lang, mode);
     assert.ok(text.includes(lang === 'zh' ? '100% 完美命中！' : '100% jackpot!'));
-    assert.ok(text.endsWith(destination));
+    assert.ok(text.includes('\n' + destination + '\n'));
+    assert.ok(text.endsWith(lang === 'zh' ? closeZh : closeEn));
     assert.ok(!text.includes(lucky.hex));
   }
 }

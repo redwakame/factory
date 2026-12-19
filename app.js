@@ -621,8 +621,14 @@
   function shareTitle() {
     return t('🏮 謎匣 ', '🏮 Mystery Box ') + levelName();
   }
+  function shareClosing() {
+    return t(
+      '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666',
+      'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666'
+    );
+  }
   function currentShareText() {
-    return [shareTitle() + t('　', '  ') + ratingText(), ...resultRows().map(rowEmoji), SITE_URL].join('\n');
+    return [shareTitle() + t('　', '  ') + ratingText(), ...resultRows().map(rowEmoji), SITE_URL + '/', shareClosing()].join('\n');
   }
   function intentUrl(text) { return 'https://x.com/intent/post?text=' + encodeURIComponent(text); }
   function shareToX(text) {
@@ -725,10 +731,12 @@
       ctx.fillText(ratingText() + (k !== 'fail' ? ' ' + STARS[k] : ''), 540, 1040, 970);
       ctx.fillStyle = '#F3ECDD';
       ctx.font = '40px ' + getComputedStyle(document.body).fontFamily;
-      ctx.fillText(t('三次機會，你能解開謎匣嗎？', 'Can you solve it in three guesses?'), 540, 1170, 970);
+      ctx.fillText(t('三次機會，你能解開謎匣嗎？', 'Can you solve it in three guesses?'), 540, 1148, 970);
       ctx.fillStyle = '#CFC6B4';
       ctx.font = '36px ' + getComputedStyle(document.body).fontFamily;
-      ctx.fillText(SITE_URL.replace('https://', ''), 540, 1240);
+      ctx.fillText((SITE_URL + '/').replace('https://', ''), 540, 1210, 970);
+      ctx.font = '30px ' + getComputedStyle(document.body).fontFamily;
+      ctx.fillText('play.muse-ai.cv · X @adarobot666', 540, 1272, 970);
       return c;
     } catch (e) { return null; }
   }

@@ -70,10 +70,12 @@ console.log('PASS 12 signs, 5 roles, 30 distinct bilingual readings');
 
 const sample = [first, 'aries', 1];
 const url = 'https://redwakame.github.io/factory/cat/';
+const closeZh = '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666';
+const closeEn = 'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666';
 assert.equal(shareText(...sample, 'zh'),
-  '🐱 占卜小貓｜牡羊座・愛情運\n🔮 今日幸運色：珊瑚紅 #F27A6B\n你能調出我的幸運色嗎？🎨\n' + url);
+  '🐱 占卜小貓｜牡羊座・愛情運\n🔮 今日幸運色：珊瑚紅 #F27A6B\n你能調出我的幸運色嗎？🎨\n' + url + '\n' + closeZh);
 assert.equal(shareText(...sample, 'en'),
-  '🐱 Fortune Cat | Aries · Love\n🔮 Lucky color today: Coral #F27A6B\nCan you mix my lucky color? 🎨\n' + url);
+  '🐱 Fortune Cat | Aries · Love\n🔮 Lucky color today: Coral #F27A6B\nCan you mix my lucky color? 🎨\n' + url + '\n' + closeEn);
 const link = luckyLink(...sample);
 assert.equal(link, '../color/?mode=lucky&hex=F27A6B&sign=aries&role=love&d=2026-12-18');
 const mode = parseMode(new URL(link, url).search);

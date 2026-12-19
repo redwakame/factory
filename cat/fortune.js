@@ -96,7 +96,10 @@ export function shareText(date, sign, position, lang) {
     `🔮 Lucky color today: ${lucky}`,
     'Can you mix my lucky color? 🎨'
   ];
-  return [...lines, 'https://redwakame.github.io/factory/cat/'].join('\n');
+  const closing = lang === 'zh'
+    ? '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666'
+    : 'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666';
+  return [...lines, 'https://redwakame.github.io/factory/cat/', closing].join('\n');
 }
 
 export function luckyLink(date, sign, position) {

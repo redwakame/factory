@@ -219,5 +219,8 @@ export function shareText(scores, number, lang, mode = { kind: 'daily' }) {
   if (mode.kind === 'pk') link = pkUrl(mode.seed, best);
   if (mode.kind === 'bonus') link += '?mode=bonus&n=' + mode.n;
   if (mode.kind === 'lucky') link = new URL('../cat/', SITE).href;
-  return [title + label, ...scores.map(moon), link].join('\n');
+  const closing = zh
+    ? '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666'
+    : 'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666';
+  return [title + label, ...scores.map(moon), link, closing].join('\n');
 }
