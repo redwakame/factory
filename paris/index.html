@@ -9,7 +9,47 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="game">
+  <main id="entry" aria-labelledby="entryTitle">
+    <div class="paris-night" aria-hidden="true">
+      <img src="paris-cover.webp" width="1586" height="992" fetchpriority="high" alt="">
+    </div>
+    <div class="entry-tools">
+      <button id="entryLang" aria-label="Switch to English">EN</button>
+      <button id="entrySound" aria-label="切換靜音"></button>
+    </div>
+    <h1 id="entryTitle">
+      <span id="series">環遊世界</span>
+      <strong id="chapter">巴黎聖誕篇</strong>
+    </h1>
+    <div class="departure">
+      <p id="choose">選擇難度</p>
+      <div class="modes" role="group" aria-labelledby="choose">
+        <button id="beginner" disabled>
+          <svg viewBox="0 0 64 64" fill="none" stroke-linejoin="round" aria-hidden="true">
+            <path d="M32 55Q35 34 18 28" stroke="#103f36" stroke-width="10"/>
+            <path d="M32 55Q35 34 18 28" stroke="#eeff8b" stroke-width="5"/>
+            <path d="M29 34Q6 37 4 12Q32 11 29 34Z" fill="#93db4b" stroke="#103f36" stroke-width="3"/>
+            <path d="M31 37Q28 10 59 7Q59 39 31 37Z" fill="#d0f759" stroke="#103f36" stroke-width="3"/>
+            <path d="M30 39L15 23M30 40L48 20" stroke="#519234" stroke-width="3" stroke-linecap="round"/>
+            <path fill="#ffde66" d="M52 39l2 6 6 2-6 2-2 7-2-7-6-2 6-2Z"/>
+          </svg>
+          <span><strong id="easyLabel">新手模式</strong><small id="easyDetail">電腦少出手 10%</small></span>
+        </button>
+        <button id="hard" disabled>
+          <svg viewBox="0 0 64 64" stroke-linejoin="round" aria-hidden="true">
+            <path d="M31 3C36 18 10 22 18 34Q12 32 11 22C-4 48 18 61 32 61S65 49 51 21Q52 29 45 32Q49 15 31 3Z" fill="#ff9f2b" stroke="#7c2532" stroke-width="3"/>
+            <path d="M31 57Q12 52 25 36Q25 43 29 43Q36 36 33 23Q47 35 44 45Q49 43 49 39Q50 55 31 57Z" fill="#ffe675"/>
+            <path d="M32 55Q26 51 34 41Q43 54 32 55Z" fill="#fff9db"/>
+            <path fill="#ffd95e" d="M51 3l2 6 6 2-6 2-2 7-2-7-6-2 6-2Z"/>
+          </svg>
+          <span><strong id="hardLabel">困難模式</strong><small id="hardDetail">原版對戰強度</small></span>
+        </button>
+      </div>
+      <p id="gameFacts">1 人對戰 3 位電腦 · 40 格 · 36 回合</p>
+      <p id="entryError" role="alert" hidden></p>
+    </div>
+  </main>
+  <main id="game" hidden>
     <header>
       <span id="globe"></span>
       <h1 id="title">環遊世界</h1>

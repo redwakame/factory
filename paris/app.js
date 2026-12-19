@@ -6,7 +6,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let game,lang=0,speed=1,busy=false,ready=false;
   const text=(zh,en)=>lang?en:zh;
-  const difficulty=()=>game.easy?text('簡單模式','Easy'):text('標準模式','Standard');
+  const difficulty=()=>game.easy?text('新手模式','Beginner'):text('困難模式','Hard');
   const canPlay=()=>ready&&!busy&&game.turn===0&&game.phase==='roll'&&!$('popup').open;
   const set=(id,html)=>{$(id).innerHTML=html;};
   const say=(zh,en)=>{$('status').textContent=text(zh,en);};
@@ -30,6 +30,7 @@
   const sound=key=>audio.effect(key);
   const volume=()=>audio.settings(silenced?0:musicLevel/100,silenced?0:fxLevel/100);
   document.addEventListener('click',e=>{
+    if(e.target.closest('#entryLang,#entrySound'))return;
     audio.unlock();
     if(e.target.closest('button')&&!busy)sound('click');
   },true);
@@ -159,8 +160,8 @@
   };
   function rules(){
     return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
-      note(difficulty()+text(' · 簡單模式下，電腦原本會買地、付費升級或出手干擾時，有 10% 機會收手。防守照常。可從齒輪切換難度。',
-        ' · On Easy, rivals hold back on 1 in 10 planned purchases, paid upgrades and attacks. They still defend themselves. Change difficulty in Settings.'))+
+      note(difficulty()+text(' · 新手模式下，電腦原本會買地、付費升級或出手干擾時，有 10% 機會收手。困難模式沿用原版強度。兩種模式防守相同，可從齒輪切換。',
+        ' · On Beginner, rivals hold back on 1 in 10 planned purchases, paid upgrades and attacks. Hard uses the original rules. Defense stays the same. Switch modes in Settings.'))+
       para(text('每人 €8,000，固定擲雙骰。順向經過起點領 €1,800。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'Start with €8,000 and roll two dice. Collect €1,800 for passing Start forwards. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
       para(text('先買空地。再次停在自己地上才能升一級，依序為小屋、公寓、飯店。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
@@ -231,7 +232,7 @@
         const slider=(name,label,n)=>'<label class="volume"><b>'+label+'</b><output>'+n+'%</output>'+
           '<input type="range" min="0" max="100" name="'+name+'" value="'+n+'"></label>';
         return show(text('音樂與設定','Audio & settings'),
-          actions(button('difficulty',difficulty()+(game.easy?text(' · 切換為標準',' · Switch to Standard'):text(' · 切換為簡單',' · Switch to Easy'))))+
+          actions(button('difficulty',difficulty()+(game.easy?text(' · 切換為困難',' · Switch to Hard'):text(' · 切換為新手',' · Switch to Beginner'))))+
           card(icon('music'),text('巴黎的聖誕夜','Christmas in Paris'))+
           para(text('兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.'))+
           slider('music',text('背景音樂','Music'),musicLevel)+slider('fx',text('事件音效','Effects'),fxLevel)+
@@ -566,14 +567,44 @@
     g.notice=rents?['上回合收租 +'+euro(rents),'Rent earned +'+euro(rents)]:['輪到你了！','Your turn!'];
     refresh();$('roll').focus({preventScroll:true});
   }
-  function start(){
-    busy=false;game=new Game();map.game=game;map.zoom=1;map.owners=false;
+  function renderEntry(){
+    document.documentElement.lang=text('zh-Hant','en');
+    document.title=text('環遊世界・巴黎聖誕篇','World Tour · Christmas in Paris');
+    set('entryLang',text('EN','中'));
+    $('entryLang').setAttribute('aria-label',text('Switch to English','切換中文'));
+    set('entrySound',icon(muted()?'mute':'sound'));
+    $('entrySound').setAttribute('aria-label',muted()?text('取消靜音','Unmute'):text('靜音','Mute'));
+    set('series',text('環遊世界','World Tour'));
+    set('chapter',text('巴黎聖誕篇','Christmas in Paris'));
+    set('choose',text('選擇難度','Pick a mode'));
+    set('easyLabel',text('新手模式','Beginner'));
+    set('easyDetail',text('電腦少出手 10%','10% less aggressive'));
+    set('hardLabel',text('困難模式','Hard'));
+    set('hardDetail',text('原版對戰強度','Original challenge'));
+    set('gameFacts',text('1 人對戰 3 位電腦 · 40 格 · 36 回合','1 vs 3 CPUs · 40 spaces · 36 rounds'));
+    set('entryError',text('棋盤載入失敗，請重新整理。','Board failed to load. Please refresh.'));
+  }
+  function returnToEntry(){
+    close();
+    game=map.game=null;
+    $('game').hidden=true;
+    $('entry').hidden=false;
+    renderEntry();
+    $('beginner').focus({preventScroll:true});
+  }
+  function start(easy){
+    if(!ready||game)return;
+    game=new Game();game.easy=easy;
+    $('entry').hidden=true;
+    $('game').hidden=false;
+    busy=false;map.game=game;map.zoom=1;map.owners=false;
     map.follow(board[0]);refresh();
+    $('roll').focus({preventScroll:true});
   }
   function toggleSound(){
     if(!musicLevel&&!fxLevel){musicLevel=32;fxLevel=60;silenced=false;}
     else silenced=!silenced;
-    volume();audio.unlock();refresh();
+    volume();audio.unlock();if(game)refresh();else renderEntry();
   }
   async function applyItem(key,i,give,take){
     const mark=game.logs.length;
@@ -617,7 +648,7 @@
     if(busy)return;
     switch(act){
       case 'dismiss':close();break;
-      case 'new':close();start();break;
+      case 'new':returnToEntry();break;
       case 'free':{
         const mark=game.logs.length;
         if(game.release(num)){
@@ -662,12 +693,18 @@
   $('overview').onclick=()=>panel('map');
   $('roll').onclick=()=>game.phase==='over'?results():play();
   set('sun',icon('tree'));set('globe',icon('globe'));set('settings',icon('settings'));
-  window.addEventListener('resize',()=>{if(ready){
+  window.addEventListener('resize',()=>{if(game){
     ParisMap.mini($('mini'),game);
     if($('popup').open&&$('fullMap'))ParisMap.mini($('fullMap'),game,true);
   }});
-  $('game').inert=true;
-  ParisMap.prepare().then(()=>{ready=true;start();$('game').inert=false;}).catch(err=>{
-    say('圖示載入失敗，請重開遊戲。','Could not load art. Reopen the game.');console.error(err);
+  $('entryLang').onclick=()=>{lang=1-lang;renderEntry();};
+  $('entrySound').onclick=toggleSound;
+  $('beginner').onclick=()=>start(true);
+  $('hard').onclick=()=>start(false);
+  renderEntry();
+  ParisMap.prepare().then(()=>{
+    ready=true;$('beginner').disabled=$('hard').disabled=false;
+  }).catch(err=>{
+    $('entryError').hidden=false;console.error(err);
   });
 })();
