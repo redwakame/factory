@@ -27,6 +27,8 @@
         <button id="plus" aria-label="放大">+</button>
       </div>
       <div id="flight" hidden></div>
+      <button id="ledger"></button>
+      <button id="owners" aria-pressed="false">地權</button>
     </section>
     <aside>
       <div id="players"></div>
@@ -34,7 +36,7 @@
       <button id="roll" disabled>載入中…</button>
     </aside>
     <footer>
-      <div id="status" role="status"></div>
+      <button id="status" aria-live="polite"></button>
       <nav id="tools"></nav>
     </footer>
     <dialog id="popup" aria-labelledby="headline">
@@ -42,6 +44,7 @@
       <div id="content"></div>
     </dialog>
   </main>
+  <script src="events.js"></script>
   <script src="engine.js"></script>
   <script src="icons.js"></script>
   <script src="mascots.js"></script>

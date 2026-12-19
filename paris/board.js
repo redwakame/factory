@@ -2,14 +2,18 @@
 (() => {
   'use strict';
   const {board,colors,euro} = Paris;
+  const washes=['#ff9c8c','#96ceff','#80dfa9','#d9a7f7'];
+  const badge=id=>Paris.ownerTags[id][document.documentElement.lang==='en'?1:0];
   const sprites={};
+  const tokenEdges={poop:'#a03d28',barrier:'#a03d28',redlight:'#a03d28',
+    envelope:'#0c6c58',kit:'#0c6c58',star:'#0c6c58'};
   function prepare(){
     const art={};
     for(const type of ['tree','cafe','house','hotel','tower']){
       for(let n=0;n<(type==='tower'?1:6);n++)art[type+n]=scenery(type,n);
     }
     for(let i=0;i<4;i++)art['pawn'+i]=mascot(i);
-    for(const key of ['train','bag','bank','stocks','gift','home','coin'])art[key]=icon(key);
+    for(const key of ['train','bag','bank','stocks','gift','home','coin','luck','jinx','jail','chance','fate',...Object.keys(tokenEdges)])art[key]=icon(key);
     return Promise.all(Object.entries(art).map(([key,svg])=>new Promise((resolve,reject)=>{
       const img=new Image();
       img.onload=()=>{
@@ -32,11 +36,13 @@
       .find(([a,b])=>!occupied.has([t.x+a,t.y+b].join(',')));
     const x=t.x+xy[0],y=t.y+xy[1];
     occupied.add(x+','+y);
-    lots[t.i]={x,y,i:t.i};
+    // Keep the back of a lot low when another street runs directly behind it.
+    const narrow=board.some(s=>s.x===x && s.y===y-2);
+    lots[t.i]={x,y,i:t.i,narrow};
   }
   const decor=[
     ['tower0',-1.65,-4.65,2.14],['cafe0',-4.46,3.25,2.65],['house1',4.6,2.18,2.17],
-    ['hotel0',1.17,-4.18,1.92],['tree1',-5.52,-1.1,1.02],['tree0',-4.81,-.4,.84],
+    ['hotel0',1.17,-4.18,1.92],['tree1',-5.61,-.1,.91],['tree0',-4.81,-.4,.84],
     ['tree0',2.55,3.2,1.2],['tree1',1.9,3.6,.88],
     ['tree1',-2.4,4.65,.85],['tree0',-2.98,5.21,1.05]
   ];
@@ -53,10 +59,11 @@
     decor.push([type+(building?k%6:k%3),x,y,building?1.85+rand()*.42:.67+rand()*.60]);
   }
   const tileStyles={
-    start:['#ffdf82','★'],chance:['#40b8b5','?'],fate:['#9b8bce','!'],
+    start:['#ffdf82','★'],chance:['#7fd2c1','chance'],fate:['#bea0da','fate'],
     station:['#70a5e8','train'],gift:['#fa8c88','gift'],clinic:['#f48875','✚'],
     auction:['#f6b966','home'],exchange:['#a3c4da','stocks'],shop:['#c69d74','bag'],
-    bank:['#9dcedb','bank'],festival:['#e18faf','♫'],jail:['#7888a3','!']
+    bank:['#9dcedb','bank'],festival:['#e18faf','♫'],jail:['#91a4bd','jail'],
+    luck:['#ffcf55','luck'],jinx:['#9979cb','jinx']
   };
   function poly(c,pts,fill,stroke=null,line=1) {
     c.beginPath();
@@ -71,13 +78,16 @@
   function image(c,key,x,y,w){
     const s=sprites[key]; if(s)c.drawImage(s,x-w/2,y-w*s.height/s.width,w,w*s.height/s.width);
   }
-  function label(c,txt,x,y,size,fg,bg,edge){
-    c.font='bold '+size+'px Georgia, serif';
+  function label(c,txt,x,y,size,fg,bg,edge,owner=-1){
+    c.font='bold '+size+(owner<0?'px Georgia, serif':'px system-ui, sans-serif');
     c.textBaseline='middle';c.textAlign='center';
     const w=c.measureText(txt).width+size*.82;
     c.beginPath();c.roundRect(x-w/2,y-size*.68,w,size*1.36,4);
     c.fillStyle=bg;c.fill();
-    c.strokeStyle=edge;c.lineWidth=1.4;c.stroke();
+    if(owner===0){
+      c.strokeStyle='#76242b';c.lineWidth=5;c.stroke();
+    }
+    c.strokeStyle=edge;c.lineWidth=owner===0?3:1.5;c.stroke();
     c.fillStyle=fg;c.fillText(txt,x,y+1);
   }
   function surface(el){
@@ -101,10 +111,21 @@
     for(const t of board){
       const owner=g.estate[t.i].owner;
       const bg=colors[owner]||(tileStyles[t.kind]||['#ffefd1'])[0];
-      diamond(c,x(t),y(t),cell*.95,bg,'#967957',.6);
+      if(owner<0)diamond(c,x(t),y(t),cell*.95,bg,'#967957',.6);
+      else{
+        const d=Math.max(4,cell*.93);
+        c.fillStyle=bg;c.fillRect(x(t)-d/2,y(t)-d/2,d,d);
+        c.strokeStyle=owner===0?'#ffdc4a':'white';c.lineWidth=owner===0?2:1;
+        c.strokeRect(x(t)-d/2,y(t)-d/2,d,d);
+      }
       if(big&&cell>12){
         c.fillStyle=owner<0?'#2f3552':'white'; c.font='bold 10px sans-serif';
-        c.textAlign='center'; c.textBaseline='middle';c.fillText(t.i+1,x(t),y(t));
+        c.textAlign='center'; c.textBaseline='middle';c.fillText(owner<0?t.i+1:badge(owner)[0],x(t),y(t));
+      }
+      const token=g.road?.get(t.i);
+      if(big&&token&&cell>7){
+        c.beginPath();c.arc(x(t)+cell*.62,y(t),Math.max(2,cell*.18),0,Math.PI*2);
+        c.fillStyle=tokenEdges[token];c.fill();c.strokeStyle='#fff9dd';c.lineWidth=1;c.stroke();
       }
     }
     for(const p of g.players.filter(p=>!p.out).sort((a,b)=>(a.id===g.turn)-(b.id===g.turn))){
@@ -168,13 +189,33 @@
     c.fillStyle='#ee5650';c.fillRect(-43,-22,83,4);
     c.restore();
   }
-  function pathTile(c,t,x,y,u,owner){
+  function pathTile(c,t,x,y,u,owner,token){
     const [bg,mark]=tileStyles[t.kind]||['#ffefd9',''];
     const edge=colors[owner]||'#af9470';
     diamond(c,x,y+u*.082,u,'#b59675','#917959');
-    diamond(c,x,y,u,bg,edge,owner>=0?3:1.2);
-    diamond(c,x,y,u*.93,null,'#ffffffac',1.8);
-    if(mark.length>1)image(c,mark,x,y+u*.29,u*.61);
+    diamond(c,x,y,u,washes[owner]||bg,edge,owner>=0?4:1.2);
+    diamond(c,x,y,u*.91,null,owner===0?'#ffe364':'#ffffffbf',owner===0?3:1.8);
+    if(owner>=0){
+      const size=clamp(u*(token?.24:.32),11,21);
+      label(c,badge(owner),x-(token?u*.3:0),y,size,'white',edge,owner===0?'#ffe364':'white',owner);
+      if(!token)return;
+      x+=u*.36;
+      u*=.75;
+    }
+    if(token){
+      // Split a special tile in two. On ordinary streets use the arrow's space.
+      const cx=x+(mark?u*.35:0),size=Math.max(18,u*(mark?.54:.69));
+      c.beginPath();c.arc(cx,y,size*.54,0,Math.PI*2);
+      c.fillStyle='#fffbee';c.fill();c.strokeStyle=tokenEdges[token];c.lineWidth=1.7;c.stroke();
+      image(c,token,cx,y+size*.49,size);
+      if(!mark)return;
+      x-=u*.30;
+      u*=.81;
+    }
+    if(mark.length>1){
+      const size=mark==='luck'||mark==='jinx' ? .82 : .66;
+      image(c,mark,x,y+u*size*.42,u*size);
+    }
     else if(mark){
       c.font='900 '+(u*.72)+'px Georgia,serif';
       c.textAlign='center';c.textBaseline='middle';c.fillStyle='#28465888';
@@ -186,6 +227,28 @@
       poly(c,[[.14,-.18],[.44,.44],[-.18,.14],[.1,.1]],colors[owner]||'#c5a988');
       c.restore();
     }
+  }
+  function frontage(c,lot,x,y,u,owner){
+    const t=board[lot.i],dx=t.x-lot.x,dy=t.y-lot.y;
+    const mid=x+dx*u*.5,base=y+dy*u*.25;
+    // A small matching doorstep marks the shared edge of the land and its tile.
+    const step=(a,b)=>[mid+u*(dx*a+dy*b),base+u*.5*(dy*a-dx*b)];
+    poly(c,[step(-.1,-.2),step(-.1,.2),step(.1,.2),step(.1,-.2)],
+      colors[owner]||'#e7cb9e',owner<0?'#ac875c':'#fff6da',1.1);
+  }
+  function statusBadges(c,p,x,y,u){
+    const marks=[];
+    if(p.spirit?.left)marks.push([p.spirit.kind,p.spirit.left]);
+    if(p.jail)marks.push(['jail',p.jail]);
+    const width=clamp(u*.43,20,38);
+    marks.forEach(([key,left],j)=>{
+      const b=y-j*(width+3);
+      c.beginPath();c.arc(x,b,width*.55,0,Math.PI*2);
+      c.fillStyle=tileStyles[key][0];c.fill();
+      c.strokeStyle='#fffad4';c.lineWidth=2;c.stroke();
+      image(c,key,x,b+width*.5,width);
+      label(c,String(left),x+.4*width,b+.3*width,clamp(width*.45,11,14),'white','#243851','#fff6da');
+    });
   }
   class MapView{
     constructor(el,onTile){
@@ -227,7 +290,9 @@
         if(!pts.delete(e.pointerId)||this.moved)return;
         const rect=el.getBoundingClientRect();
         const x=e.clientX-rect.left,y=e.clientY-rect.top;
-        const target=this.hits.find(t=>Math.abs(x-t.x)+Math.abs(y-t.y)*1.6<this.u*1.02);
+        const target=this.hits.find(t=>t.bounds?
+          x>=t.bounds[0]&&y>=t.bounds[1]&&x<=t.bounds[2]&&y<=t.bounds[3]:
+          Math.abs(x-t.x)+Math.abs(y-t.y)*2<this.u*1.02);
         if(target)this.onTile(target.i);
       };
       el.addEventListener('wheel',e=>{
@@ -249,17 +314,19 @@
       for(const t of board){
         const x=X(t.x),y=Y(t.y);
         if(!visible(x,y))continue;
-        pathTile(c,t,x,y,u,g.estate[t.i].owner);
+        pathTile(c,t,x,y,u,g.estate[t.i].owner,g.road?.get(t.i));
         this.hits.push({i:t.i,x,y});
       }
-      const objects=decor.slice();
+      const objects=decor.slice(),plates=[];
       for(const a of Object.values(lots)){
         const x=X(a.x),y=Y(a.y);
         if(!visible(x,y))continue;
-        const {owner,level}=g.estate[a.i];
+        const {owner,level,kind}=g.estate[a.i];
         this.hits.push({i:a.i,x,y});
-        if(level){
-          objects.push([['','cafe','house','hotel'][level],a.x,a.y,1.6+level*.12,a.i]);
+        frontage(c,a,x,y,u,owner);
+        if(owner>=0){
+          const size=a.narrow ? .88+level*.085:1.36+level*.16;
+          objects.push([kind,a.x,a.y,size,a.i]);
         }else{
           c.setLineDash([5,3]);
           diamond(c,x,y,.93*u,'#f6f6a134','#ffffdf',1.6);c.setLineDash([]);
@@ -273,18 +340,45 @@
         const base=y+s*(key.startsWith('tree')?.12:.25);
         if(i===undefined){image(c,key,x,base,s);continue;}
         const e=g.estate[i],color=colors[e.owner];
-        diamond(c,x,y+2,s*.49,color);
-        image(c,key+(Math.floor(i/4)%6),x,base,s);
-        const pole=x-s*.36;
-        c.fillStyle='#5b4434';c.fillRect(pole-1,y-.46*s,2,s*.50);
-        poly(c,[[pole,y-.46*s],[pole-.22*s,y-.385*s],[pole,y-.31*s]],color,'white',1.1);
-        label(c,'Lv.'+e.level,x,y+u*.3,clamp(u*.175,12,21),'white',color,'#fffce8');
+        const ground=Math.min(u*.92,Math.max(s*.5,u*.80));
+        diamond(c,x,y,ground,washes[e.owner],color,3);
+        if(e.level){
+          image(c,key+(Math.floor(i/4)%6),x,base,s);
+          this.hits.unshift({i,bounds:[x-s*.4,base-s*.88,x+s*.4,y]});
+        }
+        const pole=e.level?x-s*.32:x-u*.17;
+        const height=e.level?s*.45:u*.47;
+        c.fillStyle='#5b4434';c.fillRect(pole-1,y-height,2,height);
+        poly(c,[[pole,y-height],[pole+s*.29,y-height+s*.10],[pole,y-height+s*.17]],color,'white',1.2);
+        plates.push({i,x,y,owner:e.owner});
+      }
+      if(this.owners){
+        c.fillStyle='rgba(21,35,53,.53)';
+        c.fillRect(0,0,w,h);
+        for(const {i,x,y,owner} of plates){
+          const t=board[i];
+          pathTile(c,t,X(t.x),Y(t.y),u,owner,null);
+          diamond(c,x,y,u*.98,washes[owner],colors[owner],3);
+        }
       }
       const group=new Map();
-      for(const p of g.players.filter(p=>!p.out)){
+      for(const p of g.players.filter(p=>!p.out&&!this.owners)){
         const pos=p.id===g.turn&&this.moving?this.moving:board[p.pos];
         if(!group.has(pos))group.set(pos,[]);
         group.get(pos).push(p);
+      }
+      // Keep the landlord and rent readable even when a visitor stands on the lot.
+      for(const {i,x,y,owner} of plates){
+        const e=g.estate[i],amount=euro(g.rent(i));
+        const txt=badge(owner)+(u>=65&&e.level?' L'+e.level:'')+' '+amount;
+        const size=clamp(u*.21,12,19);
+        const visitor=[...group.keys()].some(p=>Math.abs(X(p.x)-x)<(u<60?1.18:.85)*u&&
+          Y(p.y)>y+.1*u&&Y(p.y)<y+1.74*u);
+        // Lift a sign up to the roof when a pawn is immediately in front.
+        const cy=y+(this.owners?0:visitor?-.79*u:u*.23);
+        label(c,txt,x,cy,size,'white',colors[owner],owner===0?'#ffe364':'white',owner);
+        const half=c.measureText(txt).width*.5+size*.41;
+        this.hits.unshift({i,bounds:[x-half,cy-size*.68,x+half,cy+size*.68]});
       }
       for(const [pos,ps] of group){
         ps.forEach((p,j)=>{
@@ -303,6 +397,11 @@
           if(active){
             const top=base-s-.12*u;
             poly(c,[[x-.15*u,top],[x+.15*u,top],[x,top+.21*u]],'#ffc700','#864711',1.5);
+          }
+          if(p.spirit||p.jail){
+            const side=(ps.length>1&&j===0)||x>w-u? -1:1;
+            const stack=ps.length>1 ? -.32*u*(j%2+1) : 0;
+            statusBadges(c,p,x+side*s*.48,base-s*.78+stack,u);
           }
         });
       }
