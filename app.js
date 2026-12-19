@@ -6,6 +6,7 @@
   const english = new Map((window.MIZIA_PUZZLES_EN || []).map(p => [p.bankId, p]));
   const MAX_GUESSES = 3;
   const FIRST_TIMED_LEVEL = 10; // 關號從 1 起算，答對第 10 關才開始等待。
+  const LEVELS_PER_UNLOCK = 5;
   const RETRY_MS = 3 * 60 * 1000;
   const NEXT_MS = 60 * 60 * 1000;
   const LEGACY_RETRY_MS = 15 * 60 * 1000;
@@ -92,7 +93,17 @@
   }
 
   const count = n => Number.isSafeInteger(n) && n >= 0;
-  const instantNext = level => level + 1 < FIRST_TIMED_LEVEL;
+  // 以畫面上的關號計算分組，重試、重整和離線時間都不會改變組別。
+  function groupEnd(number) {
+    const groups = Math.ceil(Math.max(0, number - FIRST_TIMED_LEVEL) / LEVELS_PER_UNLOCK);
+    return Math.min(FIRST_TIMED_LEVEL + groups * LEVELS_PER_UNLOCK, PUZZLES.length);
+  }
+  const instantNext = level => level + 1 < groupEnd(level + 1);
+  function groupName(first) {
+    const last = groupEnd(first);
+    return first === last ? t('第 ' + first + ' 關', 'Level ' + first)
+      : t('第 ' + first + '～' + last + ' 關', 'Levels ' + first + '–' + last);
+  }
   function validStats(s) {
     return s && s.dist && [s.played, s.wins, s.currentStreak, s.maxStreak,
       s.dist[1], s.dist[2], s.dist[3], s.dist.fail].every(count) &&
@@ -148,7 +159,7 @@
         progress.level = progress.reviewLevel;
       }
       delete progress.reviewLevel;
-      // 前九關已答對就直接前進。第 10 關起保留原解鎖時間，避免延長既有等待。
+      // 解除舊版組內等待，組尾保留原解鎖時間。
       let migrated = false;
       if (instantNext(progress.level) && progress.nextUnlockAt !== null) {
         progress.level++;
@@ -239,7 +250,7 @@
     save();
     showLevel();
     toast(retry ? t('00:00 · 可以重試本關了', '00:00 · Try this level again')
-      : t(levelName() + '已解鎖！', levelName() + ' unlocked!'));
+      : groupName(progress.level + 1) + t('已解鎖！', ' unlocked!'));
     return true;
   }
 
@@ -433,10 +444,14 @@
     el.resultPanel.hidden = !state.finished;
     const immediate = canContinue();
     el.btnContinue.hidden = !immediate;
-    el.paceNote.hidden = !immediate || (progress.level !== 0 && progress.level + 2 !== FIRST_TIMED_LEVEL);
+    el.paceNote.hidden = !immediate;
     if (immediate) {
       const next = progress.level + 2;
       el.continueText.textContent = t('繼續挑戰第 ' + next + ' 關', 'Play Level ' + next + ' now');
+      const end = groupEnd(next);
+      el.paceNote.textContent = end === PUZZLES.length
+        ? t('可連玩到最後一關（第 ' + end + ' 關）！', 'Play straight through to Level ' + end + '!')
+        : t('可連玩到第 ' + end + ' 關，過關後等 1 小時。', 'Play through Level ' + end + ', then wait 1 hour.');
     }
     if (!state.finished) {
       el.countdown.textContent = '';
@@ -455,7 +470,11 @@
       : ratingText() + (win ? ' ' + STARS[n] : '');
     el.cooldown.hidden = complete || immediate;
     if (el.cooldown.hidden) el.countdown.textContent = '';
-    el.clockLabel.textContent = win ? t('距離下一關解鎖', 'Next level in') : t('距離重試本關', 'Retry this level in');
+    if (!el.cooldown.hidden) {
+      el.clockLabel.textContent = win
+        ? groupName(progress.level + 2) + t('解鎖倒數', ' unlock in')
+        : t('距離重試本關', 'Retry this level in');
+    }
     el.roundSummary.hidden = el.btnRestart.hidden = !complete;
     el.roundSummary.textContent = complete ? roundSummary() : '';
     el.lanternGrid.textContent = resultRows().map(rowEmoji).join(' ');

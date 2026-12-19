@@ -58,11 +58,15 @@ async function verify(browser) {
   assert.equal(await page.innerText('#helpLanguage'), 'English');
   await tap('#helpLanguage');
   assert.equal(await page.innerText('#helpTitle'), 'How to play');
+  assert.match(await page.innerText('#helpModal'), /Levels 11–15/);
   await tap('#helpLanguage');
+  assert.match(await page.innerText('#helpModal'), /第 106～108 關/);
   await tap('#btnHelpClose');
+  // dialog 的 close 事件會在點擊後才寫入進度，等存檔完成再留初始快照。
+  await page.waitForFunction(() => JSON.parse(localStorage['mizia:progress']).seenHelp, null, { polling: 50 });
   const fresh = await read();
   const wins = [];
-  for (let i = 0; i < 9; i++) {
+  async function verifyImmediate(i, end) {
     await pick(bank[i].right);
     wins[i] = await read();
     assert.equal(wins[i].nextUnlockAt, null);
@@ -71,11 +75,13 @@ async function verify(browser) {
     assert.equal(wins[i].stats.wins, i + 1);
     assert.ok(await page.isVisible('#btnContinue'));
     assert.ok(!await page.isVisible('#cooldown'));
+    assert.ok((await page.innerText('#paceNote')).includes('第 ' + end + ' 關'));
     assert.equal((await page.innerText('#btnContinue')).trim(), '繼續挑戰第 ' + (i + 2) + ' 關');
     await tap('[data-lang=en]');
-    if (i === 0 || i === 8) await page.reload();
+    if ([0, 8, 10, 13, 15, 106].includes(i)) await page.reload();
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
     assert.equal((await page.innerText('#btnContinue')).trim(), 'Play Level ' + (i + 2) + ' now');
+    assert.ok((await page.innerText('#paceNote')).includes('Level ' + end));
     assert.deepEqual(await read(), wins[i]);
     await tap('#btnContinue');
     const next = await read();
@@ -84,15 +90,21 @@ async function verify(browser) {
     assert.deepEqual(next.stats, wins[i].stats);
     await tap('[data-lang=zh]');
   }
+  for (let i = 0; i < 9; i++) await verifyImmediate(i, 10);
   console.log('PASS 第 1～9 關立即開放下一關，中英文按鈕關號正確，重整及繼續不重複計分。');
 
-  for (const i of [9, 10]) {
+  async function verifyWait(i, end) {
     await pick(bank[i].right);
     wins[i] = await read();
     assert.equal(wins[i].nextUnlockAt, await now() + 60 * minute);
     assert.equal(wins[i].stats.wins, i + 1);
     assert.ok(!await page.isVisible('#btnContinue'));
+    assert.equal(await page.innerText('#clockLabel'), '第 ' + (i + 2) + '～' + end + ' 關解鎖倒數');
     await timer('01:00:00');
+    await tap('[data-lang=en]');
+    assert.equal(await page.innerText('#clockLabel'), 'Levels ' + (i + 2) + '–' + end + ' unlock in');
+    assert.deepEqual(await read(), wins[i]);
+    await tap('[data-lang=zh]');
     await tick(1000);
     await timer('00:59:59');
     await page.close();
@@ -109,8 +121,11 @@ async function verify(browser) {
     assert.equal(next.level, i + 1);
     assert.equal(next.nextUnlockAt, null);
     assert.deepEqual(next.stats, wins[i].stats);
+    assert.equal(await page.innerText('#topN'), '第 ' + (i + 2) + '／' + bank.length + ' 關');
+    assert.equal(await page.innerText('#toast'), '第 ' + (i + 2) + '～' + end + ' 關已解鎖！');
   }
-  console.log('PASS 第 10、11 關答對後各等 1 小時，跨午夜重開不延長，到期自動進下一關。');
+  await verifyWait(9, 15);
+  await verifyImmediate(10, 15);
 
   async function verifyRetry(level) {
     for (const [i, id] of bank[level].wrong.entries()) {
@@ -119,6 +134,7 @@ async function verify(browser) {
     }
     const loss = await read();
     assert.equal(loss.retryUnlockAt, await now() + 3 * minute);
+    assert.equal(loss.nextUnlockAt, null);
     assert.equal(loss.stats.dist.fail, 1);
     assert.ok(!await page.isVisible('#btnContinue'));
     await timer('03:00');
@@ -135,13 +151,22 @@ async function verify(browser) {
     return loss;
   }
   const loss = await verifyRetry(11);
+  for (let i = 11; i < 14; i++) await verifyImmediate(i, 15);
+  await verifyWait(14, 20);
+  // 離線超過一小時也不會跳過未完成的關卡。
+  await tick(3 * 60 * minute);
+  assert.equal((await read()).level, 15);
+  for (let i = 15; i < 19; i++) await verifyImmediate(i, 20);
+  await verifyWait(19, 25);
+  const afterTwenty = await read();
+  console.log('PASS 第 10、15、20 關各等 1 小時，跨午夜或重開不延長，組內重試不改變組尾。');
   await seed(fresh);
   await verifyRetry(0);
   console.log('PASS 第 1、12 關前兩次猜錯不鎖定，第三次猜錯等 3 分鐘，重整不延長，到期在原關重試。');
 
   // 舊版 60 分鐘過關和 15 分鐘重試均無等待長度欄位，30 分鐘版記錄 nextWaitMs。
   for (const minutes of [60, 30]) {
-    for (const i of [0, 8, 9, 10]) {
+    for (const i of [0, 8, 9, 10, 13, 14, 15, 19]) {
       const old = structuredClone(wins[i]);
       old.level = i;
       delete old.reviewLevel;
@@ -150,8 +175,9 @@ async function verify(browser) {
       old.nextUnlockAt = await now() + (minutes - 10) * minute;
       await seed(old);
       const migrated = await read();
-      assert.equal(migrated.level, i < 9 ? i + 1 : i);
-      assert.equal(migrated.nextUnlockAt, i < 9 ? null : old.nextUnlockAt);
+      const wait = [9, 14, 19].includes(i);
+      assert.equal(migrated.level, wait ? i : i + 1);
+      assert.equal(migrated.nextUnlockAt, wait ? old.nextUnlockAt : null);
       assert.deepEqual(migrated.stats, old.stats);
       assert.deepEqual(migrated.levels, old.levels);
       await page.reload();
@@ -167,15 +193,34 @@ async function verify(browser) {
   assert.deepEqual(shortened.stats, loss.stats);
   await page.reload();
   assert.deepEqual(await read(), shortened);
-  console.log('PASS 舊過關存檔前 9 關立即前進，第 10 關起沿用原解鎖時間，舊重試僅扣減一次。');
+  console.log('PASS 舊版組內等待立即解除，組尾沿用原解鎖時間，舊重試僅扣減一次。');
 
-  const last = bank.length - 1;
-  fresh.level = last;
-  for (let i = 0; i < last; i++) {
-    Object.assign(fresh.levels[i], { solved: true, finished: true, guesses: [bank[i].right] });
+  // 從第 21 關接著走完，不用預填全破存檔。中段用網頁按鈕的 click 加速。
+  await seed(afterTwenty);
+  for (let i = 20; i < 104; i++) {
+    const wait = (i + 1) % 5 === 0;
+    const immediate = await page.evaluate(id => {
+      document.querySelector('.option-main[data-id="' + id + '"]').click();
+      document.getElementById('btnSubmit').click();
+      const button = document.getElementById('btnContinue');
+      const ready = !button.hidden;
+      if (ready) button.click();
+      return ready;
+    }, bank[i].right);
+    assert.equal(immediate, !wait, 'Level ' + (i + 1));
+    if (wait) {
+      await timer('01:00:00');
+      await tick(60 * minute);
+    }
+    const next = await read();
+    assert.equal(next.level, i + 1);
+    assert.equal(next.nextUnlockAt, null);
+    assert.equal(next.stats.wins, i + 1);
   }
-  fresh.stats = { played: last, wins: last, currentStreak: last, maxStreak: last, dist: { 1: last, 2: 0, 3: 0, fail: 0 } };
-  await seed(fresh);
+  await verifyWait(104, 108);
+  for (let i = 105; i < 107; i++) await verifyImmediate(i, 108);
+  console.log('PASS 第 21～105 關每 5 關等 1 小時，最後一組第 106～108 關連玩。');
+  const last = bank.length - 1;
   await pick(bank[last].right);
   const clear = await read();
   assert.equal(clear.stats.wins, bank.length);
@@ -195,6 +240,14 @@ async function verify(browser) {
   assert.equal(await page.getAttribute('html', 'lang'), 'zh-Hant-TW');
   assert.deepEqual(await read(), clear);
   console.log('PASS 英文直達連結不覆寫既有語言，手動切換及重整保留語言與存檔。');
+
+  await tap('#btnRestart');
+  await tap('#confirmRestart');
+  const restarted = await read();
+  assert.equal(restarted.level, 0);
+  assert.equal(restarted.nextUnlockAt, null);
+  assert.deepEqual(restarted.stats, clear.stats);
+  console.log('PASS 再玩一輪回到第 1 關，無冷卻且保留統計。');
 
   await page.goto(preview);
   const frame = page.frameLocator('iframe').first();
