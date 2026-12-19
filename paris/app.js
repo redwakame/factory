@@ -6,6 +6,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let game,lang=0,speed=1,busy=false,ready=false;
   const text=(zh,en)=>lang?en:zh;
+  const difficulty=()=>game.easy?text('簡單模式','Easy'):text('標準模式','Standard');
   const canPlay=()=>ready&&!busy&&game.turn===0&&game.phase==='roll'&&!$('popup').open;
   const set=(id,html)=>{$(id).innerHTML=html;};
   const say=(zh,en)=>{$('status').textContent=text(zh,en);};
@@ -82,7 +83,9 @@
     const status=p.jail?text('坐牢中','In jail'):luckLevel(p)?
       text('幸運度 ','Luck ')+luckLevel(p)+' · '+text('減免 ','−')+luckDiscount(p)+'%':
       p.spirit?labels[p.spirit.kind][lang]+' ×'+p.spirit.left:'';
-    set('status',map.owners?text('地牌金額是停留租金','Signs show rent'):status&&!busy&&g.phase!=='over'?status:g.notice[lang]);
+    const opening=!busy&&g.round===1&&g.phase==='roll'&&!g.logs.length;
+    set('status',map.owners?text('地牌金額是停留租金','Signs show rent'):opening?
+      difficulty()+text(' · 擲骰出發',' · Roll to start'):status&&!busy&&g.phase!=='over'?status:g.notice[lang]);
     $('weather').hidden=!g.snow&&!g.backwards&&!g.market.some(Boolean);
     set('weather',(g.snow?text('❄ 步數減半 ×','❄ Half speed ×')+g.snow+' ':'')+
       (g.backwards?text('↶ 反向 ','↶ Reverse '):'')+
@@ -156,6 +159,8 @@
   };
   function rules(){
     return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
+      note(difficulty()+text(' · 簡單模式下，電腦原本會買地、付費升級或出手干擾時，有 10% 機會收手。防守照常。可從齒輪切換難度。',
+        ' · On Easy, rivals hold back on 1 in 10 planned purchases, paid upgrades and attacks. They still defend themselves. Change difficulty in Settings.'))+
       para(text('每人 €8,000，固定擲雙骰。順向經過起點領 €1,800。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'Start with €8,000 and roll two dice. Collect €1,800 for passing Start forwards. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
       para(text('先買空地。再次停在自己地上才能升一級，依序為小屋、公寓、飯店。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
@@ -226,6 +231,7 @@
         const slider=(name,label,n)=>'<label class="volume"><b>'+label+'</b><output>'+n+'%</output>'+
           '<input type="range" min="0" max="100" name="'+name+'" value="'+n+'"></label>';
         return show(text('音樂與設定','Audio & settings'),
+          actions(button('difficulty',difficulty()+(game.easy?text(' · 切換為標準',' · Switch to Standard'):text(' · 切換為簡單',' · Switch to Easy'))))+
           card(icon('music'),text('巴黎的聖誕夜','Christmas in Paris'))+
           para(text('兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.'))+
           slider('music',text('背景音樂','Music'),musicLevel)+slider('fx',text('事件音效','Effects'),fxLevel)+
@@ -631,6 +637,7 @@
       case 'apply':applyItem(num,Number(param));break;
       case 'taxi':close();play(i);break;
       case 'speed':speed=speed===1?3:1;panel('settings');break;
+      case 'difficulty':game.easy=!game.easy;refresh();panel('settings');break;
       case 'sound':toggleSound();panel('settings');break;
       case 'look':close();map.follow(board[i]);break;
       case 'results':results();break;

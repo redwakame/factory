@@ -923,6 +923,46 @@ test('keeper allows one optional paid upgrade, with no refund, double charge or 
   }
 });
 
+test('easy mode skips 10% of eligible CPU purchases and paid upgrades, never human decisions',()=>{
+  for(const seat of [0,1,2,3])for(const kind of ['buy','build'])for(const roll of [.0999,.1]){
+    const g=clean();
+    g.turn=seat;
+    if(kind==='build')g.estate[plot].owner=seat;
+    landOn(g,plot);
+    assert.equal(g.offer.kind,kind);
+    g.rng=()=>roll;
+    const accept=seat===0||roll>=.1;
+    assert.equal(g.cpuChoice(),accept);
+    assert.ok(g.decide(accept));
+    assert.equal(g.estate[plot].owner,kind==='build'||accept?seat:-1);
+    assert.equal(g.estate[plot].level,Number(kind==='build'&&accept));
+  }
+  const standard=clean();
+  standard.turn=2;
+  standard.easy=false;
+  landOn(standard,plot);
+  standard.rng=()=>assert.fail('standard mode should not roll for hesitation');
+  assert.equal(standard.cpuChoice(),true);
+});
+
+test('easy CPU hesitation covers rival cards and roadblocks, but still allows defensive sweeps',()=>{
+  for(const action of ['swap','steal','barrier','transfer'])for(const roll of [.0999,.1]){
+    const g=clean();
+    g.turn=1;
+    const p=g.active;
+    p.taxi=p.gift=0;
+    g.estate[plot].owner=1; // Also a fallback roadblock target if a trade is skipped.
+    if(action==='swap'||action==='steal')g.round=6;
+    if(action==='steal')p.swap=0;
+    if(action==='transfer')p.spirit={kind:'jinx',left:2};
+    let draws=0;
+    g.rng=()=>draws++===0?roll:.99;
+    g.cpuPrepare();
+    assert.equal(g.logs[0]?.category,roll>=.1?action:action==='transfer'?'sweep':undefined);
+    assert.equal(draws,1);
+  }
+});
+
 test('all three cashless opponents target their own lot with precision dice under keeper',()=>{
   for(const seat of [1,2,3]){
     const g=clean();

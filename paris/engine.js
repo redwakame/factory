@@ -77,6 +77,7 @@
   class Game {
     constructor(rng=Math.random,limit=36){
       this.rng=rng;this.limit=limit;this.round=1;this.turn=0;this.phase='roll';
+      this.easy=true;
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
         name,id,cash:8000,pos:[0,3,37,6][id],taxi:2,sweep:1,bail:0,shield:0,
@@ -545,6 +546,9 @@
       if(choices.includes('rush')&&this.fee(r.i)>450)return 'rush';
       return choices[0];
     }
+    cpuCommits(){
+      return this.turn===0||!this.easy||this.rng()>=.10;
+    }
     cpuPrepare(){
       const p=this.active;
       if(this.phase!=='roll')return 0;
@@ -552,7 +556,10 @@
         this.release(p.bail?'ticket':p.cash>1300?'bail':'wait');
         if(!this.free())return 0;
       }
-      if(p.spirit?.kind==='jinx'&&p.transfer){
+      // A single hesitation covers every hostile alternative this turn.
+      let aggressive;
+      const attacks=()=>aggressive??=this.cpuCommits();
+      if(p.spirit?.kind==='jinx'&&p.transfer&&attacks()){
         const other=this.ranking().find(q=>q!==p&&!q.out);
         if(other)this.use('transfer',other.id);
       }else if(p.spirit?.kind==='jinx'&&p.sweep)this.use('sweep');
@@ -576,7 +583,7 @@
       if(this.round>=6&&(p.swap||p.steal)){
         const rivals=this.ranking().filter(q=>!q.out&&q!==p);
         const wanted=['taxi','shield','bail','barrier'].find(k=>!p[k]&&rivals.some(q=>q[k]));
-        if(wanted){
+        if(wanted&&attacks()){
           const rival=rivals.find(q=>q[wanted]);
           const spare=this.trades('swap',rival.id).find(k=>p[k]>1&&k!==wanted);
           if(spare&&this.use('swap',rival.id,spare,wanted))return 0;
@@ -586,7 +593,7 @@
       if(p.barrier){
         const targets=this.targets();
         const i=ahead.find(i=>targets.includes(i)&&this.estate[i].owner===p.id);
-        if(i!=null&&this.use('barrier',i))return 0;
+        if(i!=null&&attacks()&&this.use('barrier',i))return 0;
       }
       if(p.sweep&&this.obstacles().some(i=>this.fee(i)>=400))this.use('sweep');
       const danger=path=>path.reduce((sum,i)=>sum+this.fee(i),0);
@@ -611,7 +618,7 @@
         if(this.offer.free)return stock.find(k=>!p[k])||'taxi';
         return stock.find(k=>!p[k]&&this.shopPrice(k)+buffer<=p.cash)||false;
       }
-      return p.cash>=price+(kind==='build'?Math.floor(buffer*.6):buffer);
+      return p.cash>=price+(kind==='build'?Math.floor(buffer*.6):buffer)&&this.cpuCommits();
     }
   }
   scope.Paris={Game,board,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
