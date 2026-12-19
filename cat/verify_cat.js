@@ -73,9 +73,33 @@ const url = 'https://redwakame.github.io/factory/cat/';
 const closeZh = '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666';
 const closeEn = 'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666';
 assert.equal(shareText(...sample, 'zh'),
-  '🐱 占卜小貓｜牡羊座・愛情運\n🔮 今日幸運色：珊瑚紅 #F27A6B\n你能調出我的幸運色嗎？🎨\n' + url + '\n' + closeZh);
+  '🐱 占卜小貓｜牡羊座・愛情運\n🔮 今日幸運色：珊瑚紅 #F27A6B\n小貓也幫你留了一張牌，換你抽抽看！\n' + url + '\n' + closeZh);
 assert.equal(shareText(...sample, 'en'),
-  '🐱 Fortune Cat | Aries · Love\n🔮 Lucky color today: Coral #F27A6B\nCan you mix my lucky color? 🎨\n' + url + '\n' + closeEn);
+  '🐱 Fortune Cat | Aries · Love\n🔮 Lucky color today: Coral #F27A6B\nFortune Cat saved a card for you, too. Draw yours!\n' + url + '\n' + closeEn);
+const coral = 'https://redwakame.github.io/factory/color/?mode=lucky&hex=F27A6B';
+assert.equal(shareText(...sample, 'zh', 'color'),
+  '🐱 占卜小貓給我的幸運色是珊瑚紅！\n🎨 給你五次機會，來《拾色帖》調出我的幸運色！\n' + coral + '\n' + closeZh);
+assert.equal(shareText(...sample, 'en', 'color'),
+  '🐱 Fortune Cat picked Coral for me!\n🎨 Can you match my lucky color in five tries on Hue Note?\n' + coral + '\n' + closeEn);
+
+for (const sign of Object.keys(SIGNS)) {
+  for (let pos = 0; pos < 5; pos++) {
+    const { color } = fortune(first, sign, pos);
+    for (const lang of ['zh', 'en']) {
+      const draw = shareText(first, sign, pos, lang, 'draw');
+      const match = shareText(first, sign, pos, lang, 'color');
+      assert.equal(draw.split('\n').at(-2), url);
+      const target = new URL(match.split('\n').at(-2));
+      assert.equal(target.origin + target.pathname, 'https://redwakame.github.io/factory/color/');
+      assert.deepEqual([...target.searchParams.keys()], ['mode', 'hex']);
+      const challenge = parseMode(target.search);
+      assert.equal(challenge.kind, 'lucky');
+      assert.equal(dayAt(midnight(second), challenge).target, color.hex);
+      assert.ok(match.includes(color[lang]));
+    }
+  }
+}
+console.log('PASS both invitations in both languages for all 60 draws, same swatch after midnight');
 const link = luckyLink(...sample);
 assert.equal(link, '../color/?mode=lucky&hex=F27A6B&sign=aries&role=love&d=2026-12-18');
 const mode = parseMode(new URL(link, url).search);

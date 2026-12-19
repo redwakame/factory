@@ -7,10 +7,20 @@
   <meta name="description" content="每輪一個目標色，五次機會。調整色相、飽和度和亮度，看看你能調得多像。">
   <meta name="theme-color" content="#FAF7F0">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="拾色帖 Hue Note｜調色挑戰">
-  <meta property="og:description" content="每輪一色，五次機會。One color. Five tries. How close can you get?">
   <meta property="og:url" content="https://redwakame.github.io/factory/color/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="拾色帖 Hue Note｜調色挑戰">
+  <meta property="og:description" content="五次機會，邀朋友調出同一個顏色。Same color. Five tries. Who can get closer?">
+  <meta property="og:image" content="https://redwakame.github.io/factory/color/og.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="拾色帖的水彩調色盤與畫筆。五次機會，你能調得多像？">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="拾色帖 Hue Note｜調色挑戰">
+  <meta name="twitter:description" content="五次機會，邀朋友調出同一個顏色。Same color. Five tries. Who can get closer?">
+  <meta name="twitter:image" content="https://redwakame.github.io/factory/color/og.jpg">
+  <meta name="twitter:image:alt" content="拾色帖的水彩調色盤與畫筆。五次機會，你能調得多像？">
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="../lobby.css">
@@ -141,12 +151,17 @@
       <p id="copyStatus" role="status"></p>
       <button id="createPK" class="secondary" type="button" aria-controls="pkTools" aria-expanded="false">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M19 7v7m-3.5-3.5h7"/></svg>
-        <span data-en="Create a friend challenge">建立好友挑戰</span>
+        <span data-en="Invite a friend to match this color">邀好友挑戰同色票</span>
       </button>
       <div id="pkTools" hidden>
-        <p data-en="A new color. Can your friend beat your best score?">換個新色票，邀好友挑戰你的最佳分數！</p>
-        <a id="pkUrl" rel="noopener"></a>
-        <button type="button" id="copyPK" class="secondary" data-en="Copy link">複製挑戰連結</button>
+        <p id="pkInvite">
+          <span id="pkPrompt"></span>
+          <a id="pkUrl" rel="noopener"></a>
+        </p>
+        <div class="actions">
+          <button type="button" id="sharePK" class="primary" hidden data-en="Share invite">分享邀請</button>
+          <button type="button" id="copyPK" class="secondary" data-en="Copy invite">複製邀請</button>
+        </div>
         <p id="pkStatus" role="status"></p>
       </div>
     </section>
@@ -213,7 +228,7 @@
     <ol class="rules">
       <li data-en="Match the target on the left. Slide Hue to change the color family, Saturation for intensity and Lightness for brightness. Use − and + to fine-tune.">試著調出左邊的目標色。移動滑桿調整色相、飽和度和亮度，按 − 或 ＋ 微調。</li>
       <li data-en="Submit up to five mixes. Each score measures how close the colors look. The arrows suggest what to change next.">最多送出 5 次。吻合度越高，代表兩色看起來越接近。箭頭會指出下一次的調整方向。</li>
-      <li data-en="Reach 95% to finish immediately, or finish any time after your first try. Your best score counts. At least 85% earns a win.">達到 95% 立即結束，送出 1 次後也能自行結束。採計最高吻合度，達到 85% 就算成功。</li>
+      <li id="winRule" data-en="Reach 95% to finish immediately, or finish any time after your first try. Your best score counts. At least 85% earns a win.">達到 95% 立即結束，送出 1 次後也能自行結束。採計最高吻合度，達到 85% 就算成功。</li>
       <li data-en="Choose a goal for this round. Check marks show the milestones you reached. Your goal does not change scoring.">可以點選本輪目標。已達成的階段會打勾，選擇目標不影響計分。</li>
       <li id="dailyRule" data-en="A new color unlocks 3 hours after each round ends. You can close the page while you wait.">每輪結束後 3 小時換新色，等待期間可以關閉網頁。</li>
       <li id="challengeRule" hidden></li>
