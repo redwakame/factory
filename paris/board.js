@@ -242,7 +242,7 @@
     c.fillStyle='#ee5650';c.fillRect(-43,-22,83,4);
     c.restore();
   }
-  function pathTile(c,t,x,y,u,owner,token,blockOwner){
+  function pathTile(c,t,x,y,u,owner,token,blockOwner,backwards){
     const [bg,mark]=tileStyles[t.kind]||['#ffefd9',''];
     const edge=colors[owner]||(mark==='shrine'?'#aa7026':'#af9470');
     diamond(c,x,y+u*.082,u,'#b59675','#917959');
@@ -283,9 +283,9 @@
       c.fillText(mark,x+1,y+u*.054);
       c.fillStyle=t.kind==='start'?'#bc6c18':'white';c.fillText(mark,x,y);
     }else{
-      const b=board[(t.i+1)%board.length];
+      const b=board[(t.i+(backwards?board.length-1:1))%board.length];
       c.save();c.translate(x,y);c.scale(u*(b.x-t.x),u*(b.y-t.y)*.5);
-      poly(c,[[.14,-.18],[.44,.44],[-.18,.14],[.1,.1]],colors[owner]||'#c5a988');
+      poly(c,[[.14,-.18],[.44,.44],[-.18,.14],[.1,.1]],backwards?'#9f4a30':'#c5a988');
       c.restore();
     }
   }
@@ -406,7 +406,7 @@
       for(const t of board){
         const x=X(t.x),y=Y(t.y);
         if(!visible(x,y))continue;
-        pathTile(c,t,x,y,u,g.estate[t.i].owner,g.road?.get(t.i),g.blocks?.get(t.i));
+        pathTile(c,t,x,y,u,g.estate[t.i].owner,g.road?.get(t.i),g.blocks?.get(t.i),g.backwards);
         if(t.kind==='jail'){
           const gate=x+1.68*u;
           diamond(c,gate,y+u*.15,u,'#8796ae','#576378',2);

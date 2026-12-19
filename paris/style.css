@@ -221,7 +221,7 @@ button:disabled{pointer-events:none}
 .homes{gap:5px}
 #content .summary{flex-wrap:wrap}
 .list button>span:first-child{text-align:left}
-.list button>span:last-child:has(.owner){white-space:nowrap}
+.list:not(.choices) button>span:last-child:has(.owner){white-space:nowrap}
 @media(max-width:920px),(max-height:560px){
   .homes{padding:0;gap:3px}
   .homes .owner{padding:1px 4px;font-size:14px}

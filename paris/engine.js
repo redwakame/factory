@@ -81,16 +81,17 @@
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
         name,id,cash:8000,pos:[0,3,37,6][id],taxi:2,sweep:1,bail:0,shield:0,
-        reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
+        backwards:false,reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
         totals:{rent:0,fees:0,lap:0}
       }));
       this.blocks=new Map();this.scatter();
       this.market=districts.map(()=>null);this.snow=0;
       this.logs=[];this.decks={chance:[],fate:[]};this.offer=null;
-      this.dice=[];this.path=[];this.used=false;this.backwards=false;
+      this.dice=[];this.path=[];this.used=false;
       this.notice=['輪到你了！','Your turn!'];
     }
     get active(){return this.players[this.turn];}
+    get backwards(){return this.active.backwards;}
     free(){return this.phase==='roll'&&!this.active.jail&&!this.active.out;}
     plots(p){return board.filter(t=>this.estate[t.i].owner===p.id);}
     value(i){return board[i].price+levels.slice(1,this.estate[i].level+1).reduce((s,k)=>s+types[k].cost,0);}
@@ -244,16 +245,26 @@
         case 'transfer':{
           const target=this.players[i];
           if(p.spirit?.kind!=='jinx'||!Number.isInteger(i)||!target||target===p||target.out)return false;
-          target.spirit=p.spirit;
-          p.spirit=null;
-          zh=' · 把倒楣鬼送給'+target.name[0]+'，剩 '+target.spirit.left+' 回合';
-          en=' · Jinx moves to '+target.name[1]+' ('+target.spirit.left+' left)';
+          [p.spirit,target.spirit]=[target.spirit,p.spirit];
+          // The incoming spirit affects this roll. Count this turn, without
+          // paying out start-of-turn effects again or shortening the Jinx.
+          this.turnSpirit=p.spirit;
+          zh=' · '+target.name[0]+'接到倒楣鬼（剩 '+target.spirit.left+' 回合）';
+          en=' · '+target.name[1]+' gets Jinx ('+target.spirit.left+' left)';
+          if(p.spirit){
+            zh+='，'+p.name[0]+'換回'+labels[p.spirit.kind][0]+'（剩 '+p.spirit.left+' 回合）';
+            en+=', '+p.name[1]+' gets '+labels[p.spirit.kind][1]+' ('+p.spirit.left+' left)';
+          }
           break;
         }
         case 'barrier':
           this.blocks.set(i,p.id);
           zh='設在第 '+(i+1)+' 格';en=' on space '+(i+1);break;
-        case 'reverse':this.backwards=true;break;
+        case 'reverse':
+          p.backwards=!p.backwards;
+          zh=p.backwards?' · 持續逆時針前進':' · 恢復順時針前進';
+          en=p.backwards?' · Now moving counterclockwise':' · Back to clockwise';
+          break;
         case 'sweep':{
           if(p.spirit?.kind==='jinx'){p.spirit=null;zh='趕走倒楣鬼';en=' cleared Jinx';}
           else{
@@ -396,6 +407,25 @@
       }
       return true;
     }
+    ask(kind,price=0,card=null,blessed=false){
+      this.offer={kind,i:this.active.pos,price,card,blessed};
+      this.phase='offer';
+      return true;
+    }
+    // Buying the lot under the pawn and revisiting it share one upgrade path.
+    developLot(){
+      const p=this.active,i=p.pos,e=this.estate[i];
+      const blessed=p.spirit?.kind==='keeper';
+      if(blessed){
+        const oldRent=this.rent(i);
+        e.kind=levels[++e.level];
+        const rentChange=euro(oldRent)+' → '+euro(this.rent(i));
+        this.log('街坊守護神免費升級為'+types[e.kind].name[0]+' · 租金 '+rentChange,
+          'Free upgrade from the Hearthkeeper! '+types[e.kind].name[1]+' · Rent '+rentChange,p,0,'upgrade');
+        if(e.level===3)return this.finish();
+      }
+      return this.ask('build',types[levels[e.level+1]].cost,null,blessed);
+    }
     land(){
       if(this.phase!=='travel'||(this.roadEvent&&!this.roadEvent.action))return false;
       const p=this.active;
@@ -423,12 +453,9 @@
         }
       }
       const t=board[p.pos],e=this.estate[p.pos];
-      const ask=(kind,price=0,card=null,blessed=false)=>{
-        this.offer={kind,i:p.pos,price,card,blessed};this.phase='offer';return true;
-      };
       switch(t.kind){
         case 'plot':
-          if(e.owner<0)return ask('buy',t.price);
+          if(e.owner<0)return this.ask('buy',t.price);
           if(e.owner!==p.id)this.charge(t.i);
           else if(e.landmark)this.log('回到自己的地標飯店','A night at your own landmark hotel');
           else if(e.level===3){
@@ -436,21 +463,14 @@
             this.log('免費發展為地標飯店 · 經過 '+euro(this.rent(t.i,3))+'，停留 '+euro(this.rent(t.i)),
               'Free landmark upgrade · Pass '+euro(this.rent(t.i,3))+' · Stay '+euro(this.rent(t.i)),p,0,'landmark');
           }
-          else if(p.spirit?.kind==='keeper'){
-            const oldRent=this.rent(t.i);
-            e.kind=levels[++e.level];
-            const rentChange=euro(oldRent)+' → '+euro(this.rent(t.i));
-            this.log('街坊守護神免費升級為'+types[e.kind].name[0]+' · 租金 '+rentChange,
-              'Free upgrade from the Hearthkeeper! '+types[e.kind].name[1]+' · Rent '+rentChange,p,0,'upgrade');
-            if(e.level<3)return ask('build',types[levels[e.level+1]].cost,null,true);
-          }else return ask('build',types[levels[e.level+1]].cost);
+          else return this.developLot();
           break;
         case 'shop':
-          ask('shop');
+          this.ask('shop');
           this.offer.free=!!luckLevel(p)&&this.rng()<this.spiritChance();
           return true;
-        case 'chance':case 'fate':return ask('card',0,this.take(t.kind));
-        case 'shrine':return ask('shrine');
+        case 'chance':case 'fate':return this.ask('card',0,this.take(t.kind));
+        case 'shrine':return this.ask('shrine');
         case 'jail':this.log('探監日，自由出入','Just visiting. No jail time.');break;
         case 'start':this.log('回到出發廣場','Back at Start');break;
       }
@@ -490,12 +510,13 @@
         else if(kind==='build'&&e.owner===p.id&&e.level<3)e.kind=levels[++e.level];
         else return false;
         this.reward(t.label[0]+' · '+types[e.kind].name[0],t.label[1]+' · '+types[e.kind].name[1],-price,kind);
+        if(kind==='buy'&&p.spirit?.kind==='keeper')return this.developLot();
       }
       return this.finish();
     }
     startTurn(){
       const p=this.active;
-      this.phase='roll';this.used=false;this.backwards=false;
+      this.phase='roll';this.used=false;
       this.turnSpirit=p.spirit;this.snowTurn=this.snow>0;
       this.dice=[];this.path=[];
       if(p.spirit){
@@ -542,12 +563,12 @@
     }
     cpuRoad(){
       const r=this.roadEvent,choices=this.roadChoices();
-      if(choices.includes('sweep'))return 'sweep';
+      if(choices.includes('sweep')&&this.cpuCommits())return 'sweep';
       if(choices.includes('rush')&&this.fee(r.i)>450)return 'rush';
       return choices[0];
     }
     cpuCommits(){
-      return this.turn===0||!this.easy||this.rng()>=.10;
+      return this.turn===0||!this.easy||this.rng()>=.15;
     }
     cpuPrepare(){
       const p=this.active;
@@ -556,10 +577,9 @@
         this.release(p.bail?'ticket':p.cash>1300?'bail':'wait');
         if(!this.free())return 0;
       }
-      // A single hesitation covers every hostile alternative this turn.
-      let aggressive;
-      const attacks=()=>aggressive??=this.cpuCommits();
-      if(p.spirit?.kind==='jinx'&&p.transfer&&attacks()){
+      // One decision for the whole pre-roll inventory. No fallback rerolls.
+      if(!this.cpuCommits())return 0;
+      if(p.spirit?.kind==='jinx'&&p.transfer){
         const other=this.ranking().find(q=>q!==p&&!q.out);
         if(other)this.use('transfer',other.id);
       }else if(p.spirit?.kind==='jinx'&&p.sweep)this.use('sweep');
@@ -583,7 +603,7 @@
       if(this.round>=6&&(p.swap||p.steal)){
         const rivals=this.ranking().filter(q=>!q.out&&q!==p);
         const wanted=['taxi','shield','bail','barrier'].find(k=>!p[k]&&rivals.some(q=>q[k]));
-        if(wanted&&attacks()){
+        if(wanted){
           const rival=rivals.find(q=>q[wanted]);
           const spare=this.trades('swap',rival.id).find(k=>p[k]>1&&k!==wanted);
           if(spare&&this.use('swap',rival.id,spare,wanted))return 0;
@@ -593,13 +613,13 @@
       if(p.barrier){
         const targets=this.targets();
         const i=ahead.find(i=>targets.includes(i)&&this.estate[i].owner===p.id);
-        if(i!=null&&attacks()&&this.use('barrier',i))return 0;
+        if(i!=null&&this.use('barrier',i))return 0;
       }
       if(p.sweep&&this.obstacles().some(i=>this.fee(i)>=400))this.use('sweep');
       const danger=path=>path.reduce((sum,i)=>sum+this.fee(i),0);
-      if(danger(ahead)>danger(this.ahead(ahead.length,-1))+800){
+      if(danger(ahead)>danger(this.ahead(ahead.length,p.backwards?1:-1))+800){
         if(p.reverse)this.use('reverse');
-        else if(p.flight)this.use('flight',(board[p.pos].district+1)%4);
+        else if(p.flight)this.use('flight',(board[p.pos].district+(p.backwards?3:1))%4);
       }
       return 0;
     }

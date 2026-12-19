@@ -89,7 +89,7 @@
       difficulty()+text(' · 擲骰出發',' · Roll to start'):status&&!busy&&g.phase!=='over'?status:g.notice[lang]);
     $('weather').hidden=!g.snow&&!g.backwards&&!g.market.some(Boolean);
     set('weather',(g.snow?text('❄ 步數減半 ×','❄ Half speed ×')+g.snow+' ':'')+
-      (g.backwards?text('↶ 反向 ','↶ Reverse '):'')+
+      (g.backwards?text('↶ 逆時針 ','↶ Counterclockwise '):'')+
       g.market.map((m,i)=>m?districts[i][lang]+(m.rate>1?' +50%':' −50%'):'').filter(Boolean).join(' · '));
     map.game=g;map.draw();
     ParisMap.mini($('mini'),g);
@@ -104,7 +104,7 @@
     kit:['隨身工具箱','Free supplies'],star:['幸運星','Lucky star'],envelope:['好運紅包','Red envelope']};
   const effects={
     luck:['過路費與停留費依序減免 50%、75%、100%。每回合 +€220，市集打 75 折，免紅燈罰單與入獄。每級有 25%、35%、45% 機會獲得好骰、撿道具或免單。','Tolls and rent drop by 50%, 75%, then 100%. Gain €220 per turn, 25% off at markets and protection from tickets and jail. Luck gives a 25%, 35%, then 45% chance of a better roll, a found item or a free purchase.'],
-    keeper:['停在自己的地，守護神會免費蓋一級。還沒到大飯店，就能選擇再付費升一級。','Land on your own lot for one free upgrade. If it’s still below hotel level, you can pay for one more upgrade.'],
+    keeper:['買下腳下的空地或停回自己的地，都會免費升一級。未達三級，可再自費升一級。','Buy the lot you land on or revisit your own for a free upgrade. Below level 3, you may pay for one more.'],
     jinx:['每回合扣最多 €110，過路費與停留費加 40%，市集加 25%。有 35% 機會遇到壞骰或掉道具，部分道具有 20% 機率失敗。可用掃帚解咒或指定轉移卡送走。','Lose up to €110 each turn. Rent and tolls rise 40%, market prices 25%. There’s a 35% chance of a worse roll or a lost item. Some items can misfire (20%). Use a broom or pass Jinx to a rival.'],
     jail:['出獄時可選擇停一回合、使用出獄券或付 €450 保釋。','To leave jail, skip one turn, use a pass or post €450 bail.'],
     barrier:['提前停在這格，或用掃帚清除。','Stop here or use a broom to clear the road.'],
@@ -116,13 +116,13 @@
   const itemHelp={
     swap:['挑一件自己的道具，跟對手換另一種。','Trade one of your items for a different item from a rival.'],
     steal:['指定一名對手，搶走一件你選的道具。','Pick a rival and snatch one item of your choice.'],
-    transfer:['身上有倒楣鬼才能用。指定一名對手，取代對方的神靈，保留剩餘回合。','Pass your Jinx to a rival. It replaces their spirit and keeps its remaining turns.'],
+    transfer:['把倒楣鬼送給對手，換回對方的神靈。雙方保留剩餘回合，換回的神靈本回合就生效。對手沒有神靈時，只送出倒楣鬼。','Give Jinx to a rival and take their spirit, if any. Both keep their remaining turns. Your new spirit is active this turn.'],
     barrier:['放在前方 1～12 格，第一位經過者強制停下，含自己。','Place up to 12 spaces ahead. Stops the first arrival, even you.'],
     taxi:['指定兩顆骰子的總點數，直接出發。','Choose a total of 2–12 and move immediately.'],
     sweep:['優先趕走倒楣鬼，或掃掉前方 12 格內第一個路障。','Clear Jinx first, otherwise remove the first barrier within 12 spaces.'],
     shield:['自動抵銷一次過路費或停留費。','Automatically covers one toll or rent payment.'],
     bail:['入獄後可選擇用券，當回合照常行動。','Use at the jail gate to keep your turn.'],
-    reverse:['這次擲骰往回走，經過起點不領獎金。','Move backwards this turn. No bonus at Start.'],
+    reverse:['改變自己的行進方向，直到再用一張。逆時針經過起點不領獎金。','Turn around and keep going that way until you play another card of this kind. No Start bonus when moving counterclockwise.'],
     flight:['飛到其他區的入口再擲骰，途中不結算。','Fly to a district entrance before rolling. Skip all effects in transit.'],
     gift:['隨機開出兩件相同的道具。','Unwrap two copies of a random item.']
   };
@@ -135,7 +135,8 @@
     return '<div class="event '+kind+'">'+card(icon(kind),heading)+para(desc)+'</div>';
   }
   function activity(p){
-    let body=p.jail?banner('jail',text('監獄','Jail')):'';
+    let body=p.backwards?note(text('↶ 逆時針前進中，再用一張轉向卡就能轉回順時針。','↶ Moving counterclockwise. Use another Reverse card to go clockwise again.')):'';
+    if(p.jail)body+=banner('jail',text('監獄','Jail'));
     if(!p.spirit)return body;
     const {kind,left}=p.spirit;
     const title=labels[kind][lang]+text(' · 剩 '+left+' 回合',left===1?' · 1 turn left':' · '+left+' turns left');
@@ -160,12 +161,12 @@
   };
   function rules(){
     return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
-      note(difficulty()+text(' · 新手模式下，電腦原本會買地、付費升級或出手干擾時，有 10% 機會收手。困難模式沿用原版強度。兩種模式防守相同，可從齒輪切換。',
-        ' · On Beginner, rivals hold back on 1 in 10 planned purchases, paid upgrades and attacks. Hard uses the original rules. Defense stays the same. Switch modes in Settings.'))+
+      note(difficulty()+text(' · 新手模式下，電腦原本會買地、付費升級或主動用道具時，有 85% 機率出手。困難模式沿用原版策略。可從齒輪切換。',
+        ' · On Beginner, rivals act on 85% of planned land purchases, paid upgrades and item uses. Hard keeps the original strategy. Switch modes in Settings.'))+
       para(text('每人 €8,000，固定擲雙骰。順向經過起點領 €1,800。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'Start with €8,000 and roll two dice. Collect €1,800 for passing Start forwards. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
-      para(text('先買空地。再次停在自己地上才能升一級，依序為小屋、公寓、飯店。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
-       'Buy a vacant lot. Land on it again to upgrade once, from townhouse to apartments to hotel. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'))+
+      para(text('先買空地，再次停回來可蓋小屋、公寓、飯店。街坊守護神在身邊時，買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
+       'Buy land and return to build a townhouse, apartments, then a hotel. With the Hearthkeeper, a new purchase includes a free townhouse. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'))+
       para(text('三級飯店下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
        'Land on your level 3 hotel again to make it a crowned landmark for free. Rivals passing it pay the level 3 rent. Landing there costs triple instead. Other lots only charge for landing.'))+
       para(text('第 3 格是機會，第 23 格是命運。停在月星籤卡上可抽籤或略過。全場最多三位神靈，每種只跟一人三回合，抽新籤會替換原效果。',
@@ -176,6 +177,8 @@
        'Your lots are red with gold trim. Blue, green and purple belong to the cat, fox and panda. Tap Owners for rent, portraits for status. Drag the map and tap ◎ to recenter.'))+
       para(text('每回合擲骰前可用一件主動道具。想蓋房可用遙控雙骰，或在自己土地放路障。路障擋下第一個經過的人。機會二選一，命運直接揭曉。',
        'Use one active item before rolling. Target your lot with precision dice or block it to stop the first visitor. Chance gives you a choice. Fate reveals a surprise.'))+
+      para(text('轉向卡只改變自己的方向。本回合起持續逆時針走，再用一張才轉回順時針。逆時針經過起點沒有獎金。',
+       'A Reverse card changes your direction alone. You keep moving counterclockwise until you play another one. Passing Start counterclockwise earns no bonus.'))+
       para(text('每兩回合分散四個路上事件，每次移動只處理第一個。玩家路障另算。被捕才入獄，正常走到監獄是探監。',
        'Four street encounters move every two rounds. Only the first on your path triggers. Player blocks still apply. Landing on jail is just a visit.'))+
       note(text('本局不存檔，關閉或重整就會重開。','No saves. Leaving or reloading starts a new game.'))+
@@ -263,7 +266,7 @@
           card(mascot(q.id,true,q.jail?'cry':q.spirit?.kind==='luck'?'happy':''),ownerBadge(q.id)+text('總資產 ','Net worth ')+euro(g.worth(q)))+
           activity(q)+para(text('持有 ','Owned ')+owned.length+text(' 塊 · 收租 ',' lots · Rent ')+euro(q.totals.rent))+
           (owned.length?tiles(owned):note(text('尚未購地。','No properties yet.')))+
-          para(text('停回自己的地才能升級。空地 → 巴黎小屋 → 精品公寓 → 大飯店 → 免費地標。','Only landing on your own lot unlocks upgrades. Land → townhouse → apartments → grand hotel → free landmark.'))+
+          para(text('空地 → 巴黎小屋 → 精品公寓 → 大飯店 → 免費地標。停回自己的地可升級，帶著守護神買地還送小屋。','Land → townhouse → apartments → grand hotel → free landmark. Return to build. The Hearthkeeper adds a free townhouse when you buy.'))+
           button('look-'+q.pos,text('查看角色位置','Find player')));
       }
       case 'map':
@@ -285,6 +288,7 @@
               '<br>'+text('租金 ','Rent ')+euro(g.rent(i,n))+'</div>'+(e.owner>=0&&n===e.level?'✓':'')+'</div>').join('');
           if(e.landmark)body+=card(icon('landmark'),text('經過 ','Pass ')+euro(g.rent(i,3))+text(' · 停留 ',' · Stay ')+euro(g.rent(i)));
           else if(e.level===3)body+=note(text('地主再次停在這裡就會免費升為地標。','The owner’s next stay turns this into a landmark for free.'));
+          if(e.owner<0&&p.spirit?.kind==='keeper')body+=banner('keeper',labels.keeper[lang]);
           if(e.owner===0&&e.level<3)body+=p.spirit?.kind==='keeper'?banner('keeper',labels.keeper[lang]):
             note(text('下次停在這格即可升級，最高三級。','Upgrade on your next visit, up to level 3.'));
           if(e.owner>0&&p.spirit&&p.spirit.kind!=='keeper')body+=note(
@@ -324,7 +328,7 @@
     if(key==='transfer')return show(text('把倒楣鬼送給誰？','Who gets Jinx?'),
       card(icon('transfer'),text('剩 '+g.active.spirit.left+' 回合',g.active.spirit.left+' turns remaining'))+para(itemHelp.transfer[lang])+
       '<div class="options recipients">'+g.players.filter(q=>q!==g.active&&!q.out).map(q=>
-        button('apply-transfer-'+q.id,mascot(q.id,true)+q.name[lang]+(q.spirit?text(' · 取代',' · Replaces ')+labels[q.spirit.kind][lang]:''))).join('')+'</div>'+
+        button('apply-transfer-'+q.id,mascot(q.id,true)+q.name[lang]+(q.spirit?text(' · 換回',' · Get ')+labels[q.spirit.kind][lang]+' × '+q.spirit.left:text(' · 無神靈',' · No spirit')))).join('')+'</div>'+
       button('bag',text('返回道具箱','Back to items')));
     if(key==='flight')return show(text('飛往哪一區？','Fly to…'),para(itemHelp.flight[lang])+
       districts.map((d,i)=>button('apply-flight-'+i,icon('flight')+d[lang],i!==board[g.active.pos].district)).join(''));
@@ -339,7 +343,8 @@
       const mark=sign?icon(sign):'';
       return button((taxi?'taxi-':'apply-barrier-')+(taxi?n:i),'<b>'+n+'</b><span>'+place(target)+'</span>'+mark,taxi||targets.includes(i));
     }).join('');
-    show(effectNames[key][lang],para(itemHelp[key][lang])+(taxi&&g.snow?note(text('大雪中，步數減半後無條件進位。','Snow halves the total, rounded up.')):'')+
+    show(effectNames[key][lang],para(itemHelp[key][lang])+
+      (g.backwards?note(text('↶ 依逆時針方向選格','↶ Choose a space counterclockwise')):'')+(taxi&&g.snow?note(text('大雪中，步數減半後無條件進位。','Snow halves the total, rounded up.')):'')+
       '<div class="list choices">'+options+'</div>'+button('bag',text('返回道具箱','Back to items')));
   }
   function jail(){
@@ -391,14 +396,16 @@
     }else{
       const purchase=kind==='buy',next=purchase?0:g.estate[i].level+1;
       const extra=g.offer.blessed;
+      const freeHouse=purchase&&p.spirit?.kind==='keeper';
       const caption=purchase?text('買下空地','Buy land'):extra?text('自費加蓋','Pay to upgrade'):text('升級建築','Upgrade');
-      const increase=(purchase?'':euro(g.rent(i))+' → ')+euro(g.rent(i,next));
+      const increase=(purchase?'':euro(g.rent(i))+' → ')+euro(g.rent(i,freeHouse?1:next));
       show(extra?text('要再加蓋一級嗎？','Build one more level?'):caption,
         (extra?'<div class="event keeper">'+card(icon('keeper'),text('免費升級完成','Free upgrade complete'))+receipt()+'</div>':receipt())+
         card(art(next,i),t.label[lang])+marketInfo(t.district)+
         note(types[levels[next]].name[lang]+' · '+euro(price)+'<br>'+text('停留租金 ','Rent ')+increase)+
         para(text('現金 ','Cash ')+euro(p.cash)+(price>p.cash?text(' · 還差 ',' · Short by ')+euro(price-p.cash):' → '+euro(p.cash-price)))+
-        (purchase?para(text('下次停到這裡，才能蓋巴黎小屋。','Land here again to build a townhouse.')):'')+
+        (freeHouse?card(icon('keeper'),text('街坊守護神送你一級巴黎小屋，可再自費加蓋。','The Hearthkeeper adds a free townhouse. You can then pay to upgrade.')):
+          purchase?para(text('下次停到這裡，才能蓋巴黎小屋。','Land here again to build a townhouse.')):'')+
         actions(button('pass',extra?text('保留現況','Keep as is'):text('略過','Pass')),
           button('accept',caption+(extra?' '+euro(price):''),p.cash>=price,true)),true);
     }
@@ -511,7 +518,7 @@
   async function resolveTurn(target=0){
     const g=game,p=g.active;
     await travel(target);
-    if(g.phase==='offer'){
+    while(g.phase==='offer'){
       const {kind,i,card:draw}=g.offer,mark=g.logs.length;
       if(g.turn){
         if(draw){
@@ -527,6 +534,8 @@
         $('flight').hidden=false;
       }
       await showEvents(mark);$('flight').hidden=true;
+      // A purchase with the Hearthkeeper has a separate, optional paid decision.
+      if(g.phase==='offer')continue;
       const drewSpirit=kind==='shrine'&&g.logs[0].category!=='action';
       if(!g.turn&&kind!=='card'&&!drewSpirit)return;
     }
@@ -578,7 +587,7 @@
     set('chapter',text('巴黎聖誕篇','Christmas in Paris'));
     set('choose',text('選擇難度','Pick a mode'));
     set('easyLabel',text('新手模式','Beginner'));
-    set('easyDetail',text('電腦少出手 10%','10% less aggressive'));
+    set('easyDetail',text('電腦少出手 15%','15% less aggressive'));
     set('hardLabel',text('困難模式','Hard'));
     set('hardDetail',text('原版對戰強度','Original challenge'));
     set('gameFacts',text('1 人對戰 3 位電腦 · 40 格 · 36 回合','1 vs 3 CPUs · 40 spaces · 36 rounds'));
