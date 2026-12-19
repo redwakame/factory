@@ -1,0 +1,293 @@
+/* Original score and Foley for World Tour Paris. All sounds are synthesized locally. */
+(() => {
+  'use strict';
+
+  // Bass note followed by the three keys in the left-hand piano voicing.
+  const chords = {
+    C:  [36,55,60,64], C6: [36,57,60,64], Cm: [36,55,60,63],
+    D7: [38,54,57,60], Dm: [38,53,57,60],
+    Em: [40,55,59,64], E7: [40,56,59,62],
+    F:  [41,57,60,65], Fm: [41,56,60,65],
+    G:  [43,55,59,62], G7: [43,53,59,62],
+    Am: [45,55,60,64], A7: [45,55,61,64],
+    Bm: [35,54,59,62], B7: [35,57,63,66]
+  };
+
+  // One row per bar, one slot per eighth note. Zero ties, -1 rests.
+  const scores = [
+    { // Noël on the Left Bank · swung four
+      beat:60/112, swing:.59,
+      bars:[
+        ['C6',76,0,79,81,79,0,72,0],
+        ['Em',71,0,74,76,79,0,0,-1],
+        ['F', 77,0,81,84,81,0,77,76],
+        ['G7',74,0,0,71,74,0,79,-1],
+        ['C', 76,0,79,81,79,0,76,0],
+        ['A7',73,0,76,79,81,0,0,79],
+        ['Dm',77,0,74,0,69,0,72,74],
+        ['G7',71,0,0,-1,67,69,71,74],
+        ['C6',76,0,79,81,84,0,79,0],
+        ['Em',83,0,79,76,74,0,0,-1],
+        ['F', 72,0,77,79,81,0,79,77],
+        ['Fm',80,0,0,77,75,0,72,-1],
+        ['C', 76,0,72,0,79,0,76,74],
+        ['Dm',77,0,74,0,81,0,77,76],
+        ['G7',74,76,77,79,83,0,81,79],
+        ['C', 84,0,0,0,-1,0,76,79],
+        ['Am',81,0,0,76,72,0,71,69],
+        ['E7',68,0,71,74,76,0,0,-1],
+        ['Am',72,0,76,79,81,0,83,84],
+        ['D7',81,0,0,78,74,0,0,-1],
+        ['Dm',77,0,74,0,69,72,74,77],
+        ['G7',79,0,0,74,71,0,69,71],
+        ['C6',72,0,0,76,79,0,0,-1],
+        ['D7',78,0,81,0,74,0,0,-1]
+      ]
+    },
+    { // Snowfall on Rue des Étoiles · musette waltz
+      beat:60/125, swing:.50,
+      bars:[
+        ['G', 71,74,79,0,0,78],
+        ['Bm',74,0,71,0,0,-1],
+        ['C', 72,76,79,0,81,79],
+        ['D7',78,0,74,0,0,69],
+        ['Bm',71,74,78,0,74,0],
+        ['Em',76,0,79,0,83,0],
+        ['Am',84,0,81,79,76,72],
+        ['D7',74,0,0,0,-1,69],
+        ['G', 71,74,79,0,0,78],
+        ['B7',75,0,71,0,0,75],
+        ['Em',76,79,83,0,81,79],
+        ['E7',80,0,76,0,0,74],
+        ['Am',72,0,76,0,81,83],
+        ['D7',84,0,81,0,78,74],
+        ['G', 79,0,0,0,0,-1],
+        ['G7',77,0,74,0,71,0],
+        ['C', 72,0,76,79,84,0],
+        ['Cm',83,0,79,0,75,0],
+        ['Bm',74,0,78,81,83,0],
+        ['E7',80,0,76,0,71,74],
+        ['Am',72,0,76,79,81,84],
+        ['D7',81,0,78,0,74,78],
+        ['G', 79,0,0,0,0,-1],
+        ['G7',67,71,74,0,77,0]
+      ]
+    }
+  ];
+
+  let ctx, music, fx, noise, timer, patterns, next, tick=0, bar=0, song=0;
+  let musicLevel=.32, fxLevel=.60, foot=0, lastStep=-1, lastClick=-1;
+  const hz=n=>440*2**((n-69)/12);
+  function bus(volume,output){
+    const gain=ctx.createGain();
+    gain.gain.value=volume;
+    gain.connect(output);
+    return gain;
+  }
+  function createGraph(){
+    lastStep=lastClick=-1;
+    const sum=bus(.85,ctx.destination);
+    music=bus(musicLevel,sum);
+    fx=bus(fxLevel,sum);
+
+    // A quiet stereo-free room reflection. Route the return through the music
+    // fader too, so turning music off also silences its tail.
+    const keys=bus(1,music),echo=ctx.createDelay(.5);
+    echo.delayTime.value=.184;
+    keys.connect(echo);
+    echo.connect(bus(.14,music));
+    patterns={keys};
+    for(const [name,partials] of Object.entries({
+      piano:[1,.34,.12,.08,.05,.018], bass:[1,.40,.1,.06],
+      wood:[1,.06,.04,.31], bell:[1,.11,.018,.025,.12,.03,.015,.05],
+      reed:[1,.22,.32,.10,.03,.12,.04]
+    })){
+      patterns[name]=ctx.createPeriodicWave(new Float32Array(partials.length+1),
+        new Float32Array([0,...partials]));
+    }
+    noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.55),ctx.sampleRate);
+    const data=noise.getChannelData(0);
+    // Procedural texture uses its own seed and cannot change dice rolls.
+    let seed=113;
+    for(let i=0;i<data.length;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      data[i]=seed/2147483648-1;
+    }
+    next=ctx.currentTime+.04;
+  }
+  function voice(src,output,at,length,level,attack){
+    const env=bus(0,output);
+    src.connect(env);
+    env.gain.setValueAtTime(0,at);
+    env.gain.linearRampToValueAtTime(level,at+attack);
+    env.gain.exponentialRampToValueAtTime(.0001,at+length);
+    src.start(at);
+    src.stop(at+length+.01);
+  }
+  function tone(to,at,freq,length,level,wave='piano',end=freq,attack=.006){
+    const src=ctx.createOscillator();
+    if(patterns[wave])src.setPeriodicWave(patterns[wave]);
+    else src.type=wave;
+    src.frequency.setValueAtTime(freq,at);
+    if(end!==freq)src.frequency.exponentialRampToValueAtTime(end,at+length*.74);
+    voice(src,to,at,length,level,attack);
+  }
+  function brush(to,at,center,length,level,q=.85){
+    const src=ctx.createBufferSource(),band=ctx.createBiquadFilter();
+    band.type='bandpass';
+    band.frequency.value=center;
+    band.Q.value=q;
+    src.buffer=noise;
+    band.connect(to);
+    voice(src,band,at,length,level,.002);
+  }
+
+  // Schedule a fraction of a bar ahead on the audio clock. No rendering loop.
+  function playTick(){
+    const {beat,swing,bars}=scores[song], [name,...line]=bars[bar];
+    const [root,...keys]=chords[name];
+    const width=i=>beat*(i%2?1-swing:swing);
+    const at=next, section=Math.floor(bar/8), accent=bar%4===0?1.06:1;
+    const lead=song ? (section===1?'piano':'reed') : (section===2?'wood':'piano');
+    if(line[tick]>0){
+      let length=width(tick);
+      for(let i=tick+1;line[i]===0;i++)length+=width(i);
+      const f=hz(line[tick]);
+      const level=(tick%2?.135:.173)*accent;
+      tone(patterns.keys,at,f,length*1.3+.19,level,lead,f,song?.028:.007);
+      if(tick===0 || (tick===4 && bar%2===0)){
+        tone(patterns.keys,at+.006,f*2,.72,.05,'bell');
+        tone(patterns.keys,at+.006,f*4.03,.30,.014,'sine');
+      }
+    }
+    if(tick===0 || (!song&&tick===4)){
+      tone(music,at,hz(root+(tick===0?0:7)),beat*1.85,.19,'bass');
+      tone(music,at,115,.17,.085,'sine',52);
+    }
+    if(song ? tick===2||tick===4 : tick===2||tick===6||tick===3&&bar%4===1){
+      keys.forEach((key,i)=>tone(patterns.keys,at+i*.009,hz(key),beat*1.17,.064,'piano'));
+    }
+    // Sleigh bells and brushed backbeat.
+    if(tick%2===0 || (!song&&bar%2===1)){
+      brush(music,at,6900,.095,tick%2?.023:.042);
+      if(!tick||tick===4){
+        for(const f of [3690,4920,5770])tone(music,at,f,.145,.006,'sine',f*.992);
+      }else if(!song&&tick%2===0)brush(music,at,2100,.13,.06);
+    }
+    next+=width(tick);
+    if(++tick===line.length){
+      tick=0;
+      if(++bar===bars.length){bar=0;song=(song+1)%scores.length;}
+    }
+  }
+  function pump(){
+    if(document.hidden||!musicLevel||!ctx||ctx.state!=='running')return;
+    const now=ctx.currentTime;
+    if(next<now)next=now+.015;
+    while(next<now+.24)playTick();
+  }
+  function schedule(){
+    if(timer){clearInterval(timer);timer=null;}
+    if(ctx&&musicLevel&&!document.hidden){
+      pump();
+      timer=setInterval(pump,85);
+    }
+  }
+  function unlock(){
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio||document.hidden||(!musicLevel&&!fxLevel))return;
+    try{
+      if(!ctx){ctx=new Audio();createGraph();}
+      if(ctx.state!=='running')ctx.resume().then(pump).catch(()=>{});
+      if(!timer&&musicLevel)schedule();
+    }catch{
+      // Gameplay remains available on devices that deny audio playback.
+      ctx=null;
+    }
+  }
+  const clamp=value=>Math.max(0,Math.min(1,Number(value)||0));
+  function settings(musicVolume,fxVolume){
+    musicLevel=clamp(musicVolume);
+    fxLevel=clamp(fxVolume);
+    if(!ctx)return;
+    music.gain.setTargetAtTime(musicLevel,ctx.currentTime,.012);
+    fx.gain.setTargetAtTime(fxLevel,ctx.currentTime,.012);
+    if(ctx.state!=='running')unlock();
+    schedule();
+  }
+  function visibility(){
+    if(!ctx)return;
+    if(document.hidden){
+      schedule();
+      ctx.suspend().catch(()=>{});
+    }else unlock();
+  }
+  document.addEventListener('visibilitychange',visibility);
+
+  function effect(name){
+    if(!ctx||!fxLevel||document.hidden)return;
+    const now=ctx.currentTime+.004;
+    const note=(delay,freq,length,level,wave,end)=>tone(fx,now+delay,freq,length,level,wave,end);
+    const hit=(delay,freq,length,level,q)=>brush(fx,now+delay,freq,length,level,q);
+    const chime=(keys,stride=.07,wave='bell',length=.34,level=.17)=>
+      keys.forEach((key,i)=>note(i*stride,hz(key),length,level,wave));
+    switch(name){
+      case 'dice':
+        [0,.037,.083,.137,.20,.273,.38].forEach((d,i)=>{
+          note(d,i%2?910:680,.061,.17-i*.01,'wood',310);
+          hit(d,3800-i*170,.055,.31);
+        });
+        break;
+      case 'step':
+        if(now-lastStep<.072)break;
+        lastStep=now;
+        note(0,foot++%2?296:241,.085,.126,'wood',106);
+        hit(0,1220,.045,.14);
+        break;
+      case 'buy':
+        hit(0,1500,.17,.35);chime([76,88,91],.064,'bell',.46);break;
+      case 'build':
+        for(const d of [0,.111,.216]){
+          hit(d,960,.12,.41);note(d,285,.125,.19,'wood',106);
+        }
+        [.315,.385,.46].forEach((d,i)=>note(d,hz([72,76,84][i]),.41,.17,'bell'));
+        break;
+      case 'rent':chime([88,95,91,100],.066,'bell',.38,.13);break;
+      case 'fee':note(0,526,.32,.22,'reed',168);note(.136,306,.25,.12,'wood',98);break;
+      case 'luck':chime([72,76,79,83,86,91,95],.056,'bell',.78,.154);break;
+      case 'jinx':
+        [0,.138,.265].forEach((d,i)=>note(d,360-i*52,.21,.20,'reed',150-i*32));
+        break;
+      case 'jail':
+        note(0,548,.29,.18,'reed',880);note(.203,880,.385,.18,'reed',418);break;
+      case 'gate':
+        hit(0,320,.33,.69);hit(.067,3200,.19,.32);
+        [163,418,629,1002].forEach(f=>note(0,f,.48,.102,'triangle'));
+        break;
+      case 'chance':chime([76,79,84,88],.095,'wood',.55);break;
+      case 'fate':chime([78,75,69,66],.091,'reed',.49,.136);break;
+      case 'shop':chime([79,84],.12,'bell',.59);break;
+      case 'barrier':
+        hit(0,1230,.21,.4);note(0,184,.21,.24,'bass',70);
+        note(.075,440,.22,.135,'wood',264);break;
+      case 'sweep':hit(0,5500,.42,.36);hit(.142,2600,.32,.285);break;
+      case 'shield':note(0,560,.41,.135,'sine',1750);chime([76,83],.09,'bell',.56);break;
+      case 'taxi':chime([62,66],.016,'reed',.32,.17);note(.185,hz(69),.21,.17,'reed');break;
+      case 'reverse':note(0,810,.18,.17,'triangle',260);note(.139,260,.285,.21,'triangle',810);break;
+      case 'flight':hit(0,1680,.52,.34);note(0,210,.65,.17,'triangle',1220);break;
+      case 'gift':hit(0,4800,.13,.18);chime([72,79,88],.09,'piano',.44);break;
+      case 'redlight':chime([71,71],.145,'reed',.155,.155);break;
+      case 'star':chime([86,93,98],.048,'bell',.44,.132);break;
+      case 'envelope':hit(0,3200,.24,.29);chime([74,81],.067,'wood',.29);break;
+      case 'win':
+        chime([72,76,79,84,83,84,91],.11,'bell',.72);
+        [60,64,67,72].forEach(f=>note(.66,hz(f),.88,.13,'piano'));break;
+      case 'lose':chime([71,68,65,62,59,57],.143,'reed',.58,.145);break;
+      case 'release':hit(0,3220,.12,.3);chime([67,74,79],.092,'piano',.41,.175);break;
+      case 'click':
+        if(now-lastClick<.06)break;
+        lastClick=now;note(0,692,.074,.11,'wood',508);break;
+    }
+  }
+  window.ParisAudio={unlock,settings,effect};
+})();

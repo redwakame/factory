@@ -28,7 +28,7 @@
       + oval(0,0,4.1,4.7,base,ink) + oval(-.6,-1.7,2,1.5,pale);
   }
 
-  function dog() {
+  function dog(mood) {
     return path('M37 75Q22 74 15 63L14 68L11 67Q8 87 36 86Z',gold)
       + paint('M12 70Q15 81 32 81L33 85Q11 85 12 70',nut)
       + boots(gold,nut)
@@ -51,13 +51,14 @@
       + path('M34 24Q21 19 18 39L13 48L16 48Q14 59 24 60Q40 59 37 29', '#eaa151')
       + paint('M35 32Q32 54 19 56Q24 62 33 54Q38 50 35 32',nut)
       + paint('M20 42Q22 26 30 26Q25 29 24 36L25 34L22 42Z','#ffcd78')
-      + eye(48,38) + eye(72,37) + blush(43,46) + blush(76,45)
-      + path('M55 50Q61 53 68 49Q68 60 62 60Q56 60 55 50Z','#922f38')
-      + paint('M58 55Q62 53 66 55Q62 63 58 55','#ff8e8c')
-      + line('M52 48Q56 54 62 48Q66 52 71 47')
-      + paint('M56 44Q55 40 62 41Q68 40 67 44L62 48Q58 48 56 44',ink)
-      + oval(60,42.6,1.8,.85,'#c6afaa')
-      + line('M43 30L48 29M69 28L72 29','#a66432',1.4)
+      + (mood ? stickerFace(0,mood) :
+        eye(48,38) + eye(72,37) + blush(43,46) + blush(76,45)
+        + path('M55 50Q61 53 68 49Q68 60 62 60Q56 60 55 50Z','#922f38')
+        + paint('M58 55Q62 53 66 55Q62 63 58 55','#ff8e8c')
+        + line('M52 48Q56 54 62 48Q66 52 71 47')
+        + paint('M56 44Q55 40 62 41Q68 40 67 44L62 48Q58 48 56 44',ink)
+        + oval(60,42.6,1.8,.85,'#c6afaa')
+        + line('M43 30L48 29M69 28L72 29','#a66432',1.4))
       // Beret.
       + path('M39 10L37 6Q39 1 43 4L45 9Z','#ad2934')
       + path('M21 28Q19 15 39 10Q62 1 73 13L75 18L30 34Z','#cf2f39')
@@ -66,7 +67,7 @@
       + paint('M23 24Q27 12 50 9L45 12L40 13L42 14L29 18Z','#ff9580');
   }
 
-  function cat() {
+  function cat(mood) {
     return path('M32 79Q14 86 15 70Q10 63 7 72Q9 96 36 90Z',snow)
       + paint('M9 76Q15 88 31 84V89Q11 94 9 76',silver)
       + boots(snow,silver)
@@ -80,17 +81,18 @@
       + path('M19 36Q14 21 18 7Q20 3 39 18Q52 14 64 18Q74 7 82 6Q87 20 82 36L85 44L82 43Q83 64 51 65Q17 64 18 43L15 44Z',snow)
       + paint('M19 10Q17 33 26 39L24 34Q22 54 46 60Q68 66 80 50Q75 65 46 64Q18 63 19 42L17 43L20 35Z',silver)
       + paint('M22 13Q28 15 34 22L23 31ZM78 12L70 21L80 29Z','#ffb1ae')
-      + blush(33,46) + blush(74,46)
-      + paint('M47 18Q51 17 56 18L53 20L52 25L50 21L48 24Z','#e7dee0')
-      + line('M34 39Q39 32 45 39M63 39Q68 32 73 39',ink,2.5)
-      + path('M50 49Q56 52 60 49Q59 58 55 58Q51 58 50 49Z','#ff9297',ink,1.6)
-      + line('M46 47Q51 52 55 47Q59 51 64 47')
-      + paint('M51 44Q54 42 58 44L55 47Z','#ac6264')
+      + (mood ? stickerFace(1,mood) :
+        blush(33,46) + blush(74,46)
+        + paint('M47 18Q51 17 56 18L53 20L52 25L50 21L48 24Z','#e7dee0')
+        + line('M34 39Q39 32 45 39M63 39Q68 32 73 39',ink,2.5)
+        + path('M50 49Q56 52 60 49Q59 58 55 58Q51 58 50 49Z','#ff9297',ink,1.6)
+        + line('M46 47Q51 52 55 47Q59 51 64 47')
+        + paint('M51 44Q54 42 58 44L55 47Z','#ac6264'))
       + line('M25 43L12 41M26 47L13 49M79 43L90 40M79 47L90 49','#755556',1.3)
       + '<g transform="translate(39 16) rotate(-18)">' + bow('#c9f0ff','#559de5','#2656a4') + '</g>';
   }
 
-  function fox() {
+  function fox(mood) {
     return path('M37 74Q22 51 5 64Q15 65 15 79Q20 98 40 85Z',orange)
       + paint('M8 63Q16 64 16 79L22 72L21 77L26 69L29 73V65Q21 58 8 63Z',cream)
       + paint('M16 79Q24 87 36 79V86Q21 94 16 79','#cb5731')
@@ -106,12 +108,13 @@
       + paint('M25 14L36 23L27 30ZM81 14L72 23L80 30Z',cream)
       + paint('M16 42Q32 35 55 50Q75 36 84 41L87 44L83 46L86 49Q56 75 19 51L16 49L22 47Z',cream)
       + paint('M16 43L25 47L22 49Q51 68 80 53Q52 74 16 49L22 47Z','#ebbc83')
-      + blush(34,46) + blush(74,46)
-      + paint('M24 38L37 33L35 36L38 35L35 38L32 37Z','#ffbb6a')
-      + eye(42,38) + line('M63 39L72 35M64 39L71 39',ink,2.4)
-      + line('M37 31L43 32M63 31L68 29','#99472b',1.6)
-      + paint('M50 47Q49 44 55 45Q62 44 60 47L55 51Z',ink)
-      + line('M49 52Q57 57 66 48')
+      + (mood ? stickerFace(2,mood) :
+        blush(34,46) + blush(74,46)
+        + paint('M24 38L37 33L35 36L38 35L35 38L32 37Z','#ffbb6a')
+        + eye(42,38) + line('M63 39L72 35M64 39L71 39',ink,2.4)
+        + line('M37 31L43 32M63 31L68 29','#99472b',1.6)
+        + paint('M50 47Q49 44 55 45Q62 44 60 47L55 51Z',ink)
+        + line('M49 52Q57 57 66 48'))
       + path('M42 11L40 7L45 4L48 9Z','#569860')
       + path('M26 29Q28 11 44 9Q62 5 73 24L38 31Z','#589758')
       + paint('M31 25Q33 14 46 11Q39 16 37 24Z','#a2cc6e')
@@ -119,7 +122,7 @@
       + path('M31 28Q48 18 72 20Q91 23 76 28Q49 24 35 31Z','#87b958');
   }
 
-  function panda() {
+  function panda(mood) {
     return boots(charcoal,ink)
       + path('M38 62Q19 65 21 78Q23 83 33 78L66 76Q80 82 81 71Q79 66 63 59Z',charcoal)
       + path('M34 62Q28 72 33 84Q48 90 68 83Q72 72 64 61Z',snow)
@@ -131,17 +134,207 @@
       + path('M17 41Q16 12 49 11Q84 11 83 42Q83 64 51 65Q17 65 17 41Z',snow)
       + paint('M19 32Q22 61 57 61Q69 61 76 56Q68 66 39 63Q13 58 19 32',silver)
       + paint('M43 32Q47 35 42 42Q32 51 28 43Q26 37 34 32Q40 28 43 32M63 32Q58 35 65 42Q72 50 77 42Q78 36 71 32Q67 29 63 32Z',charcoal)
-      + line('M33 39Q36 33 40 37M65 37Q69 33 72 39',snow,2)
-      + blush(30,49) + blush(76,48)
-      + path('M46 48Q54 51 62 47Q60 60 54 59Q47 58 46 48Z','#9d4352')
-      + paint('M49 54Q54 50 59 54Q54 62 49 54','#ff9298')
-      + oval(53,43,4.2,2.8,ink)
+      + (mood ? stickerFace(3,mood) :
+        line('M33 39Q36 33 40 37M65 37Q69 33 72 39',snow,2)
+        + blush(30,49) + blush(76,48)
+        + path('M46 48Q54 51 62 47Q60 60 54 59Q47 58 46 48Z','#9d4352')
+        + paint('M49 54Q54 50 59 54Q54 62 49 54','#ff9298')
+        + oval(53,43,4.2,2.8,ink))
       + path('M70 71Q85 67 81 57Q80 48 86 48Q96 45 94 58Q91 73 77 78',charcoal)
       + oval(88,56,3.8,3.4,'#eb9fb5')
       + oval(85,52,1,1.2,'#eb9fb5') + oval(89,51,1,1.2,'#eb9fb5');
   }
 
-  const art = [dog(), cat(), fox(), panda()];
-  window.mascot = (id, portrait = false) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${portrait ? '10 1 82 82' : '0 0 100 100'}" overflow="hidden" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${art[id]}</svg>`;
+  // Expression anchors are relative to each muzzle. Keep the hats and
+  // whiskers as separate foreground layers, even in the close-up portraits.
+  const expressions = {
+    happy: ['translate', '0 0;0 -3;0 0;0 -1;0 0', .55],
+    smug: ['rotate', '0 50 60;-6 50 60;-6 50 60;0 50 60', .85],
+    angry: ['translate', '0 0;-2 1;2 1;-2 1;0 0', .22],
+    shock: ['translate', '0 0;0 -3;0 2;0 0', .38],
+    cry: ['rotate', '0 50 60;-3 50 60;3 50 60;0 50 60', .48],
+    laugh: ['translate', '0 0;0 2;0 -2;0 0', .26]
+  };
+  function motion(type, values, duration, repeats = 2) {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? '' :
+      `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${duration}s" repeatCount="${repeats}"/>`;
+  }
+  const sparkle = (x, y, scale) =>
+    `<g transform="translate(${x} ${y}) scale(${scale})">` +
+    path('M0 -8L2 -2L7 0L2 2L0 8L-2 2L-7 0L-2 -2Z','#ffed61','#bc6c1b',1.3) + '</g>';
+  const tear = (x,y) =>
+    oval(x,y,3.3,4.1,'#5fcbfe','#317cab') + oval(x-.7,y-1.3,1.1,1.6,snow);
+  function stickerFace(id, mood) {
+    const eyes = [[48,72],[39,68],[42,68],[37,68]][id];
+    const cx = [61,55,55,53][id];
+    const accent = id === 3 ? snow : ink;
+    let face = blush(eyes[0]-4,46) + blush(eyes[1]+3,46);
+    let fx = '';
+    for (const [i,x] of eyes.entries()) {
+      let bits = '';
+      switch (mood) {
+        case 'happy':
+          bits = oval(0,0,5,6,ink) + path('M0 -5L1 -2L4 0L1 1L0 4L-1 1L-4 0L-1 -2Z','#ffe96c','none');
+          break;
+        case 'smug':
+          bits = line('M-5 0Q0 1 5 -1',accent,2.7) +
+            line('M-5 -5L2 -6',accent,1.6);
+          break;
+        case 'angry':
+          bits = (id===3 ? oval(0,0,7,6,charcoal) : '') +
+            oval(0,1,3,3,accent) + line('M-5 -4L5 0',accent,3);
+          break;
+        case 'shock':
+          bits = oval(0,0,6.4,6.8,'#fff',ink)+oval(0,0,2.2,2.6,ink);
+          break;
+        case 'cry':
+          bits = line('M-6 0Q-2 2 5 -2',accent,3) +
+            '<g>'+ motion('translate','0 0;0 6;0 0',.68) +
+            tear(-2,7)+tear(-4,15)+'</g>';
+          break;
+        case 'laugh':
+          bits = line('M-5 -5L4 0L-5 4',accent,3.3);
+          break;
+      }
+      face += `<g transform="translate(${x} 38) scale(${i ? -1 : 1} 1)">${bits}</g>`;
+    }
+    const nose = id===1 ? '#b26369' : ink;
+    let mouth = oval(0,6,id===1?2.8:3.8,2.2,nose);
+    switch (mood) {
+      case 'happy':
+        mouth += path('M-7 10Q0 13 7 10Q6 21 0 21Q-6 20 -7 10Z','#932f42') +
+          paint('M-4 17Q0 13 4 17Q0 23 -4 17','#ff98a3');
+        fx = sparkle(18,20,1.1)+sparkle(87,32,.86)+sparkle(25,9,.64);
+        break;
+      case 'smug':
+        mouth += line('M-8 12Q-2 19 8 11Q10 8 12 12',ink,2.6);
+        fx = sparkle(81,54,1.1);
+        break;
+      case 'angry':
+        mouth += line('M-7 16L-3 13L0 15L3 13L7 16',ink,2.6);
+        fx = path('M21 8Q22 15 29 15M29 21Q22 21 21 28M15 28Q15 21 8 21M8 15Q15 15 15 8','none',snow,6)
+          + line('M21 8Q22 15 29 15M29 21Q22 21 21 28M15 28Q15 21 8 21M8 15Q15 15 15 8','#e71d28',3.8);
+        break;
+      case 'shock':
+        mouth += oval(0,16,4.8,6.3,'#702539',ink)+oval(0,19,3,2,'#ff98a3');
+        fx = path('M12 6L24 5L21 24L16 24Z','#ffda4c',ink,2.2) + oval(19,30,3.5,3.5,'#ffda4c',ink);
+        break;
+      case 'cry':
+        mouth += path('M-9 19Q-8 10 0 11Q8 10 9 19Q0 17 -9 19Z','#d34e64');
+        fx = line('M15 32L15 18M21 28L21 13M27 25L27 16','#485da3',3);
+        break;
+      case 'laugh':
+        mouth += path('M-11 9Q0 13 11 9Q8 23 0 23Q-9 23 -11 9Z','#902e42') +
+          paint('M-7 18Q0 14 7 18Q0 26 -7 18','#ff8f9f');
+        fx = tear(eyes[0]-9,42)+tear(eyes[1]+9,42) +
+          line('M18 34L10 30M18 41L10 42M80 28L87 22M84 33L92 31','#c66314',3);
+        break;
+    }
+    return face + `<g transform="translate(${cx} 38)">${mouth}</g>` + fx;
+  }
+
+
+  // Each exchange has one line per character in seating order.
+  const quips = {
+    barrier: [
+      ['坐下！我是說後面那位。','Sit! I meant the one behind me.'],
+      ['借過？我偏要躺這裡。','Move? I just got comfy.'],
+      ['此路施工，工期看心情。','Road closed until I say so.'],
+      ['封路施工，我要鋪床了。','Road closed. Bedtime.']
+    ],
+    blocked: [
+      ['誰叫我停？我好乖喔。','Who said stay? I stayed!'],
+      ['居然敢攔本喵的路？','You dare block a cat?'],
+      ['精算半天，少算一根。','I forgot to count that cone.'],
+      ['剛好，站著睡一下。','Perfect. A standing nap.']
+    ],
+    taxi: [
+      ['乖骰子，聽口令！','Good dice! Roll over!'],
+      ['骰子也得聽本喵的。','Even the dice obey me.'],
+      ['每一步都算好了。','I’ve counted every step.'],
+      ['遙控器拿來，我躺著擲。','I roll from my hammock.']
+    ],
+    sweep: [
+      ['掃完有肉乾嗎？','Do I get a treat for this?'],
+      ['掃完了，換你吸貓毛。','Your turn to vacuum the fur.'],
+      ['連腳印都掃乾淨了。','Not a pawprint left.'],
+      ['掃把是竹子做的嗎？','Is this broom edible?']
+    ],
+    bail: [
+      ['放風囉！誰帶球了？','I’m out! Who’s got a ball?'],
+      ['門開著，我才想出來。','An open door? Now I’ll leave.'],
+      ['就說我有留一手。','Always keep a plan B.'],
+      ['自由的味道像竹筍。','Freedom smells like bamboo.']
+    ],
+    shield: [
+      ['省下的都買肉乾！','More money for treats!'],
+      ['租金？喵一聲抵過了。','One meow covers the rent.'],
+      ['房東，這筆請劃掉。','Cross that off my tab.'],
+      ['免租！晚餐加一筍！','Rent-free! Extra bamboo!']
+    ],
+    reverse: [
+      ['等等，我的球在後面！','Wait! My ball’s back there!'],
+      ['走回去，我沒蹭到那根柱子。','Missed a post to rub against.'],
+      ['這叫戰術性回頭。','A tactical U-turn.'],
+      ['回頭找剛剛那家甜點。','Back to that pastry shop.']
+    ],
+    flight: [
+      ['耳朵張開，準備起飛！','Ears out for takeoff!'],
+      ['巴黎的屋頂歸我了。','I call dibs on the rooftops.'],
+      ['地圖上的直線最好走。','I prefer a straight line.'],
+      ['機上餐幾點送？','When’s the in-flight meal?']
+    ],
+    gift: [
+      ['我聞得出來，有驚喜！','I smell a surprise!'],
+      ['禮物給你，盒子歸我。','Keep it. I want the box.'],
+      ['免費？我再讀一次小字。','Free? Let me read the fine print.'],
+      ['搖起來有點像餅乾。','It rattles like biscuits.']
+    ],
+    luck: [
+      ['我尾巴搖到快起飛了！','My tail’s ready for takeoff!'],
+      ['果然招財還是要靠貓。','Lucky cats do exist.'],
+      ['運氣也在我的計畫裡。','Luck was part of the plan.'],
+      ['躺著也能走運耶。','Good luck found my hammock.']
+    ],
+    jinx: [
+      ['我沒叫牠跟我回家呀！','I didn’t say “follow me”!'],
+      ['倒楣鬼，別踩我尾巴！','Jinx, get off my tail!'],
+      ['這項風險誰核准的？','Who signed off on this risk?'],
+      ['連午覺都夢到帳單。','Even my dreams have bills.']
+    ],
+    jail: [
+      ['我明明是乖狗狗！','But I’m a good dog!'],
+      ['這個紙箱怎麼有鐵窗？','Why does this box have bars?'],
+      ['我要打給我的律師。','Get my lawyer on the line.'],
+      ['包吃包住？有枕頭嗎？','Room and board? Pillow too?']
+    ],
+    rent: [
+      ['房租叼回來了！','I fetched the rent!'],
+      ['租金到帳，繼續曬太陽。','Rent’s in. Back to sunbathing.'],
+      ['謝謝惠顧，歡迎迷路。','Thanks! Get lost here again.'],
+      ['翻個身就收到租金了。','I earned rent in my sleep.']
+    ],
+    fee: [
+      ['我的零食錢跑掉了！','There goes my treat fund!'],
+      ['可以用肉球蓋章賒帳嗎？','Can I leave a pawprint IOU?'],
+      ['誰把這筆藏在小字裡？','Who hid that in the fine print?'],
+      ['這下只能吃半根竹筍。','Down to half a bamboo shoot.']
+    ],
+    build: [
+      ['門口要裝狗狗門喔！','Don’t forget the dog door!'],
+      ['窗台留給我曬肚皮。','That sunny sill is mine.'],
+      ['每塊磚都得替我賺錢。','Every brick earns its keep.'],
+      ['每層都要有吊床。','A hammock on every floor.']
+    ]
+  };
+  window.parisQuip = (id,event,lang) => quips[event]?.[id]?.[lang] ?? '';
+
+  const artists = [dog,cat,fox,panda];
+  const art = artists.map(draw => draw());
+  window.mascot = (id, portrait = false, mood = '') => {
+    const template = Object.hasOwn(expressions,mood)
+      ? `<g>${motion(...expressions[mood])}${artists[id](mood)}</g>`
+      : art[id];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${portrait ? '10 1 82 82' : '0 0 100 100'}" overflow="hidden" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${template}</svg>`;
+  };
 })();

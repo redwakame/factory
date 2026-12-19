@@ -193,28 +193,22 @@ button:disabled{pointer-events:none}
 #ledger{position:absolute;left:8px;top:10px;padding:4px 10px;min-height:44px}
 #ledger svg{width:28px;height:28px}
 #status{width:100%;min-width:0;white-space:normal}
-.plans,.options{display:grid;gap:7px}
-.plans button,.options button{justify-content:flex-start;padding:7px 10px;gap:8px;text-align:left;font-weight:500;line-height:1.4}
+.options{display:grid;gap:7px}
+.options button{justify-content:flex-start;padding:7px 10px;gap:8px;text-align:left;font-weight:500;line-height:1.4}
 .options button{justify-content:center;text-align:center}
-.options button:enabled:hover,.plans button:enabled:hover{border-color:#00817f;background:#dcf5ea}
-.plans svg{width:50px;height:50px}
-.plans b,.options b{font-size:17px}
-.plans em,.debit{color:#9e2520}
+.options button:enabled:hover{border-color:#00817f;background:#dcf5ea}
+.options b{font-size:17px}
+.debit{color:#9e2520}
 .plus{color:#106342}
-.budget{display:grid;gap:5px}
-.budget button{min-width:54px;font-size:16px;padding:4px}
 .event{border:2px solid #c7b189;background:#ffefc1;padding:12px;border-radius:9px;box-shadow:inset 0 0 0 2px #fffbe7}
 .event .summary svg{width:56px;height:56px}
 .event p{margin-top:6px}
-.event.fate,.event.jinx,.event.jail,.event.poop,.event.barrier,.event.redlight{background:#f2e6fa;border-color:#a792b8}
-.event.chance,.event.kit{background:#d5f4e4;border-color:#68a185}
+.event.fate,.event.jinx,.event.jail,.event.barrier,.event.redlight{background:#f2e6fa;border-color:#a792b8}
+.event.kit{background:#d5f4e4;border-color:#68a185}
 @media(max-width:700px){
   #ledger{top:6px;left:6px;padding:2px 6px;gap:3px;font-size:16px}
-  .plans button{padding:5px;gap:4px}
-  .plans svg{width:40px;height:40px}
-  .plans b,.options b{font-size:16px}
+  .options b{font-size:16px}
   .event{padding:9px}
-  .budget button{font-size:15px}
 }
 #owners{position:absolute;left:8px;bottom:8px;padding:4px 10px;gap:6px}
 #owners::before{content:'';display:block;width:15px;height:15px;background:#ba2130;
@@ -236,4 +230,83 @@ button:disabled{pointer-events:none}
   .homes{flex-direction:column;gap:2px;font-size:16px;line-height:1.2}
   .homes .owner{padding:0 3px}
   #owners{left:6px;bottom:6px}
+}
+/* Paris at Christmas */
+:root{--bar:linear-gradient(#17614f,#093732);--face:linear-gradient(#fffdf5,#f5ead6)}
+#game>header,dialog header{border-bottom:2px solid #e0b869}
+header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
+#city{color:#ffdb89}
+#roll{background:linear-gradient(#d94d43,#9b2430);box-shadow:inset 2px 2px #fda99b,inset -2px -2px #7c1425,0 2px 3px #36211e33;border-color:#692632}
+#roll svg+svg{margin-left:-.35em;transform:rotate(9deg)}
+#roll svg:first-child{transform:rotate(-7deg)}
+.player{position:relative;gap:0;text-align:left;justify-content:normal}
+.player:disabled{opacity:1;filter:none}
+.player.out{opacity:.68;filter:grayscale(1)}
+.player.luck{background:linear-gradient(130deg,#fff7ae,#ffd972);border-color:#ba7a16}
+.player.jinx{background:linear-gradient(130deg,#fff5ff,#d7adff);border-color:#754197}
+.player.blessed.active{outline:2px solid #ea8700}
+.badges{position:absolute;bottom:7%;right:4%;display:flex;gap:2px;pointer-events:none}
+.badge{display:flex;align-items:center;gap:2px;padding:1px 4px;border-radius:7px;background:#472366;color:white;font:bold 15px/1.25 system-ui}
+.badge.luck{background:#784319}
+.badge.jail{background:#23324c}
+.badge svg{width:25px;height:25px}
+#weather{position:absolute;right:5px;bottom:4px;max-width:64%;padding:5px 10px;font-weight:750;color:#fff;
+  background:#153452ed;border:1px solid white;border-radius:8px;pointer-events:none}
+.volume{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px}
+.volume input{grid-column:1/-1;width:100%;height:44px;accent-color:#13715b;margin:0}
+.volume output{font-weight:bold;color:#18644f}
+.choices button{justify-content:flex-start;gap:10px;text-align:left}
+.choices b{background:#14554a;color:white;border-radius:6px;min-width:32px;padding:3px;text-align:center}
+.list button>span:last-child{flex-shrink:0}
+.list.choices button>span:last-child{flex-shrink:1}
+.list button,.summary,.row,.options{overflow-wrap:anywhere}
+#content{grid-template-columns:minmax(0,1fr)}
+#content .row svg{width:42px;height:42px}
+#content .summary svg{width:56px;height:56px}
+.deck{text-align:center;animation:unseal .34s ease-out}
+.deck>svg{width:82px;height:82px;margin:auto;filter:drop-shadow(0 3px 1px #56292130)}
+.deck h3{margin:4px auto;font-size:21px}
+.deck.chance{background:radial-gradient(circle at 50% 20%,#fffce1,#ffe498);border-color:#c8892b;color:#612f14}
+.deck.fate{background:radial-gradient(circle at 50% 15%,#684691,#2f205a);border-color:#c498e8;color:#fff2ff;box-shadow:inset 0 0 0 2px #301b53}
+.sticker{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:15px;background:#fffbeb;border:2px solid #765330}
+.sticker svg{width:80px;height:80px}
+.sticker p{font-weight:800;margin-top:2px;line-height:1.35}
+.sticker small{font-size:15px;color:#5a4335}
+#speech{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:min(96%,420px);
+  pointer-events:none;z-index:1;filter:drop-shadow(0 5px 5px #26253442);animation:pop .25s ease-out}
+.say-jinx .sticker,.say-jail .sticker{background:#f6e7ff;border-color:#6b4794}
+.say-luck .sticker,.say-rent .sticker{background:#fff0a0;border-color:#936124}
+#flight{top:9%;background:#123d36f5}
+#flight svg{animation-duration:.5s}
+#flight svg:only-child{width:74px;height:74px;animation:unseal .55s ease-out}
+@keyframes pop{from{transform:translate(-50%,16px) scale(.92);opacity:0}}
+@keyframes unseal{from{transform:perspective(550px) rotateY(-78deg) scale(.8);opacity:0}}
+@media(max-width:1100px),(max-height:580px){
+  .badges{bottom:3px;right:3px}
+  .badge{font-size:13px;padding:1px 2px}
+  .badge svg{width:20px;height:20px}
+}
+@media(max-width:700px),(max-width:920px) and (orientation:portrait){
+  .player{padding:0}
+  .badges{right:auto;left:2px;bottom:23px;flex-wrap:wrap;max-width:100%}
+  .badge{box-shadow:0 0 0 1px #fff8ca}
+  .badge svg{width:17px;height:17px}
+  #roll svg{width:26px;height:26px}
+  #roll svg+svg{margin-left:-6px}
+  #roll{font:800 18px system-ui}
+  #speech{bottom:4px}
+  .sticker{padding:4px 6px}
+  .sticker svg{width:62px;height:62px}
+  .deck>svg{width:65px;height:65px}
+  #content .row svg{width:33px;height:33px}
+  .row button{padding:4px}
+  #weather{font-size:15px}
+}
+@media(max-height:420px) and (orientation:landscape){
+  .player{min-height:0}
+  .badge svg{width:16px;height:16px}
+  .badges{bottom:1px;left:2px;right:auto}
+  #speech .sticker svg{width:43px;height:43px}
+  #speech .sticker{padding:3px 6px}
+  #speech{bottom:2px}
 }

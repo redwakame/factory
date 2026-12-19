@@ -106,7 +106,62 @@
       oval(0,-12,6,8,'#538435','#3f6234')+
       oval(-1,-14,4,6,'#89ae46') + pen('M-3-16h3M-2-18h2','#d8e26a',2));
   }
+  // A low, gable-roofed starter home on a snowy plot.
+  function cottage(variant) {
+    const [mid,light,dark,trim,wood]=colorways[variant%6];
+    const frost='#f9fcff';
+    const garden=diamond(80,120,78,'#a8bdca','#81969f') +
+      diamond(80,117,78,'#e0edf5','#f9fcff') +
+      path('M25 122l50 25 64-32-45-21Z','#c0d4e2') +
+      pen('M56 128l-15 8','#baa293',13) +
+      pen('M48 129l11 6m-18-2 11 6','#f4f0e8',2);
+    const glass=(x,y)=>group(`translate(${x} ${y})`,
+      box(-9,-1,18,18,trim,edge) +
+      box(-6,-1,12,18,'#ffce77',edge,1.6) +
+      box(-4,1,8,5,'#fff4ae') +
+      pen('M-6 7H6M0-1V17',wood,1.5) +
+      pen('M-8 17H8','#8d6752',4) +
+      pen('M-8 15H8',frost,2.5));
+    const front=group('matrix(1 .5 0 1 32 80)',
+      box(0,0,48,37,'#f9d49c',edge,1.6) +
+      box(0,1,48,8,'#d39765') + box(0,34,48,3,'#be9377') +
+      glass(11,13) + glass(38,13) +
+      box(16,9,16,28,'#ffefca',edge) + box(18,11,12,26,wood,edge) +
+      oval(24,21,5.5,6.5,'#f5ad53','#204f36',4) +
+      oval(24,21,6,6.5,'none','#629436',2) +
+      path('M18 12l6 3 6-3v7l-6-3-6 3Z','#e84039','#912e25') +
+      pen('M21 23h2m3-5h2','#fff5bf',1.6)+oval(21,30,1.2,1.3,'#ffe29c'));
+    const side=group('matrix(1 -.5 0 1 80 104)',
+      path('M0 0L24-28L48 0V37H0Z','#d5af80',edge,1.6) +
+      pen('M0 1H48M24-21V36',wood,3) +
+      pen('M0 34H48','#a58271',4)+
+      oval(24,-8,6,6,'#ffd173',wood,2) +
+      pen('M18-8H30M24-14V-2',wood,1.4) +
+      glass(12,11) + glass(36,11));
+    const slope=path('M26 81L54 36L106 62L132 81L128 85L104 68L80 109Z',dark,edge,2) +
+      path('M26 81L54 36L106 62L80 109Z',mid,edge,1.5) +
+      times(5,i=>pen(`M${31+i*5} ${74-i*8}l53 26`,dark,1.5)) +
+      times(5,i=>pen(`M${35+i*9} ${85+i*4.5}l28-45`,light,1.2)) +
+      pen('M27 81L80 108L105 63L132 81','#c2d5e0',4) +
+      pen('M27 79L80 106L105 61L132 79',frost,3) +
+      path('M41 54L54 36L106 62L100 73Q95 76 91 68Q80 73 77 63L61 56Q52 61 49 54Z',frost,'#c6dde7') +
+      path('M34 70l13 6-7 4-9-5ZM68 94l11 5 5-8-11-2Z','#ecf7fd');
+    const chimney=path('M54 45V23L66 29V51Z','#c26543',edge) +
+      path('M66 51V29L73 25V45Z','#914035',edge) +
+      pen('M55 31l10 5m-10 2 10 5m-6-10v7','#f6b588',1.5) +
+      path('M52 23l9-5 15 7-10 6Z',frost,edge) +
+      pen('M52 23l14 7 10-5',frost,3);
+    const attic = group('translate(64 72) scale(1.55)',
+      dormer(0,0,false,[mid,light,dark]) +
+      pen('M-7-1L0-7L7 1',frost,2) +
+      path('M-3 1l6 2v8l-6-2Z','#ffdb89',edge) +
+      pen('M0 2v8M-3 5l6 2',edge,.8));
+    const hedges=times(4,i=>group(`translate(${94+10*i} ${138-5*i})`,
+      oval(0,0,8,5,'#5b8b61','#365a4d') + oval(-1,-3,6,3,frost)));
+    return garden+front+side+slope+chimney+attic+hedges+planter(28,123);
+  }
   function building(type, variant) {
+    if (type==='cottage') return cottage(variant);
     const cafe = type === 'cafe', hotel = type === 'hotel';
     const tones = colorways[variant%6];
     const levels = hotel?3:2, floor = hotel?26:29;

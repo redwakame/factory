@@ -1,253 +1,305 @@
 'use strict';
 
-// Run with node paris/verify.cjs. Tests exercise the game's real rules, with
-// an injected PRNG and no browser, persistent data, or external dependencies.
+// Run offline with node paris/verify.cjs. The engine receives a reproducible
+// random stream; no browser storage or network access is required.
 const assert = require('node:assert/strict');
-const { Paris: { Game, board, labels, districts, types, events, prices } } = require('./engine.js');
+const {Paris:{Game,board,districts,types,labels,prices,events,ownerTags}} = require('./engine.js');
+const N=board.length;
+const tiles=kind=>board.filter(t=>t.kind===kind);
+const plot=tiles('plot').find(t=>t.i>3).i;
+const shop=tiles('shop')[0].i;
+const wrap=i=>(i+N)%N;
 
 function seeded(seed) {
-  let state = seed >>> 0;
-  return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  let state=seed>>>0;
+  return ()=> (state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
 }
-function test(title, run) {
+
+function test(title,run) {
   run();
-  console.log('PASS', title);
+  console.log('PASS',title);
 }
-const tiles = kind => board.filter(t => t.kind === kind);
-const plot = tiles('plot')[0].i;
 
-// Move to a chosen tile through roll and land, using double ones.
-function landOn(g, i) {
+function bilingual([zh,en]) {
+  assert.match(zh,/[\u4E00-\u9FFF]/u);
+  assert.match(en,/[a-z]/i);
+}
+
+// Keep random road encounters out of targeted rule checks.
+function clean(limit) {
+  const g=new Game(seeded(64),limit);
   g.road.clear();
-  g.active.pos = (i + 70) % 72;
-  assert.equal(g.roll().at(-1), i);
+  g.rng=()=>0;
+  return g;
+}
+
+function landOn(g,i) {
+  g.road.clear();
+  g.active.pos=wrap(i-2);
+  assert.equal(g.roll().at(-1),i);
   assert.ok(g.land());
-  assert.equal(g.active.pos, i);
 }
 
-// Finish the current seat's turn and pass the other three over safe spaces.
+function skipShop(g) {
+  landOn(g,shop);
+  assert.equal(g.offer.kind,'shop');
+  assert.ok(g.decide(false));
+}
+
+// Advance through the other seats using real turn transitions.
 function sameSeatAgain(g) {
-  const start = g.turn;
-  assert.ok(g.next());
-  for (let seat = 0; seat < 3; seat++) {
-    landOn(g, tiles('gift')[0].i);
+  const original=g.turn;
+  assert.equal(g.phase,'end');
+  for(let n=0;n<4;n++){
     assert.ok(g.next());
+    assert.equal(g.phase,'roll');
+    if(n<3)skipShop(g);
   }
-  assert.equal(g.turn,start);
+  assert.equal(g.turn,original);
 }
 
-test('72 unique connected spaces, six districts, 36 plots and bilingual labels', () => {
-  assert.equal(board.length, 72);
-  assert.equal(new Set(board.map(t => t.x + ',' + t.y)).size, 72);
-  assert.equal(tiles('plot').length, 36);
-  assert.equal(districts.length, 6);
-  for (let d = 0; d < districts.length; d++) {
-    assert.equal(tiles('plot').filter(t => t.district === d).length, 6);
+test('board indexing, bilingual labels, jail and distinct owner tags',()=>{
+  assert.equal(N,40);
+  assert.equal(new Set(board.map(t=>t.x+','+t.y)).size,40);
+  assert.equal(tiles('plot').length,24);
+  assert.equal(districts.length,4);
+  for(let d=0;d<4;d++){
+    assert.equal(tiles('plot').filter(t=>t.district===d).length,6);
+    bilingual(districts[d]);
   }
-  for (const [i,t] of board.entries()) {
-    const next = board[(i+1)%72];
-    assert.equal(t.i, i);
-    assert.equal(Math.abs(t.x-next.x), 1);
-    assert.equal(Math.abs(t.y-next.y), 1);
-    assert.equal(t.price > 0, t.kind === 'plot');
-    for (const line of [labels[t.kind],t.label]) {
-      assert.match(line[0], /[\u4E00-\u9FFF]/u);
-      assert.match(line[1], /[a-z]/i);
+  assert.deepEqual([0,10,20,30].map(i=>board[i].kind),['start','shop','jail','shop']);
+  assert.equal(board[20].kind,'jail');
+  for(const [i,t] of board.entries()){
+    assert.equal(t.i,i);
+    assert.equal(Math.abs(t.x-board[wrap(i+1)].x),1);
+    assert.equal(Math.abs(t.y-board[wrap(i+1)].y),1);
+    bilingual(t.label);
+    bilingual(labels[t.kind]);
+    assert.ok(districts[t.district]);
+    assert.equal(t.price>0,t.kind==='plot');
+  }
+  assert.equal(ownerTags.length,4);
+  ownerTags.forEach(bilingual);
+  for(const lang of [0,1])assert.equal(new Set(ownerTags.map(x=>x[lang])).size,4);
+});
+
+test('two dice, exact ticket sums 2 to 12, invalid rolls and duplicate input',()=>{
+  for(const target of [1,-1,13,2.5,'2',NaN]){
+    const g=clean();
+    g.active.taxi=1;
+    assert.equal(g.roll(target),false);
+    assert.equal(g.active.taxi,1);
+    assert.equal(g.phase,'roll');
+  }
+  for(let target=2;target<=12;target++){
+    const g=clean();
+    const p=g.active;
+    p.taxi=0;
+    assert.equal(g.roll(target),false);
+    p.taxi=1;
+    const path=g.roll(target);
+    assert.equal(g.dice.length,2);
+    assert.ok(g.dice.every(n=>Number.isInteger(n)&&n>=1&&n<=6));
+    assert.equal(g.dice[0]+g.dice[1],target);
+    assert.equal(path.length,target);
+    assert.equal(p.taxi,0);
+    assert.equal(g.roll(),false);
+    assert.equal(g.next(),false);
+  }
+  for(const [r,total] of [[0,2],[1-Number.EPSILON,12]]){
+    const g=clean();
+    g.rng=()=>r;
+    const tickets=g.active.taxi;
+    assert.equal(g.roll(0).length,total);
+    assert.equal(g.dice.length,2);
+    assert.equal(g.active.taxi,tickets);
+  }
+  const g=clean();
+  assert.equal(g.land(),false);
+  landOn(g,plot);
+  assert.equal(g.land(),false);
+  assert.equal(g.next(),false);
+  assert.ok(g.decide(false));
+  assert.equal(g.decide(true),false);
+});
+
+test('buy only the lot, develop on return, cap at hotel level and charge only on landing',()=>{
+  const g=clean();
+  const p=g.active;
+  const before=p.cash;
+  assert.equal(g.decide(true),false);
+  landOn(g,plot);
+  assert.equal(g.offer.kind,'buy');
+  assert.ok(g.decide(true));
+  assert.equal(p.cash,before-board[plot].price);
+  assert.equal(g.value(plot),board[plot].price);
+  assert.equal(g.worth(p),before);
+  const stages=['land','house','cafe','hotel'];
+  for(const [level,kind] of stages.entries()){
+    assert.deepEqual(g.estate[plot],{owner:p.id,kind,level});
+    assert.equal(types[kind].rate,[.10,.35,.75,1.50][level]);
+    assert.ok(g.rent(plot)>0);
+    sameSeatAgain(g);
+    assert.equal(g.decide(true),false);
+    const cash=p.cash, value=g.value(plot), rent=g.rent(plot);
+    landOn(g,plot);
+    if(level<3){
+      assert.equal(g.offer.kind,'build');
+      assert.ok(g.decide(true));
+      assert.equal(cash-p.cash,[450,750,1100][level]);
+      assert.equal(g.value(plot)-value,cash-p.cash);
+      assert.ok(g.rent(plot)>rent);
+    }else{
+      assert.equal(g.phase,'end');
+      assert.equal(g.estate[plot].level,3);
+      assert.equal(g.decide(true),false);
     }
   }
-  assert.equal(tiles('station').length, 4);
-  for (const t of tiles('station')) assert.equal(board[(t.i+18)%72].kind, 'station');
 });
 
-test('dice bounds, one-time taxi, wraparound, phase and repeated-input guards', () => {
-  const g = new Game(() => 0);
-  for (const invalid of [-1, 2.5, 7, '2', NaN]) assert.equal(g.roll(invalid), false);
-  assert.equal(g.land(), false);
-  assert.equal(g.next(), false);
-  assert.equal(g.active.taxi,2);
-  g.active.pos = 71;
-  g.active.distance = 71;
-  g.road.clear();
-  const cash = g.active.cash;
-  assert.deepEqual(g.roll(), [0,1]);
-  assert.equal(g.roll(), false);
-  assert.equal(g.trade('deposit'), false);
-  assert.ok(g.land());
-  assert.equal(g.active.distance, 1);
-  assert.ok(g.active.cash > cash);
-  assert.equal(g.land(), false);
-  assert.equal(g.next(), false);
-  assert.ok(g.decide(false));
-  assert.equal(g.decide(true), false);
-  assert.ok(g.next());
-  const hi = new Game(() => 1-Number.EPSILON);
-  assert.equal(hi.roll().length, 12);
-  const taxi = new Game();
-  taxi.active.taxi = 0;
-  assert.equal(taxi.roll(6), false);
-  taxi.active.taxi = 1;
-  assert.equal(taxi.roll(6).length, 6);
-  assert.equal(taxi.active.taxi, 0);
-});
-
-test('property transfer, upgrade cap, district bonus and rent pass', () => {
-  const g = new Game(() => 0);
-  const owner = g.active;
-  const before = g.worth(owner);
-  landOn(g, plot);
-  assert.equal(g.offer.kind, 'buy');
-  assert.deepEqual(new Set(g.options(plot).map(o=>o.kind)),new Set(Object.keys(types)));
-  assert.ok(g.decide('hotel'));
-  assert.deepEqual(g.estate[plot], {owner:0,kind:'hotel',level:1});
-  assert.equal(g.worth(owner), before);
-  const rent = g.rent(plot);
-  assert.ok(rent > 0);
-  assert.ok(g.next());
-  const renter = g.active;
-  const old = renter.cash;
-  const oldOwner = owner.cash;
-  renter.shield = 1;
-  landOn(g, plot);
-  assert.equal(renter.shield, 0);
-  assert.equal(renter.cash, old);
-  assert.equal(owner.cash, oldOwner);
-  assert.ok(g.next());
-  const otherCash = g.active.cash;
-  assert.equal(g.construct(plot,'hotel'), false);
-  landOn(g, plot);
-  assert.equal(g.active.cash, otherCash-rent);
-  assert.equal(owner.cash, oldOwner+rent);
-  assert.ok(g.next());
-  landOn(g, tiles('gift')[0].i);
-  assert.ok(g.next());
-  assert.equal(g.active, owner);
-  const cash = owner.cash;
-  assert.equal(g.construct(plot,'cafe'),false);
-  assert.ok(g.construct(plot,'hotel'));
-  assert.equal(owner.cash, cash-types.hotel.cost[2]);
-  assert.equal(g.construct(plot,'hotel'), false);
-  assert.ok(g.rent(plot)>rent);
-  landOn(g, plot);
-  assert.equal(g.offer.kind, 'build');
-  assert.ok(g.decide('hotel'));
-  assert.equal(g.estate[plot].level, 3);
-  assert.deepEqual(g.options(plot),[]);
-  const upgradedRent = g.rent(plot);
-  g.estate[tiles('plot')[1].i] = {owner:owner.id,kind:'house',level:1};
-  assert.ok(g.rent(plot)>upgradedRent);
-});
-
-test('vacant land develops once per turn; salary and house revenue start next turn', () => {
-  const g = new Game(() => 0);
-  const p = g.active;
-  const before = g.worth(p);
-  landOn(g, plot);
-  assert.ok(g.decide('land'));
-  assert.deepEqual(g.estate[plot], {owner:p.id,level:0,kind:'land'});
-  assert.equal(g.value(plot),board[plot].price);
-  assert.equal(g.income(p),0);
-  assert.equal(p.totals.salary,0);
-  sameSeatAgain(g);
-  assert.equal(g.worth(p),before+320);
-  assert.equal(p.totals.salary,320);
-  assert.ok(g.construct(plot,'house'));
-  assert.equal(g.value(plot),board[plot].price+types.house.cost[1]);
-  assert.equal(g.income(p),types.house.income[1]);
-  assert.equal(p.totals.income,0);
-  const cash=p.cash;
-  landOn(g,tiles('gift')[0].i);
-  sameSeatAgain(g);
-  assert.equal(p.cash, cash+320+g.income(p));
-  assert.equal(p.totals.income,g.income(p));
-});
-
-test('crossing a café charges tolls only; stopping charges rent only', () => {
-  for(const kind of ['cafe','house','hotel','land']){
-    const g = new Game(() => 0);
-    const p=g.active, owner=g.players[1];
-    g.estate[plot]={owner:1,kind,level:kind==='land'?0:1};
-    const orig=p.cash,old=owner.cash;
-    const {pass,rent}=g.current(plot);
-    assert.ok(rent>0);
-    assert.equal(pass,kind==='cafe'?types.cafe.pass[1]:0);
-    p.shield=1;
-    landOn(g,plot+1);
-    assert.equal(p.cash,orig-pass);
-    assert.equal(owner.cash,old+pass);
-    assert.equal(p.shield,1);
-    assert.equal(owner.totals.pass,pass);
-    assert.equal(owner.totals.rent,0);
-    assert.equal(p.totals.fees,pass);
-    assert.ok(g.next());
-    assert.equal(g.next(),false);
-    landOn(g,plot+1);
-    assert.equal(owner.cash,old+pass);
-    assert.ok(g.next());
+test('passing a building charges nothing; stopping transfers exactly one rent',()=>{
+  for(const [level,kind] of ['land','house','cafe','hotel'].entries()){
+    const g=clean();
+    const p=g.active, owner=g.players[1], old=owner.cash, cash=p.cash;
+    p.shield=0;
+    g.estate[plot]={owner:1,kind,level};
+    const fee=g.fee(plot);
+    assert.equal(fee,g.rent(plot));
+    const pass=clean();
+    pass.estate[plot]={owner:1,kind,level};
+    pass.active.pos=plot-1;
+    pass.active.taxi=1;
+    const destination=tiles('plot').find(t=>t.i>plot).i;
+    pass.roll(destination-plot+1);
+    assert.ok(pass.land());
+    assert.equal(pass.players[1].cash,old);
+    assert.equal(pass.active.cash,cash);
     landOn(g,plot);
-    assert.equal(owner.totals.pass,pass);
-    assert.equal(owner.totals.rent,rent);
-    assert.equal(g.active.totals.fees,rent);
-    assert.equal(owner.cash,old+pass+rent);
+    assert.equal(p.cash,cash-fee);
+    assert.equal(owner.cash,old+fee);
+    assert.equal(g.land(),false);
+    assert.equal(owner.cash,old+fee);
   }
-  // Cash runs out in transit. The remaining path and endpoint cannot settle.
-  const g = new Game(() => 0);
-  g.road.clear();
-  g.active.cash=1;
-  g.active.pos=plot-1;
-  g.estate[plot]={owner:1,kind:'cafe',level:1};
-  g.roll();
-  assert.ok(g.land());
-  assert.ok(g.active.out);
-  assert.equal(g.active.pos,plot);
-  assert.equal(g.players[1].totals.pass,1);
-  assert.equal(g.active.spirit,null);
 });
 
-test('cash reserve protects optional spending and yields to mandatory charges', () => {
-  const g = new Game(() => 0);
-  assert.equal(g.setReserve(-1),false);
-  assert.ok(g.setReserve(2000));
-  g.active.cash=2000;
-  assert.equal(g.available(),0);
-  assert.equal(g.trade('deposit'),false);
-  assert.equal(g.trade('buy'),false);
+test('declining an upgrade and insufficient cash leave the property unchanged',()=>{
+  const g=clean();
+  g.active.cash=board[plot].price-1;
   landOn(g,plot);
-  assert.equal(g.decide('land'),false);
+  assert.equal(g.decide(true),false);
+  assert.equal(g.estate[plot].owner,-1);
   assert.ok(g.decide(false));
-  assert.equal(g.pay(100),100);
-  assert.equal(g.available(),0);
-  assert.equal(g.active.cash,1900);
-  const w = new Game(() => 0);
-  w.active.cash=0;
-  assert.ok(w.work());
-  assert.ok(w.active.cash>0);
-  assert.equal(w.roll(),false);
-  sameSeatAgain(w);
-  assert.ok(w.work());
-  sameSeatAgain(w);
-  w.active.cash=0;
-  assert.equal(w.work(),false);
+  sameSeatAgain(g);
+  assert.equal(g.active.cash,board[plot].price-1,'unexpected salary');
+  g.estate[plot]={owner:0,level:1,kind:'house'};
+  landOn(g,plot);
+  assert.ok(g.decide(false));
+  assert.equal(g.estate[plot].level,1);
 });
 
-test('jail blocks voluntary actions until bail, jail pass or one missed turn', () => {
-  for(const how of ['ticket','bail','wait']){
-    const g = new Game(() => 0);
-    const p=g.active;
-    landOn(g,tiles('jail')[0].i);
+test('shop purchases charge once, reject invalid items and require exact funds',()=>{
+  assert.equal(Object.keys(prices).length,8);
+  for(const [key,price] of Object.entries(prices)){
+    const g=clean(), p=g.active;
+    const n=p[key];
+    p.cash=price-1;
+    landOn(g,shop);
+    assert.equal(g.decide(key),false);
+    assert.equal(g.decide('bogus'),false);
+    assert.equal(p[key],n);
+    assert.equal(p.cash,price-1);
+    p.cash=price;
+    assert.ok(g.decide(key));
+    assert.equal(g.decide(key),false);
+    assert.equal(p[key],n+1);
+    assert.equal(p.cash,0);
+    assert.equal(p.out,false);
+  }
+  const lucky=clean();
+  lucky.bless('luck');
+  const cash=lucky.active.cash;
+  landOn(lucky,shop);
+  assert.ok(lucky.decide('taxi'));
+  assert.equal(lucky.active.cash,cash-Math.round(prices.taxi*.75));
+});
+
+test('one item per turn, sweep priorities and reversing for only one move',()=>{
+  const g=clean(),p=g.active;
+  p.pos=4;
+  assert.equal(g.use('sweep'),false);
+  assert.equal(g.use('unknown'),false);
+  assert.equal(p.sweep,1);
+  g.blocks.set(9,1);g.blocks.set(6,2);
+  assert.ok(g.use('sweep'));
+  assert.equal(g.blocks.has(6),false);
+  assert.equal(g.blocks.get(9),1);
+  assert.equal(p.sweep,0);
+  assert.equal(g.use('reverse'),false);
+  assert.equal(g.roll(2),false);
+  g.blocks.clear();
+  skipShop(g);
+  sameSeatAgain(g);
+  p.pos=6;
+  assert.ok(g.use('reverse'));
+  assert.deepEqual(g.roll(),[5,4]);
+  assert.ok(g.land());
+  assert.ok(g.decide(false));
+  sameSeatAgain(g);
+  g.road.clear();
+  assert.deepEqual(g.roll(),[5,6]);
+  const cursed=clean();
+  cursed.bless('jinx');
+  cursed.blocks.set(2,1);
+  assert.ok(cursed.use('sweep'));
+  assert.equal(cursed.active.spirit,null);
+  assert.ok(cursed.blocks.has(2));
+});
+
+test('player blocks stop even the placer, settle the destination once and expire',()=>{
+  const g=clean(), p=g.active;
+  const inventory=p.barrier;
+  for(const i of [0,13,39,-1,40,2.5])assert.equal(g.use('barrier',i),false);
+  g.road.set(1,'barrier');
+  assert.equal(g.use('barrier',1),false);
+  assert.equal(p.barrier,inventory);
+  g.road.clear();
+  assert.ok(g.use('barrier',1));
+  assert.equal(g.blocks.get(1),0);
+  assert.equal(p.barrier,inventory-1);
+  assert.equal(g.use('barrier',2),false);
+  assert.deepEqual(g.roll(),[1]);
+  assert.ok(g.land());
+  assert.equal(p.pos,1);
+  assert.equal(g.blocks.has(1),false);
+  assert.equal(g.offer.kind,'buy');
+  assert.ok(g.decide(true));
+  assert.equal(g.decide(true),false);
+  assert.equal(g.estate[1].owner,p.id);
+  const h=clean();
+  h.active.pos=39;
+  assert.ok(h.use('barrier',11));
+  assert.equal(h.blocks.get(11),0);
+});
+
+test('jail relocation, release options and one skipped turn',()=>{
+  for(const method of ['wait','bail','ticket']){
+    const g=clean(), p=g.active;
+    g.arrest();
+    assert.equal(p.pos,20);
     assert.equal(p.jail,1);
-    assert.equal(g.release('bail'),false);
-    sameSeatAgain(g);
     assert.equal(g.roll(),false);
-    assert.equal(g.trade('buy'),false);
+    assert.equal(g.use('flight',0),false);
     assert.equal(g.release('ticket'),false);
     p.bail=1;
-    const cash=p.cash;
-    assert.ok(g.release(how));
-    assert.equal(p.jail,0);
-    assert.equal(p.cash,cash-(how==='bail'?450:0));
-    assert.equal(p.bail,how==='ticket'?0:1);
+    p.cash=449;
+    assert.equal(g.release('bail'),false);
+    p.cash=500;
+    assert.ok(g.release(method));
     assert.equal(g.release('ticket'),false);
-    if(how==='wait'){
+    assert.equal(p.cash,method==='bail'?50:500);
+    assert.equal(p.bail,method==='ticket'?0:1);
+    assert.equal(p.jail,0);
+    if(method==='wait'){
       assert.equal(g.roll(),false);
       sameSeatAgain(g);
     }
@@ -255,403 +307,327 @@ test('jail blocks voluntary actions until bail, jail pass or one missed turn', (
   }
 });
 
-test('both spirits apply exactly three own turns, including cash and rent effects', () => {
+test('flying skips crossings, mystery gift supplies two items, shields stay automatic',()=>{
+  for(const district of [1,2,3]){
+    const g=clean(),p=g.active;
+    const {cash,flight}=p;
+    for(const bad of [0,4,-1,1.5])assert.equal(g.use('flight',bad),false);
+    assert.ok(g.use('flight',district));
+    assert.equal(p.pos,district*10);
+    assert.equal(p.flight,flight-1);
+    assert.equal(p.cash,cash);
+    assert.equal(p.totals.lap,0);
+    assert.equal(g.use('gift'),false);
+    assert.equal(g.roll(3),false);
+  }
+  const g=clean(), p=g.active;
+  const inventory=()=>Object.keys(prices).reduce((n,key)=>n+p[key],0);
+  p.shield=1;
+  const count=inventory(),gifts=p.gift;
+  assert.ok(g.use('gift'));
+  assert.equal(inventory(),count+1); // Exchange one gift for two items.
+  assert.equal(p.gift,gifts-1);
+  const old=p.cash;
+  g.estate[plot]={owner:1,level:3,kind:'hotel'};
+  landOn(g,plot);
+  assert.equal(p.cash,old);
+  assert.equal(p.shield,0);
+  assert.equal(g.players[1].totals.rent,0);
+});
+
+test('one street event per district, two good and two bad, refresh after two rounds',()=>{
+  const check=g=>{
+    const pos=[...g.road.keys()],kinds=[...g.road.values()];
+    assert.equal(pos.length,4);
+    assert.deepEqual(new Set(pos.map(i=>board[i].district)),new Set([0,1,2,3]));
+    assert.ok(pos.every(i=>i%10!==0&&!g.blocks.has(i)&&g.players.every(p=>p.pos!==i)));
+    assert.equal(kinds.filter(k=>k==='barrier').length,1);
+    assert.equal(kinds.filter(k=>k==='redlight').length,1);
+    assert.equal(kinds.filter(k=>['kit','star','envelope'].includes(k)).length,2);
+  };
+  for(let seed=0;seed<32;seed++){
+    const g=new Game(seeded(seed));
+    check(g);
+    const old=new Map(g.road);
+    for(let turn=0;turn<8;turn++){
+      // Choose a vacant plot with a clear approach, leaving all markers intact.
+      const destination=tiles('plot').find(t=>t.i>1&&!old.has(t.i)&&!old.has(t.i-1)).i;
+      g.active.pos=destination-2;
+      assert.deepEqual(g.roll(2),[destination-1,destination]);
+      assert.ok(g.land());
+      assert.ok(g.decide(false));
+      assert.ok(g.next());
+      if(turn<7)assert.deepEqual(g.road,old);
+    }
+    assert.equal(g.round,3);
+    check(g);
+    for(const i of old.keys())assert.ok(!g.road.has(i));
+    g.blocks.set(1,0);
+    g.scatter();
+    check(g);
+  }
+});
+
+test('both spirits persist for three own turns and modify rent',()=>{
   for(const kind of ['luck','jinx']){
-    const g = new Game(() => 0);
-    const p=g.active;
-    g.estate[plot]={owner:1,kind:'hotel',level:1};
-    const initial=p.cash;
+    const g=clean(), p=g.active;
+    g.estate[plot]={owner:1,level:3,kind:'hotel'};
     landOn(g,tiles(kind)[0].i);
-    assert.equal(p.cash,initial);
-    for(let left=3;left;left--){
+    for(let left=3;left>0;left--){
       const old=p.cash;
       sameSeatAgain(g);
       assert.deepEqual(p.spirit,{kind,left});
-      assert.equal(p.cash,old+320+(kind==='luck'?220:-110));
-      const multiplier = kind==='luck' ? 0.5 : 1.35;
-      assert.equal(g.fee(plot,'rent'),Math.round(g.rent(plot)*multiplier));
-      g.estate[plot].kind='cafe';
-      assert.equal(g.fee(plot,'pass'),Math.round(g.current(plot).pass*multiplier));
-      g.estate[plot].kind='hotel';
-      landOn(g,tiles('gift')[0].i);
+      assert.equal(p.cash-old,kind==='luck'?220:-110);
+      const factor=kind==='luck' ? 0.5 : 1.35;
+      assert.equal(g.fee(plot),Math.round(g.rent(plot)*factor));
+      skipShop(g);
     }
-    const old=p.cash;
     sameSeatAgain(g);
     assert.equal(p.spirit,null);
-    assert.equal(p.cash,old+320);
-    assert.equal(g.fee(plot,'rent'),g.rent(plot));
+    assert.equal(g.fee(plot),g.rent(plot));
   }
 });
 
-test('card decks, bilingual text, all effects and invalid/repeated choices', () => {
-  const bilingual=lines=>{
-    assert.match(lines[0],/[\u4E00-\u9FFF]/u);
-    assert.match(lines[1],/[a-z]/i);
-  };
-  for(const deck of ['chance','fate']){
-    const cards=events[deck], shuffled=new Game(seeded(7));
-    assert.ok(cards.length>=15);
-    const draw=cards.map(()=>shuffled.take(deck));
-    assert.equal(new Set(draw).size,cards.length);
-    assert.notEqual(shuffled.take(deck),draw.at(-1));
-    for(const card of cards){
-      bilingual(card.title);
-      bilingual(card.story);
-      assert.ok(card.choices.length>0);
-      for(const [index,choice] of card.choices.entries()){
-        bilingual(choice.label);
-        const g = new Game(() => 0);
-        g.decks[deck].push(card);
-        landOn(g,tiles(deck)[0].i);
-        assert.equal(g.offer.card,card);
-        assert.equal(g.decide(-1),false);
-        assert.equal(g.decide(false),false);
-        const {effect,amount}=choice;
-        const p=g.active, old=p[effect];
-        const cash=p.cash;
-        assert.ok(g.decide(index));
-        assert.equal(g.phase,'end');
-        assert.equal(g.decide(index),false);
-        if(effect==='luck'||effect==='jinx')assert.deepEqual(p.spirit,{kind:effect,left:3});
-        else if(effect==='risk')assert.equal(p.cash,cash+900);
-        else assert.equal(p[effect],old+amount);
-      }
-    }
+test('a block before an encounter hides it; stopping or arrest preserves a later block',()=>{
+  const g=clean();
+  g.blocks.set(1,1);
+  g.road.set(2,'star');
+  assert.deepEqual(g.roll(4),[1]);
+  assert.equal(g.roadEvent,null);
+  assert.ok(g.land());
+  assert.equal(g.road.get(2),'star');
+  assert.equal(g.blocks.size,0);
+  for(const action of ['stop','rush','collect']){
+    const h=clean();
+    h.road.set(1,action==='collect'?'envelope':'redlight');
+    h.blocks.set(4,1);
+    assert.deepEqual(h.roll(6),[1,2,3,4]);
+    assert.ok(h.chooseRoad(action));
+    assert.ok(h.land());
+    assert.equal(h.active.pos,{stop:1,rush:20,collect:4}[action]);
+    assert.equal(h.blocks.has(4),action!=='collect');
+    assert.equal(h.road.size,0);
   }
 });
 
-test('insufficient funds, sale and express ride', () => {
-  const g = new Game(() => 0);
-  g.active.cash = board[plot].price - 1;
-  landOn(g, plot);
-  assert.equal(g.decide('land'), false);
-  assert.equal(g.estate[plot].owner, -1);
-  assert.ok(g.decide(false));
-  assert.ok(g.next());
-  landOn(g, tiles('auction')[0].i);
-  const {i,price} = g.offer;
-  const before = g.active.cash;
-  assert.ok(price < board[i].price);
-  assert.ok(g.decide('land'));
-  assert.equal(g.active.cash,before-price);
-  assert.equal(g.estate[i].owner, g.turn);
-  assert.ok(g.next());
-  landOn(g, tiles('station').at(-1).i);
-  const {distance,cash} = g.active;
-  const fare = g.offer.price;
-  assert.ok(g.decide(true));
-  assert.equal(g.active.pos,tiles('station')[0].i);
-  assert.equal(g.active.distance,distance);
-  assert.equal(g.active.cash,cash-fare);
+test('snow halves and rounds up four subsequent moves, then restores full distance',()=>{
+  const g=clean();
+  const card=events.chance.find(c=>c.choices.some(o=>o.effect==='snow'));
+  g.decks.chance.push(card);
+  landOn(g,tiles('chance')[0].i);
+  assert.ok(g.decide(card.choices.findIndex(c=>c.effect==='snow')));
+  for(let left=4;left>=0;left--){
+    assert.ok(g.next());
+    assert.equal(g.snow,left);
+    g.active.pos=0;
+    g.road.clear();
+    const path=g.roll(5);
+    assert.equal(path.length,left?3:5);
+    assert.ok(g.land());
+    if(left)assert.ok(g.decide(false));
+  }
 });
 
-test('savings, stocks, liquidation order, exact payment and insolvency', () => {
-  const g = new Game();
-  const p = g.active, to = g.players[1];
-  const before = g.worth(p);
-  for (const a of ['deposit','withdraw','buy','sell','deposit','buy']) {
-    assert.ok(g.trade(a));
-    assert.equal(g.worth(p), before);
-  }
-  const balance = p.bank;
-  const shares = p.shares;
-  g.estate[plot] = {owner:p.id,kind:'house',level:1};
-  g.pay(p.cash+1);
-  assert.equal(p.bank,balance-1);
-  assert.equal(p.shares,shares);
-  g.pay(p.bank+1);
-  assert.equal(p.bank,0);
-  assert.ok(p.shares < shares);
-  assert.equal(g.estate[plot].owner,p.id);
-  const available = g.cashValue(p) + Math.floor(g.value(plot)/2);
-  const otherCash = to.cash;
-  assert.equal(g.pay(available,to),available);
-  assert.equal(to.cash,otherCash+available);
+test('half-value liquidation, exact payment, insolvency and elimination',()=>{
+  const g=clean(), p=g.active, to=g.players[1];
+  g.estate[plot]={owner:0,level:2,kind:'cafe'};
+  const full=p.cash+Math.floor(g.value(plot)/2), old=to.cash;
+  assert.equal(g.pay(full,to),full);
   assert.equal(g.worth(p),0);
-  assert.equal(g.estate[plot].owner,-1);
   assert.equal(p.out,false);
+  assert.equal(g.estate[plot].owner,-1);
   assert.equal(g.pay(1,to),0);
   assert.ok(p.out);
-  assert.equal(to.cash,otherCash+available);
+  assert.equal(to.cash,old+full);
+  const h=clean();
+  h.estate[plot]={owner:1,level:3,kind:'hotel'};
+  h.active.cash=1;
+  landOn(h,plot);
+  assert.equal(h.active.out,true);
+  assert.ok(h.next());
+  assert.equal(h.phase,'over');
+  assert.notEqual(h.ranking()[0].id,0);
 });
 
-test('bank rebates, round interest, partial withdrawal and share sale', () => {
-  const g = new Game(() => 0);
-  const p = g.active;
-  assert.ok(g.trade('deposit'));
-  const base = new Game(() => 0);
-  const before = base.active.cash;
-  const afterDeposit = p.cash;
-  for (const game of [g,base]) landOn(game, tiles('bank')[0].i);
-  assert.equal((p.cash-afterDeposit)-(base.active.cash-before), p.bank*.05);
-  const startBalance = p.bank;
-  for(let id=0;id<4;id++){
-    if(id>0)landOn(g,tiles('gift')[0].i);
-    assert.ok(g.next());
-  }
-  assert.equal(p.bank,startBalance+Math.floor(startBalance*.01));
-  assert.ok(g.trade('withdraw'));
-  assert.ok(p.bank>0 && p.bank<1000);
-  const remaining = g.worth(p);
-  assert.ok(g.trade('withdraw'));
-  assert.equal(p.bank,0);
-  assert.equal(g.worth(p),remaining);
-  assert.equal(g.trade('withdraw'),false);
-  for(let n=1;n<5;n++){
-    p.shares=n;
-    const cash=p.cash;
-    assert.ok(g.trade('sell'));
-    assert.equal(p.shares,0);
-    assert.equal(p.cash,cash+n*g.price);
-    assert.equal(g.trade('sell'),false);
-  }
-});
-
-test('eliminated seats, round end, player bust and last survivor', () => {
-  const g = new Game(() => 0,1);
+test('round limit, skip eliminated seats and last survivor',()=>{
+  const g=clean(1);
   g.players[1].out=true;
   g.players[3].out=true;
-  landOn(g, tiles('clinic')[0].i);
+  skipShop(g);
   assert.ok(g.next());
   assert.equal(g.turn,2);
-  landOn(g, tiles('clinic')[0].i);
+  skipShop(g);
   assert.ok(g.next());
   assert.equal(g.phase,'over');
   assert.equal(g.roll(),false);
   assert.equal(g.next(),false);
-  for(const bust of [true,false]){
-    const h = new Game(() => 0);
-    if(bust) h.active.cash=0;
-    else h.players.slice(1).forEach(p => p.out=true);
-    landOn(h,tiles('clinic')[0].i);
-    assert.ok(h.next());
-    assert.equal(h.phase,'over');
-    assert.equal(h.ranking()[0].id===0,!bust);
-  }
+  const h=clean();
+  h.players.slice(1).forEach(p=>p.out=true);
+  skipShop(h);
+  assert.ok(h.next());
+  assert.equal(h.phase,'over');
+  assert.equal(h.ranking()[0].id,0);
 });
 
-test('road distribution, occupied spaces and two-round refresh', () => {
-  const kinds = ['poop','barrier','redlight','envelope','kit','star'];
-  function check(g){
-    assert.equal(g.road.size,12);
-    for(const p of g.players)assert.equal(g.road.has(p.pos),false);
-    for(const half of [0,36]){
-      const group=[...g.road].filter(([i])=>i>=half && i<half+36);
-      assert.deepEqual(group.map(([,k])=>k).sort(),kinds.slice().sort());
-      assert.equal(new Set(group.map(([i])=>Math.floor(i/6))).size,6);
-      assert.ok(group.every(([i])=>i%6!==0));
-    }
-  }
-  for(let seed=0;seed<40;seed++){
-    const g=new Game(seeded(seed));
-    check(g);
-    const initial=new Map(g.road);
-    // Tile 36 never hosts a road event. Move there to avoid consuming one
-    // while testing the round transition independently of board resolution.
-    for(let turn=0;turn<8;turn++){
-      g.active.pos=35;
-      assert.deepEqual(g.roll(1),[36]);
-      assert.ok(g.land());
-      assert.ok(g.next());
-      if(turn<7)assert.deepEqual(g.road,initial);
-    }
-    assert.equal(g.round,3);
-    check(g);
-    for (const i of initial.keys())assert.equal(g.road.has(i),false);
-    // Even in a crowded sector there is exactly one free slot.
-    g.players.forEach((p,i)=>{p.pos=i+1;});
-    g.scatter();
-    check(g);
-    assert.ok(g.road.has(5));
-  }
+test('forward laps pay once; reversing across Start or visiting jail does not',()=>{
+  const g=clean(), p=g.active;
+  const startCash=p.cash;
+  landOn(g,1);
+  assert.equal(p.cash,startCash+1800);
+  assert.equal(p.totals.lap,1800);
+  assert.equal(g.land(),false);
+  assert.equal(p.cash,startCash+1800);
+  const h=clean();
+  h.active.pos=1;
+  assert.ok(h.use('reverse'));
+  assert.deepEqual(h.roll(),[0,39]);
+  assert.ok(h.land());
+  assert.equal(h.active.totals.lap,0);
+  const j=clean();
+  landOn(j,20);
+  assert.equal(j.active.jail,0);
+  assert.equal(j.active.pos,20);
 });
 
-// Place an encounter on step one. The endpoint (luck, tile 2) has no
-// immediate cash effect; use a different endpoint for spirit checks.
-function roadGame(kind, from=0){
-  const g = new Game(() => 0);
-  g.active.pos=from;
-  g.road.clear();
-  g.road.set(from+1,kind);
-  return g;
-}
-function resolveRoad(g, action, random=0){
-  const start=g.active.pos;
-  assert.deepEqual(g.roll(),[start+1,start+2]);
-  assert.equal(g.roadEvent.i,start+1);
-  assert.equal(g.land(),false);
-  assert.equal(g.chooseRoad('invalid'),false);
-  assert.ok(g.roadChoices().includes(action));
-  assert.ok(g.chooseRoad(action));
-  assert.equal(g.chooseRoad(action),false);
-  assert.equal(g.active.pos,start);
-  g.rng=()=>random;
-  assert.ok(g.land());
-  assert.equal(g.roadEvent,null);
-  assert.equal(g.road.has(start+1),false);
-  assert.equal(g.land(),false);
-  assert.equal(g.chooseRoad(action),false);
-  assert.equal(g.active.pos,start+(action==='stop'?1:2));
-}
-
-test('first encounter only; cleaning, detours, red light outcomes and collection', () => {
-  for(const [kind,action,delta,random,jail] of [
-    ['poop','step',-150,0,0],['poop','sweep',0,0,0],['poop','detour',0,0,0],
-    ['barrier','stop',0,0,0],['barrier','sweep',0,0,0],['barrier','detour',0,0,0],
-    ['redlight','stop',100,0,0],['redlight','rush',0,.349,1],
-    ['redlight','rush',-260,.35,0],['redlight','detour',0,0,0],
-    ['envelope','collect',360,0,0],['star','collect',480,0,0]
+test('road choices, blocked double input, reactive use, red lights and free pickups',()=>{
+  for(const [kind,action,random,delta,destination] of [
+    ['redlight','stop',0,100,1], ['redlight','rush',.34,0,20],
+    ['redlight','rush',.35,-260,2], ['barrier','stop',0,0,1],
+    ['barrier','sweep',0,0,2], ['kit','collect',0,0,2],
+    ['envelope','collect',0,360,2], ['star','collect',0,480,2]
   ]){
-    const g=roadGame(kind),p=g.active;
-    const {cash,sweep,taxi}=p;
-    g.road.set(2,'kit');
-    resolveRoad(g,action,random);
-    assert.equal(g.road.get(2),'kit');
+    const g=clean(), p=g.active;
+    const {cash,sweep,barrier}=p;
+    g.road.set(1,kind);
+    assert.ok(g.roll(2));
+    assert.equal(g.land(),false);
+    assert.equal(g.chooseRoad('unknown'),false);
+    assert.ok(g.roadChoices().includes(action));
+    g.rng=()=>random;
+    assert.ok(g.chooseRoad(action));
+    assert.equal(g.chooseRoad(action),false);
+    if(action==='rush')assert.equal(g.path.at(-1),destination===20?1:2);
+    assert.ok(g.land());
+    assert.equal(g.land(),false);
+    assert.equal(g.road.has(1),false);
+    assert.equal(p.pos,destination);
     assert.equal(p.cash,cash+delta);
-    assert.equal(p.jail,jail);
+    assert.equal(p.jail,Number(destination===20));
     assert.equal(p.sweep,sweep-Number(action==='sweep'));
-    assert.equal(p.taxi,taxi-Number(action==='detour'));
-    assert.equal(p.distance,action==='stop'?1:2);
-  }
-  const g=roadGame('barrier');
-  g.active.sweep=0;
-  g.active.taxi=1;
-  g.roll(2);
-  assert.deepEqual(g.roadChoices(),['stop']);
-  assert.equal(g.chooseRoad('sweep'),false);
-  assert.equal(g.chooseRoad('detour'),false);
-  assert.equal(g.active.taxi,0);
-});
-
-test('roadblock on a café triggers either stopping rent or passing toll, never both', () => {
-  for(const action of ['stop','sweep','detour']){
-    const g=roadGame('barrier'),p=g.active, owner=g.players[1];
-    g.estate[1]={owner:1,kind:'cafe',level:2};
-    const {rent,pass}=g.current(1);
-    const cash=p.cash, bank=owner.cash;
-    resolveRoad(g,action);
-    const due=action==='stop'?rent:pass;
-    assert.equal(p.cash,cash-due);
-    assert.equal(owner.cash,bank+due);
-    assert.equal(owner.totals.rent,action==='stop'?rent:0);
-    assert.equal(owner.totals.pass,action==='stop'?0:pass);
-    assert.equal(p.totals.fees,due);
+    assert.equal(p.barrier,barrier+Number(kind==='kit'));
   }
 });
 
-test('free kits, lucky star and broom remove Jinx, single pre-roll restock within reserve', () => {
-  for(const [index,item] of ['sweep','shield','taxi','bail'].entries()){
-    const g=roadGame('kit');
-    const p=g.active,before={...p};
-    resolveRoad(g,'collect',index/4);
-    assert.equal(p.cash,before.cash);
-    for(const k of Object.keys(prices))assert.equal(p[k],before[k]+Number(k===item));
-    assert.equal(g.shopItem(item),false);
-    const h=new Game(() => 0),q=h.active;
-    const n=q[item],cost=prices[item];
-    q.cash=q.reserve+cost-1;
-    assert.equal(h.shopItem(item),false);
-    q.cash++;
-    assert.equal(h.shopItem('invalid'),false);
-    assert.ok(h.shopItem(item));
-    assert.equal(q[item],n+1);
-    assert.equal(q.cash,q.reserve);
-    q.cash+=2000;
-    assert.equal(h.shopItem('bail'),false);
-    landOn(h,tiles('gift')[0].i);
-    sameSeatAgain(h);
-    assert.ok(h.shopItem('bail'));
+test('both card decks and every option, invalid/repeated choice and sold-out land',()=>{
+  for(const deck of ['chance','fate']){
+    const cards=events[deck], g=clean(),i=tiles(deck)[0].i;
+    assert.equal(cards.length,30);
+    for(const lang of [0,1])assert.equal(new Set(cards.map(c=>c.title[lang])).size,30);
+    assert.deepEqual(new Set(cards.map(()=>g.take(deck))),new Set(cards));
+    for(const card of cards){
+      bilingual(card.title);
+      bilingual(card.story);
+      assert.equal(card.choices.length,deck==='chance'?2:1);
+      for(const [index,choice] of card.choices.entries()){
+        bilingual(choice.label);
+        const h=clean(),p=h.active;
+        h.decks[deck].push(card);
+        landOn(h,i);
+        assert.equal(h.offer.card,card);
+        assert.equal(h.decide(-1),false);
+        assert.equal(h.decide(false),false);
+        const {effect,amount}=choice, old=p[effect], cash=p.cash;
+        assert.ok(h.decide(index));
+        assert.equal(h.phase,'end');
+        assert.equal(h.decide(index),false);
+        switch(effect){
+          case 'luck':case 'jinx':assert.deepEqual(p.spirit,{kind:effect,left:3});break;
+          case 'risk':assert.equal(p.cash,cash+900);break;
+          case 'land':{
+            assert.equal(h.plots(p).length,1);
+            const full=clean();
+            for(const t of tiles('plot'))full.estate[t.i].owner=1;
+            full.decks[deck].push(card);
+            landOn(full,i);
+            assert.ok(full.decide(index));
+            assert.equal(full.active.cash,cash+800);
+            break;
+          }
+          case 'boom': case 'slump':{
+            const district=board[i].district;
+            const local=tiles('plot').find(t=>t.district===district);
+            assert.equal(h.market[district].rate,effect==='boom'?1.5:.5);
+            assert.equal(h.rent(local.i),Math.round(local.price*types.land.rate*h.market[district].rate));
+            for(let n=0;n<3;n++){
+              sameSeatAgain(h);
+              if(n<2)skipShop(h);
+            }
+            assert.equal(h.market[district],null);
+            break;
+          }
+          case 'snow':
+            assert.equal(h.snow,4);
+            break;
+          default:assert.equal(p[effect],old+amount);
+        }
+      }
+    }
   }
-  const star=roadGame('star',2),p=star.active;
-  star.bless('jinx');
-  const old=p.cash;
-  resolveRoad(star,'collect');
-  assert.equal(p.cash,old);
-  assert.equal(p.spirit,null);
-  const broom=new Game(() => 0);
-  assert.equal(broom.sweepJinx(),false);
-  broom.bless('jinx');
-  assert.ok(broom.sweepJinx());
-  assert.equal(broom.active.sweep,0);
-  assert.equal(broom.active.spirit,null);
-  broom.bless('jinx');
-  assert.equal(broom.sweepJinx(),false);
-  assert.equal(broom.active.spirit.kind,'jinx');
 });
 
-test('shop bundle respects reserve, responds to an offer budget change and settles once', () => {
-  const g=new Game(() => 0),p=g.active;
-  const {taxi,shield}=p;
-  landOn(g,tiles('shop')[0].i);
-  const {price}=g.offer;
-  p.cash=p.reserve+price-1;
-  const cash=p.cash;
-  assert.equal(g.decide(true),false);
-  assert.equal(p.cash,cash);
-  assert.ok(g.setReserve(0));
-  assert.ok(g.decide(true));
-  assert.equal(g.decide(true),false);
-  assert.equal(p.taxi,taxi+1);
-  assert.equal(p.shield,shield+1);
-  assert.equal(p.cash,cash-price);
-});
-
-function simulate(seed) {
-  const g = new Game(seeded(seed));
-  let turns = 0;
-  const landings = new Set();
+function simulate(seed){
+  const g=new Game(seeded(seed));
+  const spaces=new Set();
+  assert.equal(g.limit,36);
+  let turns=0;
   while(g.phase!=='over'){
-    assert.ok(++turns <= g.limit*g.players.length, 'turn limit exceeded');
+    assert.ok(++turns<=g.limit*g.players.length,'turn cap exceeded for seed '+seed);
     assert.equal(g.phase,'roll');
-    assert.ok(!g.active.out);
-    const steps = g.cpuPrepare();
-    if (g.phase==='roll') {
-      assert.ok(g.roll(steps));
-      if(g.roadEvent) assert.ok(g.chooseRoad(g.cpuRoad()));
+    assert.equal(g.active.out,false);
+    const target=g.cpuPrepare();
+    if(g.phase==='roll'){
+      assert.ok(g.roll(target),'roll failed for seed '+seed);
+      if(g.roadEvent)assert.ok(g.chooseRoad(g.cpuRoad()));
       assert.ok(g.land());
-      landings.add(board[g.active.pos].kind);
-      if(g.phase==='offer') assert.ok(g.decide(g.cpuChoice()),'Cannot decide '+g.offer?.kind+' seed '+seed);
+      spaces.add(board[g.active.pos].kind);
+      if(g.phase==='offer')assert.ok(g.decide(g.cpuChoice()),'CPU stuck at '+g.offer?.kind+' seed '+seed);
     }
     assert.equal(g.phase,'end');
     assert.ok(g.next());
-    assert.ok(g.round <= g.limit);
     for(const p of g.players){
-      for(const n of [p.cash,p.bank,p.shares,p.shield,p.taxi,p.sweep,p.pos,p.distance,p.jail,p.bail,p.work,...Object.values(p.totals)]) {
-        assert.ok(Number.isSafeInteger(n) && n >= 0);
+      for(const key of ['cash','pos','jail',...Object.keys(prices)]){
+        assert.ok(Number.isSafeInteger(p[key])&&p[key]>=0,key+' invalid on seed '+seed);
       }
-      if (p.spirit) assert.ok(['luck','jinx'].includes(p.spirit.kind) && [1,2,3].includes(p.spirit.left));
-      assert.ok(p.pos<72 && p.distance<72);
+      assert.ok(p.pos<N);
+      if(p.spirit)assert.ok([1,2,3].includes(p.spirit.left));
     }
     for(const [i,e] of g.estate.entries()){
-      if(e.owner === -1) assert.equal(e.level,0);
-      else {
+      if(e.owner<0)assert.equal(e.level,0);
+      else{
         assert.equal(board[i].kind,'plot');
         assert.equal(g.players[e.owner].out,false);
-        assert.ok(types[e.kind]);
-        if(e.kind==='land')assert.equal(e.level,0);
-        else assert.ok([1,2,3].includes(e.level));
       }
+      assert.equal(e.kind,['land','house','cafe','hotel'][e.level]);
     }
   }
   const rank=g.ranking();
   assert.equal(rank.length,4);
-  assert.ok(rank.every(p => g.worth(p)<=g.worth(rank[0])));
-  const collected = g.players.reduce((sum,p)=>sum+p.totals.rent+p.totals.pass,0);
-  assert.equal(collected,g.players.reduce((sum,p)=>sum+p.totals.fees,0));
-  return {turns,landings,winner:rank[0].id,rounds:g.round,early:g.round<g.limit,worth:g.players.map(p=>g.worth(p))};
+  assert.ok(rank.every(p=>g.worth(p)<=g.worth(rank[0])));
+  assert.equal(g.players.reduce((s,p)=>s+p.totals.rent-p.totals.fees,0),0);
+  return {turns,spaces,winner:rank[0].id,early:g.round<g.limit,worth:g.players.map(p=>g.worth(p))};
 }
 
-test('seeded full matches, including CPU control of the human seat', () => {
+test('seeded full games with CPU control of all seats',()=>{
   assert.deepEqual(simulate(0),simulate(0));
   const runs=500, wins=[0,0,0,0], worth=[0,0,0,0], coverage=new Set();
   let turns=0, early=0;
   for(let seed=0;seed<runs;seed++){
-    const game=simulate(seed);
-    turns+=game.turns;
-    early+=Number(game.early);
-    wins[game.winner]++;
-    game.worth.forEach((n,i)=>worth[i]+=n);
-    game.landings.forEach(k=>coverage.add(k));
+    const g=simulate(seed);
+    turns+=g.turns;
+    early+=Number(g.early);
+    wins[g.winner]++;
+    g.worth.forEach((n,i)=>worth[i]+=n);
+    g.spaces.forEach(k=>coverage.add(k));
   }
   assert.deepEqual(coverage,new Set(board.map(t=>t.kind)));
   console.log({runs,turns,wins,meanWorth:worth.map(n=>Math.round(n/runs)),early,spaceTypes:coverage.size});
