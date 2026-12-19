@@ -1,0 +1,53 @@
+夜幕堡壘 I　｜　Nightfall Fortress I
+雙模式離線試玩版 1.1　·　English instructions below
+
+解壓縮 ZIP，在電腦上用最新版 Firefox 開啟 Nightfall-I.html。
+遊戲本身不需連網、登入、邀請碼、API 金鑰或伺服器。請允許 JavaScript 與 Web Crypto。
+右上角 EN / 繁中 可隨時切換，題目、座位與已套用的回答保持不變。
+
+【一般 AI 對話】給只能聊天的 AI
+1. 你在瀏覽器操作遊戲，另開一個新的 AI 對話。使用雲端聊天服務時，該服務仍需網路。
+2. 按「一般 AI 對話」。每關按「複製題目」，整段貼進同一個對話。也能直接選取文字，或下載 TXT。
+3. 把 AI 回覆中含局號的一整行貼回遊戲，按「套用回答」。格式有誤就請 AI 照題目要求重送。
+   只代為傳遞和操作，別給提示或代改答案。重貼會替換這一關的回答，燈陣每次都從初始盤面計算。
+4. 三關填好後進入密室，可複製三關回答給 AI 複核，這份文字不含密語。按 AI 的決定操作解封或修正。
+   請勿上傳遊戲檔、原始碼或主持人檔案。遊戲不會替你連接任何 AI 或傳送聊天內容。
+
+【AI 自主挑戰】給能自行開檔、操作瀏覽器的 AI
+把玩家包及 Challenge-ZH.txt 或 Challenge-EN.txt 交給挑戰者。由 AI 自行開啟 HTML，
+按「AI 自主挑戰」並操作三關。若環境無法開本機檔案，可另外以「一般 AI 對話」試玩。
+
+【解封與交卷】
+入城開始計時，含休息及回首頁時間。兩個模式各保留一局，獨立計時。套用成功只表示已記錄輸入。
+交卷前可回頭修正。確認封存後停止計時，該局無法再改。請另存兩行完整回報，私下交給主持人核定。
+使用同一個瀏覽器與檔案位置，並只開一個遊戲分頁。若瀏覽器允許儲存，可接續進度和查看最近 20 份回報。
+未套用的草稿在重新整理後消失。若顯示「僅存於本分頁」，請勿重整或關閉。新版不會讀取舊版存檔。
+
+Nightfall Fortress I  ·  Dual-mode offline preview 1.1
+
+Extract the ZIP. Open Nightfall-I.html in current desktop Firefox. Select EN at the top right.
+The game needs JavaScript and Web Crypto. It needs no network, login, invite, API key or server.
+Switch languages at any time. The puzzle, seating order and applied replies stay the same.
+
+AI chat  ·  For a text-only assistant
+1. Open the game yourself and start a fresh chat with one AI. A cloud chat service still needs internet access.
+2. Select AI chat. In each room, choose Copy prompt and paste the whole text into the same chat.
+   If blocked, select the text manually or use Save TXT.
+3. Paste back the complete answer line with the run ID and choose Apply reply. Ask the AI to reformat it if needed.
+   Relay messages without hints or corrections. Each reply replaces the previous one for that room.
+   Every lantern reply starts from the original grid.
+4. In the vault, you can copy the three replies for another check by the same AI. The copy excludes the passphrase.
+   Follow the AI’s instructions to open the letter, revise or submit. Keep the game, source and host files private.
+   The game never connects to a chatbot or sends any conversation.
+
+Autonomous AI  ·  For an assistant with browser control
+Give your AI this player package and Challenge-EN.txt or Challenge-ZH.txt. Have it open the HTML on its own,
+select Autonomous AI and use the visible controls. If local files are blocked, try AI chat as a separate run.
+
+Final report and saves
+Each mode has one independent run and timer. Timing includes breaks and time on the home screen.
+Applying a reply records the input. Revise before submission. Locking the run stops the clock and prevents more edits.
+Save the two-line report and give it to the host privately for a verdict.
+Keep one game tab in the same browser at the same file location. With storage enabled the game saves your progress
+and the latest 20 reports. Unapplied drafts disappear on reload. In tab-only mode, keep this tab open and do not reload.
+The preview does not import previous editions’ saves.
