@@ -503,3 +503,27 @@ html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase
 }
 @keyframes flip-away{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
 @keyframes flip-open{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}
+
+/* Keep the lobby reachable in the entry, on the board and inside modal dialogs. */
+.lobby-link{--lobby-tone:#fff4cb;border-color:#ffdf99;line-height:1.1}
+.entry-tools{left:max(12px,env(safe-area-inset-left));justify-content:flex-end}
+.entry-tools .lobby-link{margin-right:auto;border-radius:24px;background:#10215bd9;
+  box-shadow:inset 0 0 0 3px #354582,0 2px 5px #050e35a8}
+header .lobby-link{margin-right:0;border-radius:8px;background:linear-gradient(#357565,#15574a)}
+header .lobby-link:focus-visible{outline-offset:-4px}
+dialog header{gap:6px}
+#headline{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){
+  header .lobby-link{padding:1px 3px;gap:1px}
+  dialog header{padding:0 4px;gap:3px}
+  #city{display:none}
+  #clock{margin-right:0}
+}
+@media(max-width:359px){
+  html[lang=en] #title{width:3.7em;white-space:normal;text-align:center;line-height:1.1}
+  #clock{font-size:15px;white-space:normal;text-align:center;line-height:1.1}
+  #game>header{gap:2px}
+}
+@media(max-aspect-ratio:6/5) and (max-width:700px){
+  #entry{padding-top:max(calc(env(safe-area-inset-top) + 54px),66px,6vh)}
+}

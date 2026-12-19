@@ -68,3 +68,35 @@ header .brand, header #home { margin-right: auto; }
   border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 .lobby-strip:focus { outline: none; }
+
+/* Shared navigation uses each game's existing link color. */
+footer .game-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  max-width: 580px;
+  margin: 12px auto;
+}
+footer .game-links a {
+  flex: 0 0 calc(50% - 4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font: 600 16px/1.35 system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: break-word;
+  touch-action: manipulation;
+}
+footer .game-links a:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+@media (hover: hover) {
+  footer .game-links a:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+}

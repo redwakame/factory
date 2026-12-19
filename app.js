@@ -50,6 +50,8 @@
   }));
   function translate() {
     document.documentElement.lang = t('zh-Hant-TW', 'en');
+    const parisLink = document.getElementById('parisLink');
+    if (parisLink) parisLink.search = t('', '?lang=en');
     el.helpLanguage.lang = t('en', 'zh-Hant-TW');
     el.helpLanguage.textContent = t('English', '繁體中文');
     const entry = './?lang=' + lang;

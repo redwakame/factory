@@ -123,6 +123,8 @@ function resetView() {
 
 function translate() {
   document.documentElement.lang = t('zh-Hant-TW', 'en');
+  const parisLink = document.getElementById('parisLink');
+  if (parisLink) parisLink.search = t('', '?lang=en');
   document.title = t('拾色帖 Hue Note｜', 'Hue Note | ') + modeTitle(mode, lang);
   copy.forEach(entry => { entry.node.textContent = entry[lang]; });
   languageButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang)));
