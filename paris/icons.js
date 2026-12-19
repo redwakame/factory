@@ -349,6 +349,21 @@
       + path('M24 12l4 7 6 2-5 5 1 7-6-3-6 3 1-7-5-5 6-2Z','#ffec7f','#bf6817',1.4)
       + line('M9 8v8m-4-4h8',white,2.6)
   }
+  art.swap = pair([0,180], (angle,i)=>`<g transform="rotate(${angle} 24 24)">`
+      + path('M8 12Q10 5 18 5H29V1L40 8 29 15V11H18Q11 11 8 12Z',
+        i ? '#4da3ea' : '#33c39a',ink,1.8)
+      + line('M15 7h16V5',i ? '#c1e7ff' : '#b2ffdc',1.7)
+      + '</g>')
+    + '<g transform="translate(0 12) scale(.5)">' + art.gift + '</g>'
+    + '<g transform="translate(24 12) scale(.5)">' + art.kit + '</g>'
+  art.steal = '<g transform="translate(26 0) rotate(16 11 11) scale(.46)">' + art.gift + '</g>'
+    + path('M15 5l8 8-10 10q-5 5 0 11t11 0l10-10 8 8-10 10q-12 10-26-2-11-13-1-25Z','#a52537',ink,2)
+    + path('M16 11l3 4-9 9q-4 7 3 13t15 0l8-8 3 3-10 9q-13 6-22-4-8-10 0-18Z','#f45042')
+    + line('M10 18l-4 6v6','#ffa48b',2)
+    + pair([[15,5],[34,24]],([x,y])=>`<g transform="translate(${x} ${y})">`
+      + path('M0 0L8 8 2 14-6 6Z','#82b8d6',ink,1.8)
+      + line('M0 3l5 5',white,2.2) + '</g>')
+    + path('M31 13l-2 7 4 1-11 11 2-8-5-1Z','#ffdb43','#a65321',1.5)
   art.transfer = rect(3,2,34,42,'#9179c8',4,ink,2)
     + rect(5,4,30,37,'#f5e7ff',2)
     + '<g transform="translate(3 3) scale(.69)">' + art.jinx + '</g>'

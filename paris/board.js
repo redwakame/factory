@@ -6,12 +6,24 @@
   const badge=id=>Paris.ownerTags[id][document.documentElement.lang==='en'?1:0];
   const sprites={};
   const spiritGlow={luck:'#fff09cd9',jinx:'#efd5ffd9',keeper:'#9cffd9ed'};
+  const facadeAura={luck:'#ffdf48',jinx:'#6b579a'};
+  const buildings=[['land',1.15],['cottage',1.22],['house',1.54],['hotel',1.87]];
   const tokenEdges={barrier:'#a03d28',redlight:'#a03d28',
     envelope:'#0c6c58',kit:'#0c6c58',star:'#0c6c58'};
   function prepare(){
     const art={};
     for(const type of ['tree','cottage','house','hotel','tower']){
       for(let n=0;n<(type==='tower'?1:6);n++)art[type+n]=scenery(type,n);
+    }
+    for(const [kind,color] of Object.entries(facadeAura)){
+      for(const type of ['cottage','house','hotel'])art[type+kind]=scenery(type,kind);
+      const glow=document.createElement('canvas');
+      glow.width=glow.height=192;
+      const c=glow.getContext('2d'),halo=c.createRadialGradient(96,96,29,96,96,96);
+      halo.addColorStop(0,kind==='luck'?'#fffdd8':'#44416c');
+      halo.addColorStop(.45,color+'dc');halo.addColorStop(1,color+'00');
+      c.fillStyle=halo;c.fillRect(0,0,192,192);
+      sprites['aura'+kind]=glow;
     }
     for(let i=0;i<4;i++)art['pawn'+i]=mascot(i);
     for(const key of ['tree','police','bag','home','jail','chance','fate','shrine',...Object.keys(spiritGlow),...Object.keys(tokenEdges)])art[key]=icon(key);
@@ -379,6 +391,18 @@
       gardens(c,X,Y,u);
       river(c,w,Y,X,u);
       const visible=(x,y)=>x>-2*u&&x<w+2*u&&y>-u&&y<h+3*u;
+      // Keep the glow behind every facade. The landlord's spirit determines
+      // the current effect, regardless of whose turn it is.
+      const effects=new Map();
+      if(!this.owners)for(const lot of lots){
+        const e=g.estate[lot.i],x=X(lot.x),y=Y(lot.y);
+        if(!e.level||!visible(x,y))continue;
+        const kind=g.players[e.owner].spirit?.kind;
+        if(!facadeAura[kind])continue;
+        const s=buildings[e.level][1]*u;
+        effects.set(lot.i,kind);
+        image(c,'aura'+kind,x,y+s*.31,s*1.18);
+      }
       for(const t of board){
         const x=X(t.x),y=Y(t.y);
         if(!visible(x,y))continue;
@@ -399,8 +423,8 @@
         this.hits.push({i:a.i,x,y});
         frontage(c,a,x,y,u,owner);
         if(owner>=0){
-          const size=[1.15,1.22,1.54,1.87][level];
-          objects.push([['land','cottage','house','hotel'][level],a.x,a.y,size,a.i]);
+          const [sprite,size]=buildings[level];
+          objects.push([sprite,a.x,a.y,size,a.i]);
         }else{
           c.setLineDash([5,3]);
           diamond(c,x,y,.93*u,'#f6f6a134','#ffffdf',1.6);c.setLineDash([]);
@@ -424,7 +448,7 @@
         diamond(c,x,y,ground,washes[e.owner],color,3);
         if(e.landmark)diamond(c,x,y,ground*.92,null,'#ffe36c',2.5);
         if(e.level){
-          image(c,key+(Math.floor(i/4)%6),x,base,s);
+          image(c,key+(effects.get(i)??Math.floor(i/4)%6),x,base,s);
           if(!this.owners)this.hits.unshift({i,bounds:[x-s*.4,base-s*.88,x+s*.4,y]});
         }
         const pole=e.level?x-s*.32:x-u*.17;
@@ -465,7 +489,8 @@
         // Stagger neighbouring signs a little on narrow screens.
         const row=board[i].y;
         const stagger=Math.sign(row)*([3,6].includes(Math.abs(row))?-.06:.06);
-        const cy=y+(this.owners?0:visitor?-.79*u:u*.23)+(u<54?u*stagger:0);
+        const above=effects.has(i)?buildings[e.level][1]*.75+(e.landmark?.35:.20):.79;
+        const cy=y+(this.owners?0:visitor?-above*u:u*.23)+(u<54?u*stagger:0);
         label(c,txt,x,cy,size,e.landmark?'#fff6bf':'white',colors[owner],owner===0||e.landmark?'#ffe364':'white',owner);
         const half=c.measureText(txt).width*.5+size*.41;
         this.hits.unshift({i,bounds:[x-half,cy-size*.68,x+half,cy+size*.68]});

@@ -9,6 +9,7 @@ const tiles=kind=>board.filter(t=>t.kind===kind);
 const plot=tiles('plot').find(t=>t.i>3).i;
 const shop=tiles('shop')[0].i;
 const wrap=i=>(i+N)%N;
+const spiritOdds=[['luck',3,.25],['luck',2,.35],['luck',1,.45],['jinx',3,.35]];
 
 function seeded(seed) {
   let state=seed>>>0;
@@ -231,7 +232,7 @@ test('passing ordinary buildings is free; stopping transfers exactly one rent',(
 test('landmarks charge once per visit, including blocks, market changes, luck and passes',()=>{
   for(const stop of ['pass','land','block','road'])for(const rate of [1,.5,1.5]){
     for(const [spirit,factor] of [[null,1],[{kind:'luck',left:3},.5],[{kind:'luck',left:2},.25],
-      [{kind:'luck',left:1},0],[{kind:'jinx',left:3},1.35]])for(const shield of [0,1]){
+      [{kind:'luck',left:1},0],[{kind:'jinx',left:3},1.40]])for(const shield of [0,1]){
       const g=clean(),p=g.active,owner=g.players[1];
       p.cash=30000;
       p.shield=shield;
@@ -341,7 +342,7 @@ test('declining an upgrade and insufficient cash leave the property unchanged',(
 });
 
 test('shop purchases charge once, reject invalid items and require exact funds',()=>{
-  assert.equal(Object.keys(prices).length,9);
+  assert.equal(Object.keys(prices).length,11);
   assert.ok(prices.transfer>0);
   for(const [key,price] of Object.entries(prices)){
     const g=clean(), p=g.active;
@@ -359,12 +360,205 @@ test('shop purchases charge once, reject invalid items and require exact funds',
     assert.equal(p.cash,0);
     assert.equal(p.out,false);
   }
-  const lucky=clean();
-  lucky.bless('luck');
-  const cash=lucky.active.cash;
-  landOn(lucky,shop);
-  assert.ok(lucky.decide('taxi'));
-  assert.equal(lucky.active.cash,cash-Math.round(prices.taxi*.75));
+});
+
+test('shop draws once on arrival: free lucky item, regular discount or Jinx surcharge',()=>{
+  for(const [kind,left,chance] of spiritOdds)for(const roll of [chance-.001,chance]){
+    const g=clean(),p=g.active;
+    p.spirit={kind,left};
+    p.pos=shop-2;
+    assert.ok(g.roll(2));
+    g.rng=()=>roll;
+    assert.ok(g.land());
+    const free=kind==='luck'&&roll<chance;
+    assert.equal(g.offer.kind,'shop');
+    assert.equal(Boolean(g.offer.free),free);
+    g.rng=()=>assert.fail('a shop offer was rerolled');
+    const price=free?0:Math.round(prices.taxi*(kind==='luck' ? .75 : 1.25));
+    const old=p.taxi;
+    p.cash=price;
+    if(free)assert.ok(Object.hasOwn(prices,g.cpuChoice()),'a cashless CPU can still claim a free item');
+    assert.equal(g.decide('unknown'),false);
+    assert.ok(g.decide('taxi'));
+    assert.equal(g.decide('taxi'),false);
+    assert.equal(p.taxi,old+1);
+    assert.equal(p.cash,0);
+    assert.equal(p.out,false);
+  }
+});
+
+test('swap and steal validate both inventories and reject invalid moves without side effects',()=>{
+  for(const key of ['swap','steal']){
+    const g=clean(),p=g.active,other=g.players[1];
+    assert.ok(g.players.every(q=>q[key]===1));
+    g.players[2].out=true;
+    const give=key==='swap'?'taxi':null;
+    const reject=(id,given,taken)=>{
+      const snapshot=JSON.stringify(g.players);
+      assert.equal(g.use(key,id,given,taken),false);
+      assert.equal(JSON.stringify(g.players),snapshot);
+      assert.equal(g.used,false);
+    };
+    for(const id of [0,2,4,-1,1.5,'1',null])reject(id,give,'gift');
+    for(const bad of ['unknown','cash','jail','constructor',null,undefined]){
+      reject(1,give,bad);
+      if(key==='swap')reject(1,bad,'gift');
+    }
+    other.shield=0;
+    reject(1,give,'shield');
+    if(key==='swap'){
+      reject(1,'taxi','taxi');
+      reject(1,'swap','gift'); // The last copy pays for the action.
+      reject(1,'shield','gift');
+    }
+    p[key]=0;
+    reject(1,give,'gift');
+  }
+});
+
+test('swap trades one item in each direction, steal takes one, including opponent cards',()=>{
+  for(const [key,give,take] of [['swap','taxi','gift'],['swap','swap','steal'],
+    ['swap','gift','swap'],['steal',null,'taxi'],['steal',null,'swap'],['steal',null,'steal']]){
+    const g=clean(),p=g.active,other=g.players[1];
+    if(give==='swap')p.swap=2;
+    const before=g.players.map(q=>({...q}));
+    assert.ok(g.use(key,1,give,take));
+    assert.ok(g.used);
+    assert.equal(g.use(key,1,give,take),false);
+    assert.equal(g.use('reverse'),false);
+    for(const k of Object.keys(prices)){
+      const delta=Number(k===take)-Number(k===give);
+      assert.equal(p[k],before[0][k]+delta-Number(k===key));
+      assert.equal(other[k],before[1][k]-delta);
+    }
+    assert.deepEqual(g.players.map(q=>q.cash),before.map(q=>q.cash));
+  }
+});
+
+test('spirit item gains and losses use per-turn odds without additional cash changes',()=>{
+  const count=p=>Object.keys(prices).reduce((n,k)=>n+p[k],0);
+  for(const [kind,left,chance] of spiritOdds)for(const roll of [chance-.001,chance]){
+    const g=clean(),p=g.active;
+    p.spirit={kind,left};
+    const cash=p.cash,old=count(p);
+    g.rng=()=>roll;
+    g.startTurn();
+    const change=kind==='luck'?1:-1;
+    assert.equal(count(p),old+(roll<chance?change:0));
+    assert.equal(p.cash,cash+(kind==='luck'?220:-110));
+  }
+  const g=clean();
+  for(const k of Object.keys(prices))g.active[k]=0;
+  g.bless('jinx');
+  g.startTurn();
+  assert.equal(count(g.active),0);
+  g.active.transfer=1;
+  g.active.sweep=1;
+  g.startTurn();
+  assert.equal(g.active.transfer,1);
+  assert.equal(g.active.sweep,1);
+});
+
+test('spirit rerolls respect exact odds and choose the better or worse pair, retaining ties',()=>{
+  for(const [kind,left,chance] of spiritOdds){
+    for(const roll of [chance-.001,chance])for(const direction of [-1,0,1]){
+      const g=clean();
+      g.active.spirit={kind,left};
+      const random=[0,.2,roll,.99,.85]; // 1 + 2 vs 6 + 6
+      g.rng=()=>{assert.ok(random.length);return random.shift();};
+      g.landingScore=distance=>distance*direction;
+      const reroll=roll<chance,swap=reroll&&direction===(kind==='luck'?1:-1);
+      assert.equal(g.roll().length,swap?12:3);
+      assert.deepEqual(g.dice,swap?[6,6]:[1,2]);
+      assert.equal(random.length,reroll?0:2);
+    }
+    const fixed=clean();
+    fixed.active.spirit={kind,left};
+    fixed.rng=()=>assert.fail('precision dice should not trigger random rolls');
+    assert.equal(fixed.roll(8).length,8);
+    assert.equal(fixed.active.taxi,1);
+  }
+  for(const kind of ['luck','jinx']){
+    const g=clean();
+    g.bless(kind);
+    g.estate[3]={owner:2,level:3,kind:'hotel'};
+    g.estate[4].owner=0;
+    assert.ok(g.landingScore(4)>g.landingScore(3));
+    const pair=kind==='luck'?[0,.2,0,.2,.2]:[.2,.2,0,0,.2];
+    g.rng=()=>pair.shift();
+    const cash=g.active.cash;
+    const fee=g.fee(3);
+    assert.equal(g.roll().at(-1),kind==='luck'?4:3);
+    assert.ok(g.land());
+    assert.equal(g.active.cash,kind==='luck'?cash:cash-fee);
+  }
+});
+
+test('lucky players evade red-light penalties and fate arrests; Jinx has a 65% arrest risk',()=>{
+  for(const [kind,roll,jailed,fine] of [
+    ['luck',0,false,0],['luck',.99,false,0],['jinx',.649,true,0],['jinx',.65,false,390]
+  ]){
+    const g=clean(),p=g.active,old=p.cash;
+    g.bless(kind);
+    g.road.set(1,'redlight');
+    assert.ok(g.roll(2));
+    g.rng=()=>roll;
+    assert.ok(g.chooseRoad('rush'));
+    assert.ok(g.land());
+    assert.equal(p.jail,Number(jailed));
+    assert.equal(p.pos,jailed?20:2);
+    assert.equal(p.cash,old-fine);
+  }
+  const cards=events.fate.filter(c=>c.choices[0].effect==='jail');
+  assert.ok(cards.length>0);
+  for(const card of cards){
+    const g=clean(),p=g.active,old=p.cash;
+    g.bless('luck');
+    g.decks.fate.push(card);
+    landOn(g,22);
+    assert.ok(g.decide(0));
+    assert.equal(g.phase,'end');
+    assert.equal(p.jail,0);
+    assert.equal(p.pos,22);
+    assert.equal(p.cash,old);
+  }
+});
+
+test('Jinx fizzles eligible actions below 20% only after validation, preserving the item',()=>{
+  const moves=[['barrier',1],['reverse'],['flight',1],['gift'],['swap',1,'gift','taxi'],['steal',1,null,'gift']];
+  for(const move of moves)for(const roll of [.199,.2]){
+    const g=clean();
+    g.bless('jinx');
+    g.rng=()=>roll;
+    const snapshot=JSON.stringify(g.players);
+    assert.equal(g.use('barrier',0),false);
+    assert.equal(g.use('swap',1,'swap','gift'),false);
+    assert.equal(g.use('steal',0,null,'gift'),false);
+    assert.equal(g.use('flight',0),false);
+    assert.equal(g.used,false);
+    assert.ok(g.use(...move));
+    assert.ok(g.used);
+    assert.equal(g.use('sweep'),false);
+    assert.equal(g.logs[0].category==='fizzle',roll<.2);
+    if(roll<.2){
+      assert.equal(JSON.stringify(g.players),snapshot);
+      assert.equal(g.blocks.size,0);
+      assert.equal(g.backwards,false);
+    }else assert.notEqual(JSON.stringify(g.players),snapshot);
+  }
+  const g=clean(),p=g.active;
+  g.bless('jinx');
+  p.shield=1;
+  p.bail=1;
+  g.arrest();
+  assert.ok(g.release('ticket'));
+  assert.equal(p.jail,0);
+  assert.equal(p.bail,0);
+  const cash=p.cash;
+  g.estate[plot]={owner:1,level:3,kind:'hotel'};
+  landOn(g,plot);
+  assert.equal(p.shield,0);
+  assert.equal(p.cash,cash);
 });
 
 test('one item per turn, sweep priorities and reversing for only one move',()=>{
@@ -629,8 +823,8 @@ test('three own turns per spirit, escalating luck, rent transfer, income and sho
       assert.deepEqual(p.spirit,{kind,left});
       assert.equal(luckLevel(p),kind==='luck'?4-left:0);
       assert.equal(p.cash-old,{luck:220,jinx:-110,keeper:0}[kind]);
-      assert.equal(g.shopPrice('taxi'),Math.round(prices.taxi*(kind==='luck' ? .75 : 1)));
-      const factor={luck:[.5,.25,0][3-left],jinx:1.35,keeper:1}[kind];
+      assert.equal(g.shopPrice('taxi'),Math.round(prices.taxi*{luck:.75,jinx:1.25,keeper:1}[kind]));
+      const factor={luck:[.5,.25,0][3-left],jinx:1.4,keeper:1}[kind];
       const fee=Math.round(g.rent(i)*factor);
       assert.equal(g.fee(i),fee);
       const cash=p.cash, revenue=owner.cash, fees=p.totals.fees, rent=owner.totals.rent;
@@ -1038,18 +1232,27 @@ function simulate(seed){
   assert.equal(rank.length,4);
   assert.ok(rank.every(p=>g.worth(p)<=g.worth(rank[0])));
   assert.equal(g.players.reduce((s,p)=>s+p.totals.rent-p.totals.fees,0),0);
-  return {turns,spaces,draws,skips,winner:rank[0].id,early:g.round<g.limit,worth:g.players.map(p=>g.worth(p))};
+  const trades={swap:0,steal:0};
+  for(const {category,id,target} of g.logs){
+    if(!Object.hasOwn(trades,category))continue;
+    assert.ok(g.players[target]&&target!==id,'invalid CPU trade target on seed '+seed);
+    trades[category]++;
+  }
+  return {turns,spaces,draws,skips,trades,winner:rank[0].id,early:g.round<g.limit,worth:g.players.map(p=>g.worth(p))};
 }
 
 test('seeded full games with CPU control of all seats',()=>{
   assert.deepEqual(simulate(0),simulate(0));
   const runs=500, wins=[0,0,0,0], worth=[0,0,0,0], coverage=new Set();
   const draws=[0,0,0,0], skips=[0,0,0,0];
+  const trades={swap:0,steal:0};
   let turns=0, early=0;
   for(let seed=0;seed<runs;seed++){
     const g=simulate(seed);
     turns+=g.turns;
     early+=Number(g.early);
+    trades.swap+=g.trades.swap;
+    trades.steal+=g.trades.steal;
     wins[g.winner]++;
     g.worth.forEach((n,i)=>worth[i]+=n);
     g.draws.forEach((n,i)=>draws[i]+=n);
@@ -1057,6 +1260,7 @@ test('seeded full games with CPU control of all seats',()=>{
     g.spaces.forEach(k=>coverage.add(k));
   }
   assert.deepEqual(coverage,new Set(board.map(t=>t.kind)));
+  assert.ok(trades.swap>0&&trades.steal>0,'CPU should exercise both trading actions');
   assert.ok(draws.every(n=>n>0)&&skips.every(n=>n>0),'each seat should both draw and skip');
-  console.log({runs,turns,wins,draws,skips,meanWorth:worth.map(n=>Math.round(n/runs)),early,spaceTypes:coverage.size});
+  console.log({runs,turns,wins,draws,skips,trades,meanWorth:worth.map(n=>Math.round(n/runs)),early,spaceTypes:coverage.size});
 });

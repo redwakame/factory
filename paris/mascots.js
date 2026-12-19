@@ -326,6 +326,30 @@
       ['收到了，你的名字也記下了。','Noted. You’re on my list.'],
       ['我點的是竹筍欸！','I ordered bamboo shoots!']
     ],
+    swap: [
+      ['交換玩具！我的還有點濕。','Toy swap! Mine’s still a bit wet.'],
+      ['我的給你，你的歸本喵。','You get mine. I get yours. Meow.'],
+      ['一換一，誰賺就別細算了。','Even trade! Don’t do the math.'],
+      ['交換禮物！我替你拆好了。','Gift swap! I unwrapped yours.']
+    ],
+    swapped: [
+      ['咦？我那個有咬痕才對呀。','Huh? Mine had teeth marks.'],
+      ['尾巴動一下就算我答應？','One tail flick counts as a yes?'],
+      ['等等，誰替我簽的約？','Wait. Who signed on my behalf?'],
+      ['我打個盹就換完了？','Did we trade while I was asleep?']
+    ],
+    steal: [
+      ['我叼走囉！來追我呀！','Got it! Catch me if you can!'],
+      ['爪子一勾，這件歸我。','One little swipe and it’s mine.'],
+      ['你少一件，我多一件，帳平了。','You lose one, I gain one. Balanced!'],
+      ['順手拿一件，當宵夜。','I took one for a midnight snack.']
+    ],
+    stolen: [
+      ['還來！那是我最愛的！','Drop it! That was my favorite!'],
+      ['哈！上面有我的毛，是贓物！','My fur’s on it. That’s evidence!'],
+      ['你上頭條了，巴黎怪盜。','You made the headlines, Paris Prowler!'],
+      ['難怪背包變輕了……','So that’s why my bag feels lighter…']
+    ],
     jinx: [
       ['我沒叫牠跟我回家呀！','I didn’t say “follow me”!'],
       ['倒楣鬼，別踩我尾巴！','Jinx, get off my tail!'],

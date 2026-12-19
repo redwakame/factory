@@ -28,6 +28,41 @@
     ['#557d80','#8ab7a8','#3a565e','#b07045','#7b4735'],
     ['#55739c','#8faacf','#334a72','#aa5246','#803732']
   ];
+  // Temporary facades keep the same footprint, floor count and entrance.
+  const spiritRoofs={
+    luck:['#ef992f','#ffdb60','#bf5a17','#21866e','#11503e'],
+    jinx:['#44396e','#756896','#272541','#485373','#2d2249']
+  };
+  const palette=variant=>spiritRoofs[variant]||colorways[variant%6];
+  function charms(variant,eaves,cottage=false){
+    if(!spiritRoofs[variant])return '';
+    // Keep the sign of the blessing to the right of the chimney. A landmark
+    // has a permanent crown at the centre of its roof.
+    const place=cottage?'translate(114 25) scale(1.35)':'translate(129 17)';
+    if(variant==='jinx'){
+      const cloud=group(place,
+        path('M-18 10C-31 10-30-8-17-8C-14-19 5-20 10-10Q18-11 20-5C32-4 30 11 20 11Z',
+          '#494476','#261f49',2.7)+
+        path('M-25 2Q-25-6-16-5C-9-19 6-15 9-5Q-5-10-11 0Q-21-3-25 2Z','#aa9ada')+
+        path('M-6 5L6 2L1 13L10 12L-7 31L-3 18L-12 19Z','#fff593','#392154',2.2)+
+        pen('M-18 15l-4 8M18 15l-4 8M23 22l-3 6','#263058',4)+
+        pen('M-18 15l-4 8M18 15l-4 8M23 22l-3 6','#82def7',2));
+      const crack=pen('M84 3l6 7-4 5 9 12-3 8m-5-20 9-4 2-5','#44375b',2.4);
+      return cloud+group(`translate(0 ${eaves})`,crack);
+    }
+    const star=group(place,
+      path('M0-16L6-5L20-3L10 7L13 20L0 14L-13 20L-10 7L-20-3L-6-5Z','#ffd538','#9e4a10',2.5)+
+      path('M0-10L4 1L13 0L4 6L0 14L-4 5L-13 0L-3 0Z','#fffdbc')+
+      pen('M-22 5v11m-5-6h10M20-13v9m-4-5h9','#fffde4',3));
+    const trim=group(`translate(0 ${eaves})`,
+      pen('M26-27Q48-1 80 0Q112-1 134-27','#ae5612',4)+
+      pen('M26-27Q48-1 80 0Q112-1 134-27','#ffe76a',2)+
+      times(9,i=>{
+        const d=(i-4)/4;
+        return oval(80+54*d,1-27*d*d,3.1,3.6,i%2?'#fffad8':'#ffba30','#9a4910');
+      }));
+    return star+trim+path('M15 69l3 10 7 3-7 3-3 9-3-9-7-3 7-3Z','#fffbe4','#ffb512',1.6);
+  }
   function flowers(x,y) {
     return group(`translate(${x} ${y})`,
       box(-6,0,12,3,'#ac6246','#784137') +
@@ -108,7 +143,8 @@
   }
   // A low, gable-roofed starter home on a snowy plot.
   function cottage(variant) {
-    const [mid,light,dark,trim,wood]=colorways[variant%6];
+    const [mid,light,dark,trim,wood]=palette(variant);
+    const gloomy=variant==='jinx';
     const frost='#f9fcff';
     const garden=diamond(80,120,78,'#a8bdca','#81969f') +
       diamond(80,117,78,'#e0edf5','#f9fcff') +
@@ -123,7 +159,7 @@
       pen('M-8 17H8','#8d6752',4) +
       pen('M-8 15H8',frost,2.5));
     const front=group('matrix(1 .5 0 1 32 80)',
-      box(0,0,48,37,'#f9d49c',edge,1.6) +
+      box(0,0,48,37,gloomy?'#ada6bc':'#f9d49c',edge,1.6) +
       box(0,1,48,8,'#d39765') + box(0,34,48,3,'#be9377') +
       glass(11,13) + glass(38,13) +
       box(16,9,16,28,'#ffefca',edge) + box(18,11,12,26,wood,edge) +
@@ -132,7 +168,7 @@
       path('M18 12l6 3 6-3v7l-6-3-6 3Z','#e84039','#912e25') +
       pen('M21 23h2m3-5h2','#fff5bf',1.6)+oval(21,30,1.2,1.3,'#ffe29c'));
     const side=group('matrix(1 -.5 0 1 80 104)',
-      path('M0 0L24-28L48 0V37H0Z','#d5af80',edge,1.6) +
+      path('M0 0L24-28L48 0V37H0Z',gloomy?'#867e9c':'#d5af80',edge,1.6) +
       pen('M0 1H48M24-21V36',wood,3) +
       pen('M0 34H48','#a58271',4)+
       oval(24,-8,6,6,'#ffd173',wood,2) +
@@ -158,12 +194,12 @@
       pen('M0 2v8M-3 5l6 2',edge,.8));
     const hedges=times(4,i=>group(`translate(${94+10*i} ${138-5*i})`,
       oval(0,0,8,5,'#5b8b61','#365a4d') + oval(-1,-3,6,3,frost)));
-    return garden+front+side+slope+chimney+attic+hedges+planter(28,123);
+    return garden+front+side+slope+chimney+attic+hedges+planter(28,123)+charms(variant,106,true);
   }
   function building(type, variant) {
     if (type==='cottage') return cottage(variant);
     const cafe = type === 'cafe', hotel = type === 'hotel';
-    const tones = colorways[variant%6];
+    const tones = palette(variant);
     const levels = hotel?3:2, floor = hotel?26:29;
     const height = levels*floor, y = cafe?133:hotel?151:142;
     const eaves = y-height;
@@ -171,7 +207,8 @@
       diamond(80,118,78,'#ecddc4','#fff4df') +
       pen('M4 118l76 37 76-37','#fff6dd',2);
     const face = left => {
-      const wall = left ? '#fff0d0' : '#ded1af';
+      const wall = variant==='jinx'?(left?'#bbb7cf':'#948aac'):
+        variant==='luck'?(left?'#fff6ad':'#ffda79'):(left?'#fff0d0':'#ded1af');
       return facing(eaves,left,
         box(0,0,56,height,wall,edge,1.5) +
         box(0,0,56,5,left?'#eacda8':'#b5a18d') +
@@ -187,7 +224,8 @@
       cafe ? '' : planter(43,130) + planter(111,132);
     return patio + face(true)+face(false) + roof(eaves,tones) + trim +
       (cafe||hotel ? awning(y-floor+10,false,hotel) + awning(y-floor+10,true,hotel) : '') +
-      (cafe ? bistro(32,128)+bistro(60,143)+bistro(121,131)+planter(89,140) : '');
+      (cafe ? bistro(32,128)+bistro(60,143)+bistro(121,131)+planter(89,140) : '')+
+      charms(variant,eaves);
   }
   function tower() {
     // Four flared feet frame two open arches and three stacked viewing galleries.

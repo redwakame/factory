@@ -36,6 +36,7 @@
     ['coin','帳本','Ledger'],['book','手冊','Guide']];
   const mood={barrier:'smug',blocked:'shock',taxi:'happy',sweep:'angry',bail:'happy',
     keeper:'happy',upgrade:'laugh',transfer:'smug',receive:'shock',landmark:'happy',
+    swap:'happy',swapped:'smug',steal:'laugh',stolen:'angry',fizzle:'cry',
     shield:'smug',reverse:'laugh',flight:'happy',gift:'happy',luck:'laugh',jinx:'cry',
     jail:'shock',rent:'smug',fee:'cry',build:'happy',buy:'happy',release:'happy',redlight:'shock'};
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -98,9 +99,9 @@
   const roads={barrier:['施工路障','Roadworks'],redlight:['前方紅燈','Red light'],
     kit:['隨身工具箱','Free supplies'],star:['幸運星','Lucky star'],envelope:['好運紅包','Red envelope']};
   const effects={
-    luck:['幸運度逐回合提升，停在對手土地的過路費依序減免 50%、75%、100%。每回合 +€220，市集打 75 折。','Rent on rival lots drops by 50%, 75%, then 100% as your luck grows. Collect €220 per turn and get 25% off at markets.'],
+    luck:['過路費與停留費依序減免 50%、75%、100%。每回合 +€220，市集打 75 折，免紅燈罰單與入獄。每級有 25%、35%、45% 機會獲得好骰、撿道具或免單。','Tolls and rent drop by 50%, 75%, then 100%. Gain €220 per turn, 25% off at markets and protection from tickets and jail. Luck gives a 25%, 35%, then 45% chance of a better roll, a found item or a free purchase.'],
     keeper:['停在自己的地，守護神會免費蓋一級。還沒到大飯店，就能選擇再付費升一級。','Land on your own lot for one free upgrade. If it’s still below hotel level, you can pay for one more upgrade.'],
-    jinx:['每回合扣最多 €110，地產費用加 35%。可用掃帚解咒，或用指定轉移卡送給對手。','Lose up to €110 per turn and pay 35% more in rent and tolls. Use a broom or pass Jinx to a rival.'],
+    jinx:['每回合扣最多 €110，過路費與停留費加 40%，市集加 25%。有 35% 機會遇到壞骰或掉道具，部分道具有 20% 機率失敗。可用掃帚解咒或指定轉移卡送走。','Lose up to €110 each turn. Rent and tolls rise 40%, market prices 25%. There’s a 35% chance of a worse roll or a lost item. Some items can misfire (20%). Use a broom or pass Jinx to a rival.'],
     jail:['出獄時可選擇停一回合、使用出獄券或付 €450 保釋。','To leave jail, skip one turn, use a pass or post €450 bail.'],
     barrier:['提前停在這格，或用掃帚清除。','Stop here or use a broom to clear the road.'],
     redlight:['停等領 €100。闖紅燈有 35% 機率入獄，否則罰 €260。','Stop for €100. Run the light and risk jail (35%) or a €260 fine (65%).'],
@@ -109,17 +110,26 @@
     envelope:['撿到 €360 現金。','Collect €360 in cash.']
   };
   const itemHelp={
+    swap:['挑一件自己的道具，跟對手換另一種。','Trade one of your items for a different item from a rival.'],
+    steal:['指定一名對手，搶走一件你選的道具。','Pick a rival and snatch one item of your choice.'],
     transfer:['身上有倒楣鬼才能用。指定一名對手，取代對方的神靈，保留剩餘回合。','Pass your Jinx to a rival. It replaces their spirit and keeps its remaining turns.'],
     barrier:['放在前方 1～12 格，第一位經過者強制停下，含自己。','Place up to 12 spaces ahead. Stops the first arrival, even you.'],
     taxi:['指定兩顆骰子的總點數，直接出發。','Choose a total of 2–12 and move immediately.'],
     sweep:['優先趕走倒楣鬼，或掃掉前方 12 格內第一個路障。','Clear Jinx first, otherwise remove the first barrier within 12 spaces.'],
-    shield:['停在別人的土地時自動抵銷一次租金。','Automatically cancels one rent payment.'],
+    shield:['自動抵銷一次過路費或停留費。','Automatically covers one toll or rent payment.'],
     bail:['入獄後可選擇用券，當回合照常行動。','Use at the jail gate to keep your turn.'],
     reverse:['這次擲骰往回走，經過起點不領獎金。','Move backwards this turn. No bonus at Start.'],
     flight:['飛到其他區的入口再擲骰，途中不結算。','Fly to a district entrance before rolling. Skip all effects in transit.'],
     gift:['隨機開出兩件相同的道具。','Unwrap two copies of a random item.']
   };
-  const banner=(kind,heading)=>'<div class="event '+kind+'">'+card(icon(kind),heading)+para(effects[kind][lang])+'</div>';
+  function banner(kind,heading){
+    let desc=effects[kind][lang];
+    if(kind==='redlight'){
+      if(luckLevel(game.active))desc=text('停等領 €100。女神護航，繼續走不會收罰單或入獄。','Stop for €100. Lady Luck lets you continue without a ticket or jail.');
+      if(game.active.spirit?.kind==='jinx')desc=text('停等領 €100。闖紅燈有 65% 機率入獄，否則罰 €390。','Stop for €100. Running the light means jail (65%) or a €390 ticket (35%).');
+    }
+    return '<div class="event '+kind+'">'+card(icon(kind),heading)+para(desc)+'</div>';
+  }
   function activity(p){
     let body=p.jail?banner('jail',text('監獄','Jail')):'';
     if(!p.spirit)return body;
@@ -132,7 +142,8 @@
     return body+'<div class="event luck">'+card(icon(kind),title)+
       para(text('幸運度 '+level+'／3 · 過路費減免','Luck '+level+'/3 · Rent discount'))+
       '<div class="luck-meter">'+meter+'</div>'+
-      para(text('每回合 +€220，市集打 75 折。全免時保留免租券。','€220 per turn and 25% off at markets. Free rent saves your rent pass.'))+'</div>';
+      para(text('每回合 +€220，市集打 75 折，免罰單與入獄。全免時保留免租券。','Gain €220 each turn, 25% off at markets and protection from tickets and jail. Free rent saves your rent pass.'))+
+      para(text('好骰、撿道具、市集免單各有 ','Better roll, free item or free shopping. Each has a ')+[25,35,45][level-1]+text('% 機會。','% chance.'))+'</div>';
   }
   const sticker=(p,k,extra='')=>'<div class="sticker">'+mascot(p.id,false,mood[k]||'happy')+
     '<div><b style="color:'+colors[p.id]+'">'+p.name[lang]+'</b> '+extra+
@@ -199,10 +210,13 @@
     return Object.keys(prices).map(k=>{
       const cost=game.shopPrice(k),passive=['shield','bail'].includes(k);
       const valid=game.free()&&!game.used&&p[k]&&(k!=='sweep'||p.spirit?.kind==='jinx'||game.obstacles().length)
-        &&(k!=='transfer'||p.spirit?.kind==='jinx');
+        &&(k!=='transfer'||p.spirit?.kind==='jinx')
+        &&(!['swap','steal'].includes(k)||game.players.some(q=>game.trades(k,q.id).length));
       const key=store?'shop-'+k:'use-'+k;
       return '<div class="row">'+icon(k)+'<div><b>'+effectNames[k][lang]+' × '+p[k]+'</b><br>'+
-        itemHelp[k][lang]+'</div>'+(store?button(key,euro(cost),p.cash>=cost):passive?'':button(key,text('使用','Use'),valid))+'</div>';
+        itemHelp[k][lang]+(!store&&p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(k)?
+          '<strong class="debit">'+text(' 失敗率 20%，失敗保留道具。',' 20% misfire risk. You keep the item if it fails.')+'</strong>':'')+
+        '</div>'+(store?button(key,cost?euro(cost):text('免費','Free'),p.cash>=cost):passive?'':button(key,text('使用','Use'),valid))+'</div>';
     }).join('');
   }
   function panel(type,i){
@@ -281,6 +295,23 @@
       }
     }
   }
+  function tradePanel(key,id,give){
+    const g=game,swap=key==='swap',title=effectNames[key][lang];
+    if(id==null){
+      const choices=g.players.filter(q=>q!==g.active&&!q.out).map(q=>
+        button('rival-'+key+'-'+q.id,mascot(q.id,true)+q.name[lang],g.trades(key,q.id).length>0));
+      return show(title,card(icon(key),text('選擇對手','Choose a rival'))+para(itemHelp[key][lang])+
+        '<div class="options recipients">'+choices.join('')+'</div>'+button('bag',text('返回道具箱','Back to items')));
+    }
+    const giving=swap&&!give,q=g.players[id],owner=giving?g.active:q;
+    const options=g.trades(key,id,give).map(k=>button(giving?'give-'+id+'-'+k:
+      'take-'+id+'-'+(give||'none')+'-'+k,icon(k)+effectNames[k][lang]+' × '+owner[k])).join('');
+    return show(title,card(mascot(q.id,true),q.name[lang])+
+      (give?note(text('你付出 ','Give ')+effectNames[give][lang]):'')+
+      para(giving?text('你想拿什麼交換？','What will you give?'):text('點選要拿走的道具，立即使用卡片。','Tap an item to take it and use your card.'))+
+      '<div class="options recipients">'+options+'</div>'+
+      button(give?'rival-swap-'+id:'use-'+key,text('上一步','Back')));
+  }
   function selectItem(key){
     const g=game;
     if(key==='transfer')return show(text('把倒楣鬼送給誰？','Who gets Jinx?'),
@@ -347,7 +378,8 @@
     }else if(kind==='shop'){
       sound('shop');
       show(labels.shop[lang],receipt()+note(text('限購一件 · 現金 ','Buy one · Cash ')+euro(p.cash)+
-        (p.spirit?.kind==='luck'?text(' · 女神 75 折',' · 25% off'):''))+
+        (g.offer.free?text(' · 女神請客，任選一件免費！',' · Lady Luck pays for one item!'):
+          p.spirit?.kind==='luck'?text(' · 女神 75 折',' · 25% off'):p.spirit?.kind==='jinx'?text(' · 倒楣加價 25%',' · Jinx +25%'):''))+
         button('pass',text('逛逛就好','Just browsing'))+itemList(true),true);
     }else{
       const purchase=kind==='buy',next=purchase?0:g.estate[i].level+1;
@@ -365,7 +397,7 @@
     }
     return new Promise(resolve=>{chooseOffer=resolve;});
   }
-  const feedback={blocked:'barrier',kit:'gift',lap:'envelope',bail:'release',snow:'star',boom:'luck',slump:'jinx'};
+  const feedback={blocked:'barrier',kit:'gift',lap:'envelope',bail:'release',snow:'star',boom:'luck',slump:'jinx',fizzle:'jinx'};
   function recent(mark){return game.logs.slice(0,game.logs.length-mark).reverse();}
   async function showEvents(mark){
     const events=recent(mark);
@@ -378,10 +410,11 @@
       set('status',textLine);
       if(!mood[k]){await pause(270);continue;}
       const face=$('speech');
-      if(k==='transfer'){
-        const dialogue=sticker(p,k)+sticker(game.players[e.target],'receive');
+      if(e.target!=null){
+        const reply={transfer:'receive',swap:'swapped',steal:'stolen'}[k];
+        const dialogue=sticker(p,k)+sticker(game.players[e.target],reply);
         if(!game.turn){
-          show(effectNames.transfer[lang],'<div class="exchange">'+dialogue+'</div>'+note(textLine)+
+          show(effectNames[k][lang],'<div class="exchange">'+dialogue+'</div>'+note(textLine)+
             button('dismiss',text('回棋盤','Back to board'),true,true));
         }else{
           face.className='exchange';set('speech',dialogue);face.hidden=false;
@@ -442,7 +475,7 @@
   async function travel(target){
     const g=game,p=g.active,from=p.pos,mark=g.logs.length;
     g.roll(target);refresh();
-    if(target)await showEvents(mark);
+    await showEvents(mark);
     sound('dice');
     const f=$('flight');
     f.innerHTML=mascot(p.id,true)+g.dice.map(die).join('')+'<span>'+g.dice.reduce((a,b)=>a+b)+'</span>';
@@ -536,13 +569,15 @@
     else silenced=!silenced;
     volume();audio.unlock();refresh();
   }
-  async function applyItem(key,i){
+  async function applyItem(key,i,give,take){
     const mark=game.logs.length;
-    if(!game.use(key,i))return;
+    if(!game.use(key,i,give,take))return;
     close();busy=true;refresh();
     map.follow(board[key==='barrier'?i:game.active.pos]);
     await showEvents(mark);
-    if(key==='gift')game.notice=game.logs[1].text;
+    if(game.logs[0].category==='gift')game.notice=game.logs[1].text;
+    if(game.logs[0].category==='fizzle')show(text('道具失效','Item misfired'),
+      sticker(game.active,'jinx')+note(game.notice[lang])+button('dismiss',text('回棋盤','Back to board'),true,true));
     busy=false;refresh();
   }
   $('popup').oncancel=e=>{if($('close').hidden)e.preventDefault();};
@@ -559,7 +594,7 @@
   $('content').onchange=e=>{if(e.target.name==='fx')sound('buy');};
   $('content').onclick=async e=>{
     const b=e.target.closest('button');if(!b||b.disabled||!$('popup').open)return;
-    const [act,num,param]=b.dataset.go.split('-'),i=Number(num);
+    const [act,num,param,take]=b.dataset.go.split('-'),i=Number(num);
     if(act==='road'&&finishRoad&&game.chooseRoad(num)){
       const resume=finishRoad;finishRoad=null;close();resume();return;
     }
@@ -586,9 +621,13 @@
         break;
       }
       case 'use':
-        if(['flight','barrier','taxi','transfer'].includes(num))selectItem(num);
+        if(['swap','steal'].includes(num))tradePanel(num);
+        else if(['flight','barrier','taxi','transfer'].includes(num))selectItem(num);
         else applyItem(num);
         break;
+      case 'rival':tradePanel(num,Number(param));break;
+      case 'give':tradePanel('swap',i,param);break;
+      case 'take':applyItem(param==='none'?'steal':'swap',i,param==='none'?null:param,take);break;
       case 'apply':applyItem(num,Number(param));break;
       case 'taxi':close();play(i);break;
       case 'speed':speed=speed===1?3:1;panel('settings');break;

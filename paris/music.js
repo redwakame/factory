@@ -275,6 +275,17 @@
         note(0,320,.195,.13,'sine',1030);note(.14,1030,.182,.125,'sine',245);
         hit(.28,660,.09,.33);note(.28,230,.13,.22,'wood',104);
         note(.35,440,.25,.13,'reed',185);break;
+      case 'swap':
+        // Two marimba phrases trade places, then settle together.
+        chime([72,79],.07,'wood',.19,.17);
+        note(.18,hz(79),.2,.17,'wood');note(.25,hz(72),.2,.17,'wood');
+        [76,84].forEach(key=>note(.34,hz(key),.31,.12,'bell'));break;
+      case 'steal':
+        // A pocket rustle, a sharp pluck and scampering footsteps.
+        hit(0,4400,.17,.29);note(.042,1480,.16,.145,'triangle',396);
+        [0,.065,.122,.168].forEach((delay,i)=>
+          note(.16+delay,390+i*57,.09,.18-i*.035,'wood',136));
+        break;
       case 'jinx':
         [0,.138,.265].forEach((d,i)=>note(d,360-i*52,.21,.20,'reed',150-i*32));
         break;

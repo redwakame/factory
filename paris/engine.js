@@ -51,9 +51,10 @@
   const luckLevel=p=>p.spirit?.kind==='luck'?4-p.spirit.left:0;
   const luckDiscount=p=>[0,50,75,100][luckLevel(p)];
   const empty=()=>({owner:-1,level:0,kind:'land'});
-  const prices={barrier:280,taxi:420,transfer:390,sweep:160,bail:250,shield:540,reverse:150,flight:320,gift:290};
+  const prices={barrier:280,taxi:420,transfer:390,swap:330,steal:510,sweep:160,bail:250,shield:540,reverse:150,flight:320,gift:290};
   const effectNames={
     barrier:['路障','Roadblock'],taxi:['遙控雙骰','Precision dice'],transfer:['指定轉移卡','Pass the Jinx'],sweep:['掃帚','Broom'],
+    swap:['交換卡','Item swap'],steal:['搶奪卡','Item snatch'],
     bail:['出獄券','Jail pass'],shield:['免租券','Rent pass'],reverse:['轉向卡','Reverse'],
     flight:['飛行券','Flight'],gift:['禮物盒','Mystery gift'],luck:labels.luck,jinx:labels.jinx
   };
@@ -79,7 +80,7 @@
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
         name,id,cash:8000,pos:[0,3,37,6][id],taxi:2,sweep:1,bail:0,shield:0,
-        reverse:1,barrier:2,flight:1,gift:1,transfer:1,jail:0,spirit:null,out:false,
+        reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
         totals:{rent:0,fees:0,lap:0}
       }));
       this.blocks=new Map();this.scatter();
@@ -125,7 +126,7 @@
     fee(i,passing=false){
       const e=this.estate[i];
       if(e.owner<0||e.owner===this.turn||(passing&&!e.landmark))return 0;
-      const rate=this.active.spirit?.kind==='jinx'?135:100-luckDiscount(this.active);
+      const rate=this.active.spirit?.kind==='jinx'?140:100-luckDiscount(this.active);
       return Math.round((passing?this.rent(i,3):this.rent(i))*rate/100);
     }
     charge(i,passing=false){
@@ -200,11 +201,45 @@
     obstacles(){
       return this.ahead(12).filter(i=>this.blocks.has(i)||this.road.get(i)==='barrier');
     }
-    use(key,i){
+    trades(key,i,give){
+      const p=this.active,q=this.players[i];
+      if(!Number.isInteger(i)||!q||q===p||q.out||!['swap','steal'].includes(key)||!p[key])return [];
+      const items=Object.keys(prices);
+      const takes=items.filter(k=>q[k]>0);
+      if(key==='steal')return takes;
+      const offers=items.filter(k=>p[k]>Number(k==='swap')&&takes.some(t=>t!==k));
+      if(give===undefined)return offers;
+      return offers.includes(give)?takes.filter(k=>k!==give):[];
+    }
+    use(key,i,give,take){
       const p=this.active;
       if(!this.free()||this.used||!Object.hasOwn(prices,key)||!p[key])return false;
+      if(key==='barrier'&&!this.targets().includes(i))return false;
+      if(key==='flight'&&(!Number.isInteger(i)||!districts[i]||board[p.pos].district===i))return false;
+      if(key==='swap'&&!give)return false;
+      if((key==='swap'||key==='steal')&&!this.trades(key,i,give).includes(take))return false;
+      if(p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(key)&&this.rng()<.2){
+        this.used=true;
+        this.log('倒楣鬼搗蛋！'+effectNames[key][0]+'失效，保留到下回合',
+          'Jinx blocked your '+effectNames[key][1]+'. You keep it for another turn.',p,0,'fizzle');
+        return true;
+      }
       let zh='',en='';
       switch(key){
+        case 'swap':case 'steal':{
+          const q=this.players[i];
+          if(key==='swap'){
+            p[give]--;q[give]++;
+            zh=' · 用'+effectNames[give][0]+'換到'+q.name[0]+'的';
+            en=' · Traded '+effectNames[give][1]+' for '+q.name[1]+'’s ';
+          }else{
+            zh=' · 搶到'+q.name[0]+'的';
+            en=' · Took '+q.name[1]+'’s ';
+          }
+          q[take]--;p[take]++;
+          zh+=effectNames[take][0];en+=effectNames[take][1];
+          break;
+        }
         case 'transfer':{
           const target=this.players[i];
           if(p.spirit?.kind!=='jinx'||!Number.isInteger(i)||!target||target===p||target.out)return false;
@@ -215,7 +250,6 @@
           break;
         }
         case 'barrier':
-          if(!this.targets().includes(i))return false;
           this.blocks.set(i,p.id);
           zh='設在第 '+(i+1)+' 格';en=' on space '+(i+1);break;
         case 'reverse':this.backwards=true;break;
@@ -229,14 +263,38 @@
           break;
         }
         case 'flight':
-          if(!Number.isInteger(i)||!districts[i]||board[p.pos].district===i)return false;
           p.pos=i*10;zh='前往'+districts[i][0];en=' to '+districts[i][1];break;
         case 'gift':this.receive(pick(this.rng,Object.keys(prices).filter(k=>k!=='gift')),2);break;
         default:return false;
       }
       this.used=true;p[key]--;
-      this.log(effectNames[key][0]+zh,effectNames[key][1]+en,p,0,key,key==='transfer'?i:null);
+      this.log(effectNames[key][0]+zh,effectNames[key][1]+en,p,0,key,['transfer','swap','steal'].includes(key)?i:null);
       return true;
+    }
+    spiritChance(){
+      const p=this.active;
+      return p.spirit?.kind==='jinx'?.35:[0,.25,.35,.45][luckLevel(p)];
+    }
+    route(sum){
+      const path=this.ahead(this.snow?Math.ceil(sum/2):sum);
+      const block=path.findIndex(i=>this.blocks.has(i));
+      if(block>=0)path.length=block+1;
+      return path;
+    }
+    landingScore(sum){
+      // Estimate only visible benefits. Neither deck nor future random draws are sampled.
+      const path=this.route(sum),i=path.at(-1),t=board[i],e=this.estate[i],p=this.active;
+      const tolls=path.slice(0,-1).reduce((n,j)=>n+this.fee(j,true),0);
+      const bonus=!this.backwards&&path.includes(0)?lapBonus:0;
+      const road=this.road.get(path.find(j=>this.road.has(j)));
+      const street=({envelope:360,kit:280,star:480,barrier:-100,redlight:-60})[road]||0;
+      let score=({chance:180,fate:0,shop:250,shrine:100})[t.kind]||0;
+      if(t.price){
+        if(e.owner===p.id)score=e.landmark?120:650;
+        else if(e.owner<0)score=p.cash>=t.price?340:0;
+        else score=-this.fee(i);
+      }
+      return score+bonus+street-tolls;
     }
     roll(target=0){
       const p=this.active;
@@ -244,12 +302,21 @@
       if(target){
         const a=Math.max(1,target-6);this.dice=[a,target-a];p.taxi--;this.used=true;
         this.log('遙控雙骰 · '+target,'Precision dice · '+target,p,0,'taxi');
-      }else this.dice=Array.from({length:2},()=>1+Math.floor(this.rng()*6));
+      }else{
+        const pair=()=>Array.from({length:2},()=>1+Math.floor(this.rng()*6));
+        this.dice=pair();
+        const chance=this.spiritChance();
+        if(chance&&this.rng()<chance){
+          const alt=pair(),a=this.dice[0]+this.dice[1],b=alt[0]+alt[1],kind=p.spirit.kind;
+          if((this.landingScore(b)-this.landingScore(a))*(kind==='luck'?1:-1)>0){
+            this.dice=alt;
+            this.log(labels[kind][0]+'改變點數 '+a+' → '+b,labels[kind][1]+' changed your roll '+a+' → '+b,p,0,kind);
+          }
+        }
+      }
       this.phase='travel';
       const sum=this.dice[0]+this.dice[1];
-      this.path=this.ahead(this.snow?Math.ceil(sum/2):sum);
-      const block=this.path.findIndex(i=>this.blocks.has(i));
-      if(block>=0)this.path.length=block+1;
+      this.path=this.route(sum);
       const i=this.path.find(j=>this.road.has(j));
       this.roadEvent=i==null?null:{i,kind:this.road.get(i),action:null};
       return this.path;
@@ -264,7 +331,7 @@
     chooseRoad(action){
       if(!this.roadChoices().includes(action))return false;
       this.roadEvent.action=action;
-      if(action==='rush')this.roadEvent.caught=this.rng()<.35;
+      if(action==='rush')this.roadEvent.caught=!luckLevel(this.active)&&this.rng()<(this.active.spirit?.kind==='jinx'?.65:.35);
       if(action==='stop'||this.roadEvent.caught)this.path.length=this.path.indexOf(this.roadEvent.i)+1;
       return true;
     }
@@ -275,8 +342,9 @@
       else if(kind==='barrier')this.log('施工路障，提早停下','Roadworks! Stopped early',p,0,'blocked');
       else if(kind==='redlight'){
         if(action==='stop')this.reward('停等紅燈，安全獎','Safe stop bonus',100,'redlight');
+        else if(luckLevel(p))this.log('女神幫忙！相機沒拍到，免罰也免入獄','Lady Luck! The camera missed you. No fine or jail.',p,0,'luck');
         else if(caught)this.arrest();
-        else this.reward('闖紅燈罰單','Red light ticket',-260,'redlight');
+        else this.reward('闖紅燈罰單','Red light ticket',p.spirit?.kind==='jinx'?-390:-260,'redlight');
       }else if(kind==='envelope')this.reward('聖誕紅包','Holiday envelope',360,kind);
       else if(kind==='kit')this.receive(pick(this.rng,Object.keys(prices)));
       else if(p.spirit?.kind==='jinx'){
@@ -303,6 +371,7 @@
       this.log(zh+' · '+c.label[0],en+' · '+c.label[1],p,0,board[p.pos].kind);
       if(effect==='cash')this.reward(zh,en,amount);
       else if(effect==='luck'||effect==='jinx')this.bless(effect);
+      else if(effect==='jail'&&luckLevel(p))this.log('女神替你作證，免入獄！','Lady Luck vouched for you. No jail!',p,0,'luck');
       else if(effect==='jail')this.arrest();
       else if(effect==='land'){
         const vacant=board.filter(t=>t.price&&this.estate[t.i].owner===-1);
@@ -375,7 +444,10 @@
             if(e.level<3)return ask('build',types[levels[e.level+1]].cost,null,true);
           }else return ask('build',types[levels[e.level+1]].cost);
           break;
-        case 'shop':return ask('shop');
+        case 'shop':
+          ask('shop');
+          this.offer.free=!!luckLevel(p)&&this.rng()<this.spiritChance();
+          return true;
         case 'chance':case 'fate':return ask('card',0,this.take(t.kind));
         case 'shrine':return ask('shrine');
         case 'jail':this.log('探監日，自由出入','Just visiting. No jail time.');break;
@@ -383,7 +455,11 @@
       }
       return this.finish();
     }
-    shopPrice(key){return Math.round(prices[key]*(this.active.spirit?.kind==='luck'?.75:1));}
+    shopPrice(key){
+      if(this.offer?.free)return 0;
+      const rate={luck:75,jinx:125}[this.active.spirit?.kind]||100;
+      return Math.round(prices[key]*rate/100);
+    }
     decide(choice){
       if(this.phase!=='offer'||this.offer.i!==this.active.pos)return false;
       const {i,kind,price}=this.offer,p=this.active,t=board[i],e=this.estate[i];
@@ -406,7 +482,7 @@
       if(kind==='shop'){
         if(!Object.hasOwn(prices,choice)||p.cash<this.shopPrice(choice))return false;
         const cost=this.shopPrice(choice);
-        p[choice]++;this.reward('買下'+effectNames[choice][0],'Bought '+effectNames[choice][1],-cost,'shop');
+        p[choice]++;this.reward((cost?'買下':'免費領取')+effectNames[choice][0],(cost?'Bought ':'Free ')+effectNames[choice][1],-cost,'shop');
       }else{
         if(choice!==true||price>p.cash)return false;
         if(kind==='buy'&&e.owner===-1)e.owner=p.id;
@@ -425,6 +501,19 @@
         if(p.spirit.kind==='luck')this.reward('幸運度 '+luckLevel(p)+' · 過路費減免 '+luckDiscount(p)+'% · 女神送禮',
           'Luck '+luckLevel(p)+' · '+luckDiscount(p)+'% off rent · Lady Luck’s gift',220,'luck');
         else if(p.spirit.kind==='jinx')this.reward('倒楣鬼搗蛋','Jinx strikes',-Math.min(110,p.cash),'jinx');
+        const chance=this.spiritChance();
+        if(chance&&this.rng()<chance){
+          const keys=Object.keys(prices);
+          if(luckLevel(p))this.receive(pick(this.rng,keys));
+          else{
+            const loose=keys.filter(k=>p[k]&&k!=='sweep'&&k!=='transfer');
+            if(loose.length){
+              const lost=pick(this.rng,loose);
+              p[lost]--;
+              this.log('倒楣鬼害你掉了'+effectNames[lost][0],'Jinx made you drop '+effectNames[lost][1],p,0,'jinx');
+            }
+          }
+        }
       }
     }
     next(){
@@ -484,6 +573,16 @@
       const goals=this.snow?scores:scores.map((v,k)=>k?v:0);
       const best=Math.max(...goals);
       if(p.taxi&&best>=(p.id===2?4:5))return (goals.indexOf(best)+1)*(this.snow?2:1);
+      if(this.round>=6&&(p.swap||p.steal)){
+        const rivals=this.ranking().filter(q=>!q.out&&q!==p);
+        const wanted=['taxi','shield','bail','barrier'].find(k=>!p[k]&&rivals.some(q=>q[k]));
+        if(wanted){
+          const rival=rivals.find(q=>q[wanted]);
+          const spare=this.trades('swap',rival.id).find(k=>p[k]>1&&k!==wanted);
+          if(spare&&this.use('swap',rival.id,spare,wanted))return 0;
+          if(p.steal&&this.use('steal',rival.id,null,wanted))return 0;
+        }
+      }
       if(p.barrier){
         const targets=this.targets();
         const i=ahead.find(i=>targets.includes(i)&&this.estate[i].owner===p.id);
@@ -508,7 +607,9 @@
       }
       const buffer=[700,1100,400,800][p.id];
       if(kind==='shop'){
-        return ['taxi','shield','barrier','sweep','gift'].find(k=>!p[k]&&this.shopPrice(k)+buffer<=p.cash)||false;
+        const stock=['taxi','shield','barrier','sweep','gift','steal','swap','transfer'];
+        if(this.offer.free)return stock.find(k=>!p[k])||'taxi';
+        return stock.find(k=>!p[k]&&this.shopPrice(k)+buffer<=p.cash)||false;
       }
       return p.cash>=price+(kind==='build'?Math.floor(buffer*.6):buffer);
     }
