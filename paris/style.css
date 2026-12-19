@@ -320,7 +320,6 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
 #content summary{cursor:pointer;min-height:44px;padding:10px 3px;font-weight:bold}
 #content details .event{margin-top:8px}
 
-.deck.shrine{background:radial-gradient(ellipse at top,#453f83,#192348);color:#fff5c8;border-color:#ce9a44}
 #content .event .summary{display:grid;grid-template-columns:auto 1fr;font-size:18px}
 #content .event .summary svg{width:48px;height:48px}
 #content .event.keeper .notice{line-height:1.4}
@@ -447,3 +446,60 @@ html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase
   .paris-night img{top:46%}
   #entry{padding-bottom:max(7vh,env(safe-area-inset-bottom))}
 }
+
+/* Landmarks and the spirits currently waiting on the board. */
+#field{container-type:inline-size}
+#landmarks,.map-links{display:flex;gap:4px;align-items:stretch;justify-content:center}
+#landmarks{position:absolute;top:8px;left:112px;right:154px;pointer-events:none}
+.locate{
+  display:flex;gap:5px;padding:3px 8px;min-height:46px;pointer-events:auto;
+  font-size:16px;line-height:1.12;white-space:nowrap;
+  background:linear-gradient(#fffbee,#ffe7bb);border:2px solid #aa6020;
+  color:#6a3610;border-radius:10px;box-shadow:inset 0 0 0 1px #fff,0 2px 3px #21332a35
+}
+.locate span{display:flex;align-items:center;gap:2px}
+.locate svg{width:26px;height:26px}
+.locate.fate,.locate.jinx{background:linear-gradient(#fff6ff,#ecd7ff);color:#532174;border-color:#784ca1}
+.locate.luck{background:linear-gradient(#fffcd9,#ffdf83);color:#713806;border-color:#b56d08}
+.locate.keeper{background:linear-gradient(#f0fff2,#bcf2db);color:#064938;border-color:#187459}
+.route-icon svg{display:inline-block;vertical-align:middle;margin-right:.3em}
+.map-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.map-links .locate{white-space:normal;overflow-wrap:anywhere;flex-wrap:wrap;padding:3px}
+.locate.mystery{background:linear-gradient(#f1fcff,#c1e4ff);border-color:#215584;color:#153458}
+@container (max-width:925px){
+  #landmarks{left:4px;right:4px;top:4px;gap:3px}
+  #landmarks .locate{flex:0 1 auto;min-width:49px}
+  #viewer{top:auto;bottom:6px;right:6px}
+  #ledger{top:auto;bottom:6px;left:99px;padding:0;width:44px;font-size:0;gap:0}
+  #weather{bottom:56px}
+  html[lang=en] #ledger{left:118px}
+  #landmarks .locate{padding-inline:3px;gap:2px}
+}
+@container (max-width:690px){
+  #landmarks .locate{flex:1 1 auto;flex-direction:column;gap:0;padding:1px 2px;min-height:48px}
+  #landmarks .locate span{font-size:14px}
+  #landmarks .locate svg{width:23px;height:23px}
+}
+@container (max-width:415px){
+  html[lang=en] #landmarks .locate{font-size:14px;letter-spacing:-.25px}
+}
+@container (max-width:365px){
+  #landmarks{left:2px;right:2px;gap:2px}
+  #landmarks .locate{font-size:14px;padding-inline:0}
+  html[lang=en] #landmarks .locate{font-size:12px;letter-spacing:-.4px}
+}
+@media(max-height:420px) and (orientation:landscape){
+  #landmarks .locate{font-size:14px}
+  #landmarks .locate svg{display:none}
+  #weather{bottom:54px;font-size:13px;padding:2px}
+}
+#flight.reveal{white-space:normal;width:max-content;max-width:94%;background:#10334f;border:2px solid #ffd879}
+.flip{display:grid;flex:none;perspective:300px}
+#flight .flip svg{grid-area:1/1;width:64px;height:64px;backface-visibility:hidden;animation:none}
+#flight .flip svg:first-child{transform:rotateY(180deg)}
+@media(prefers-reduced-motion:no-preference){
+  #flight .flip svg:first-child{animation:flip-away .55s ease-in-out}
+  #flight .flip svg:last-child{animation:flip-open .55s ease-in-out}
+}
+@keyframes flip-away{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes flip-open{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}

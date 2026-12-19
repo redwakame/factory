@@ -8,8 +8,13 @@
   const spiritGlow={luck:'#fff09cd9',jinx:'#efd5ffd9',keeper:'#9cffd9ed'};
   const facadeAura={luck:'#ffdf48',jinx:'#6b579a'};
   const buildings=[['land',1.15],['cottage',1.22],['house',1.54],['hotel',1.87]];
-  const tokenEdges={barrier:'#a03d28',redlight:'#a03d28',
-    envelope:'#0c6c58',kit:'#0c6c58',star:'#0c6c58'};
+  const tokenEdges={barrier:'#a03d28',redlight:'#a03d28'};
+  const pinEdge={luck:'#b8650f',jinx:'#5c298c',keeper:'#14745d',mystery:'#194268'};
+  function mapPins(g){
+    const pins=[...g.walkers];
+    if(g.pickup)pins.push([g.pickup.i,'mystery']);
+    return pins;
+  }
   function prepare(){
     const art={};
     for(const type of ['tree','cottage','house','hotel','tower']){
@@ -26,7 +31,7 @@
       sprites['aura'+kind]=glow;
     }
     for(let i=0;i<4;i++)art['pawn'+i]=mascot(i);
-    for(const key of ['tree','police','bag','home','jail','chance','fate','shrine',...Object.keys(spiritGlow),...Object.keys(tokenEdges)])art[key]=icon(key);
+    for(const key of ['tree','police','bag','home','jail','chance','fate',...Object.keys(pinEdge),...Object.keys(tokenEdges)])art[key]=icon(key);
     return Promise.all(Object.entries(art).map(([key,svg])=>new Promise((resolve,reject)=>{
       const img=new Image();
       img.onload=()=>{
@@ -64,8 +69,8 @@
     decor.push([k%6?'tree'+k%3:'tree',x,y,.62+rand()*.65]);
   }
   const tileStyles={
-    start:['#ffe98f','★'],chance:['#ffc12d','chance'],fate:['#b490ef','fate'],
-    shop:['#7ec8be','bag'],jail:['#91a4bd','jail'],shrine:['#203664','shrine']
+    start:['#ffe98f','★'],chance:['#ffb416','chance'],fate:['#bc7aff','fate'],
+    shop:['#7ec8be','bag'],jail:['#91a4bd','jail']
   };
   const decks=board.filter(t=>t.kind==='chance'||t.kind==='fate');
   function poly(c,pts,fill,stroke=null,line=1) {
@@ -109,7 +114,7 @@
   }
   function deckSign(c,t,x,y,size,withIcon){
     const chance=t.kind==='chance',gold=chance?'#ffcf51':'#eed3ff';
-    const caption=Paris.labels[t.kind][document.documentElement.lang==='en'?1:0];
+    const caption='#'+(t.i+1)+' '+Paris.labels[t.kind][document.documentElement.lang==='en'?1:0];
     const iconSpace=withIcon?size*1.85:0;
     c.font='bold '+size+'px system-ui, sans-serif';
     c.textAlign='center';c.textBaseline='middle';
@@ -151,7 +156,7 @@
         c.strokeRect(x(t)-d/2,y(t)-d/2,d,d);
       }
       if(big&&cell>12){
-        c.fillStyle=owner<0&&t.kind!=='shrine'?'#2f3552':'white'; c.font='bold 10px sans-serif';
+        c.fillStyle=owner<0?'#2f3552':'white'; c.font='bold 10px sans-serif';
         c.textAlign='center'; c.textBaseline='middle';
         c.fillText(owner<0?t.i+1:g.estate[t.i].landmark?'★':badge(owner)[0],x(t),y(t));
       }
@@ -161,9 +166,45 @@
         c.fillStyle=tokenEdges[token];c.fill();c.strokeStyle='#fff9dd';c.lineWidth=1;c.stroke();
       }
     }
-    if(cell>=6.4){
-      const size=clamp(cell*1.52,10,16);
-      decks.forEach((t,i)=>deckSign(c,t,w/2,h/2+(i?1:-1)*size*.95,size,true));
+    // Use the actual tile location, rather than placing the two decks at
+    // the centre of the mini-map. Tiny maps still get contrasting markers.
+    for(const t of decks){
+      const size=clamp(cell*1.65,9,28);
+      const dx=t.x<10?1:-1,dy=t.y<0?1:-1;
+      const cx=x(t)+dx*size*.8,cy=y(t)+dy*size*.35;
+      if(big&&cell>=8){
+        deckSign(c,t,w/2,h/2-dy*clamp(cell,10,17),clamp(cell*.90,10,15),true);
+      }
+      image(c,t.kind,cx,cy+size*.5,size);
+    }
+    const markers=[];
+    for(const [i,kind] of mapPins(g)){
+      const t=board[i],size=clamp(cell*2.35,big?18:10,34);
+      const a=x(t),b=y(t),dx=Math.sign(t.x-10),dy=Math.sign(t.y);
+      // Keep adjacent pins spread out, including those around a corner.
+      let px,py;
+      for(const [ox,oy] of [[.51,.68],[1.36,.55],[.1,1.6],[2.25,.75],[-.65,1.7],[-.65,-.85]]){
+        px=clamp(a+dx*size*ox,size*.54,w-size*.54);
+        py=clamp(b+dy*size*oy,size*.54,h-size*.54);
+        if(markers.every(m=>Math.hypot(m.x-px,m.y-py)>size))break;
+      }
+      c.beginPath();c.moveTo(a,b);c.lineTo(px,py);
+      c.lineWidth=1.8;c.strokeStyle=pinEdge[kind];c.stroke();
+      c.beginPath();c.arc(px,py,size*.49,0,2*Math.PI);
+      c.fillStyle=spiritGlow[kind]?'#fffadc':'#ffe06d';c.fill();
+      c.strokeStyle=pinEdge[kind];c.lineWidth=1.4;c.stroke();
+      image(c,kind,px,py+size*.5,size);
+      markers.push({i,x:px,y:py});
+    }
+    if(big){
+      // The modal already exposes accessible buttons for all the lots.
+      canvas.onclick=e=>{
+        const rect=canvas.getBoundingClientRect();
+        const distance=m=>Math.hypot(e.clientX-rect.left-m.x,e.clientY-rect.top-m.y);
+        const hit=markers.sort((a,b)=>distance(a)-distance(b))[0];
+        if(hit&&distance(hit)<=22)
+          canvas.parentElement.querySelector('[data-go="tile-'+hit.i+'"]')?.click();
+      };
     }
     for(const p of g.players.filter(p=>!p.out).sort((a,b)=>(a.id===g.turn)-(b.id===g.turn))){
       const t=board[p.pos];
@@ -244,16 +285,17 @@
   }
   function pathTile(c,t,x,y,u,owner,token,blockOwner,backwards){
     const [bg,mark]=tileStyles[t.kind]||['#ffefd9',''];
-    const edge=colors[owner]||(mark==='shrine'?'#aa7026':'#af9470');
+    const deck=t.kind==='chance'||t.kind==='fate';
+    const edge=colors[owner]||(deck?(t.kind==='chance'?'#9a4909':'#592b8c'):'#af9470');
     diamond(c,x,y+u*.082,u,'#b59675','#917959');
-    diamond(c,x,y,u,washes[owner]||bg,edge,owner>=0?4:1.2);
-    diamond(c,x,y,u*.91,null,owner===0?'#ffe364':mark==='shrine'?'#ffda71':'#ffffffbf',owner===0?3:1.8);
+    diamond(c,x,y,u,washes[owner]||bg,edge,owner>=0?4:deck?3:1.2);
+    diamond(c,x,y,u*.91,null,owner===0?'#ffe364':deck?'#fff4bb':'#ffffffbf',owner===0?3:1.8);
     if(blockOwner!=null){
       const split=mark.length>1, size=Math.max(22,u*.72);
-      const cx=x+(split?.27:0)*u;
-      if(split)image(c,mark,x-u*.34,y+.21*u,u*.5);
-      image(c,'barrier',cx,y+size*.28,size);
-      label(c,badge(blockOwner),cx,y+.16*u,clamp(u*.23,10,16),'white',colors[blockOwner],'#fff9dd',blockOwner);
+      const cx=x+(split?.34:0)*u;
+      if(split)image(c,mark,x-u*.34,y+.21*u,u*.62);
+      image(c,'barrier',cx,y+size*.12,size);
+      label(c,badge(blockOwner),cx,y+.19*u,clamp(u*.23,10,16),'white',colors[blockOwner],'#fff9dd',blockOwner);
       return;
     }
     if(owner>=0){
@@ -274,7 +316,7 @@
       u*=.81;
     }
     if(mark.length>1){
-      const size=mark==='shrine' ? .86 : .74;
+      const size=deck ? .9 : .74;
       image(c,mark,x,y+u*size*.42,u*size);
     }
     else if(mark){
@@ -297,6 +339,42 @@
     const length=.5-.38/Math.abs(dx),width=.21/Math.abs(dx);
     poly(c,[step(-length,-width),step(-length,width),step(length,width),step(length,-width)],
       colors[owner]||'#e7cb9e',owner<0?'#ac875c':'#fff6da',1.1);
+  }
+
+  // A pin points from the park to the tile. Keep the roadblock, owner
+  // and house visible, including both sides of a sharp corner.
+  function pinLayout(t,x,y,u){
+    const corner=Math.abs(t.y)===1;
+    const size=clamp(u*(corner?.82:.96),26,96);
+    const side=Math.sign(10-t.x),dir=-Math.sign(t.y);
+    const px=x+side*(corner?.84:Math.abs(t.y)===9?.37:.69)*u;
+    const py=y+dir*(corner?.02:.84)*u;
+    return {px,py,size};
+  }
+  function drawPin(c,t,kind,x,y,u,wave){
+    const edge=pinEdge[kind];
+    const {px,py,size}=pinLayout(t,x,y+wave,u);
+    const halo=c.createRadialGradient(px,py,size*.3,px,py,size*.77);
+    halo.addColorStop(0,'#ffffee');halo.addColorStop(.5,spiritGlow[kind]||'#ffd03fec');
+    halo.addColorStop(1,'#ffffff00');
+    c.fillStyle=halo;c.fillRect(px-size,py-size,size*2,size*2);
+    c.save();c.translate(px,py);
+    const dx=x-px,dy=y-py;
+    c.rotate(Math.atan2(dy,dx));
+    const tip=Math.hypot(dx,dy)-u*.28;
+    poly(c,[[tip,-.02*size],[.23*size,-.21*size],[.23*size,.21*size]],'#fff6c8',edge,2);
+    c.restore();
+    c.beginPath();c.arc(px,py,size*.49,0,Math.PI*2);
+    c.fillStyle=spiritGlow[kind]?'#fff9d9':'#ffdf69';
+    c.fill();c.lineWidth=2;c.strokeStyle=edge;c.stroke();
+    image(c,kind,px,py+size*.48,size);
+    if(!spiritGlow[kind]){
+      const s=size*.15,a=px+size*.35,b=py-size*.38;
+      poly(c,[[a,b-s],[a+s*.27,b-s*.26],[a+s,b],[a+s*.27,b+s*.26],
+        [a,b+s],[a-s*.27,b+s*.26],[a-s,b],[a-s*.27,b-s*.26]],'#fffbd0','#b86208',1.1);
+    }
+    const half=Math.max(20,size*.48);
+    return {i:t.i,bounds:[px-half,py-half,px+half,py+half]};
   }
   function spirit(c,p,x,y,width){
     const {kind,left}=p.spirit;
@@ -495,15 +573,23 @@
         const half=c.measureText(txt).width*.5+size*.41;
         this.hits.unshift({i,bounds:[x-half,cy-size*.68,x+half,cy+size*.68]});
       }
+      const pins=mapPins(g);
       for(const t of decks){
         const x=X(t.x),y=Y(t.y);
         if(!visible(x,y))continue;
         const dir=t.y<0?1:-1,occupied=group.has(t);
-        // Leave the head of a visiting pawn clear of the sign above Fate.
-        const cx=x+dir*(dir<0&&occupied?1.53:.66)*u,cy=y+dir*.86*u;
+        // Check both sides of the start / jail corner, including the reverse route.
+        const size=clamp(u*.27,12,21);
+        const markers=pins.map(([i])=>pinLayout(board[i],X(board[i].x),Y(board[i].y),u));
+        const offsets=[[dir<0&&occupied?1.6:.8,1.02],[1.7,1.02],[2.7,1.02],[2.1,1.2],[2.65,.82],[3.65,1.02],
+          [2.7,1.6],[3.65,1.6],[1.6,2.15],[3.8,2.2]];
+        const [dx,dy]=offsets.find(([a,b])=>markers.every(({px,py,size:r})=>
+          Math.abs(x+dir*a*u-px)>size*4.1+r*.5+2||Math.abs(y+dir*b*u-py)>size*.81+r*.5+u*.05+2
+        ))||offsets.at(-1);
+        const cx=x+dir*dx*u,cy=y+dir*dy*u;
         c.beginPath();c.moveTo(x+dir*u*.32,y+dir*u*.29);c.lineTo(cx,cy);
         c.strokeStyle=t.kind==='chance'?'#844311':'#4c2871';c.lineWidth=3;c.stroke();
-        this.hits.unshift(deckSign(c,t,cx,cy,clamp(u*.26,12,20),occupied));
+        this.hits.unshift(deckSign(c,t,cx,cy,size,true));
       }
       const animate=!this.motion.matches&&!document.hidden&&g.phase!=='over';
       let hasSpirit=false;
@@ -550,6 +636,13 @@
             hasSpirit=true;
           }
         });
+      }
+      for(const [i,kind] of pins){
+        const t=board[i],x=X(t.x),y=Y(t.y);
+        if(!visible(x,y))continue;
+        const wave=animate?Math.sin(performance.now()*.003+i)*u*.047:0;
+        this.hits.unshift(drawPin(c,t,kind,x,y,u,wave));
+        hasSpirit=true;
       }
       // Idle animation only for visible companions. Movement already redraws each frame.
       if(hasSpirit&&animate&&!this.moving&&!this.timer){

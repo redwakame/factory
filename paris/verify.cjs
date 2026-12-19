@@ -37,6 +37,8 @@ function checkLot(e,owner,level,landmark=false){
 function clean(limit) {
   const g=new Game(seeded(64),limit);
   g.road.clear();
+  g.walkers.clear();
+  g.pickup=null;
   g.rng=()=>0;
   return g;
 }
@@ -54,31 +56,40 @@ function skipShop(g) {
   assert.ok(g.decide(false));
 }
 
-// The dice are fixed at 1+1. Track the separate draw so passing and
-// repeated clicks cannot silently advance the random stream.
-function visitShrine(g,kind,i=tiles('shrine')[0].i) {
-  const p=g.active, old=p.spirit, rng=g.rng;
-  const roll={luck:0,jinx:.4,keeper:.8}[kind];
-  let draws=0;
-  g.road.clear();
-  p.pos=wrap(i-2);
-  assert.equal(g.roll().at(-1),i);
-  g.rng=()=>{draws++;return roll??0;};
-  assert.ok(g.land());
-  assert.equal(g.phase,'offer');
-  assert.equal(g.offer.kind,'shrine');
-  for(const bad of [0,1,'keeper',null])assert.equal(g.decide(bad),false);
-  assert.equal(draws,0);
-  assert.equal(p.spirit,old);
-  assert.ok(g.decide(kind!==null));
+function visitWalker(g,kind,i=5) {
+  g.walkers.clear();
+  g.walkers.set(i,kind);
+  landOn(g,i);
+  assert.equal(g.walkers.has(i),false);
+  assert.deepEqual(g.active.spirit,{kind,left:3});
+  assert.equal(g.offer.kind,'buy');
+  assert.ok(g.decide(false));
   assert.equal(g.phase,'end');
-  assert.equal(g.offer,null);
-  assert.equal(g.decide(true),false);
-  assert.equal(g.decide(false),false);
-  assert.equal(draws,kind===null?0:1);
-  if(kind===null)assert.equal(p.spirit,old);
-  else assert.deepEqual(p.spirit,{kind,left:3});
-  g.rng=rng;
+}
+
+function checkMap(g) {
+  for(const [i,k] of g.road){
+    assert.ok(k==='barrier'||k==='redlight');
+    assert.equal(board[i].kind,'plot');
+  }
+  if(g.pickup!==null){
+    const {i,kind}=g.pickup;
+    assert.ok(kind==='envelope'||kind==='kit');
+    assert.equal(board[i].kind,'plot');
+    assert.equal(g.walkers.has(i)||g.road.has(i),false);
+  }
+  const kinds=[...g.walkers.values()];
+  for(const i of g.walkers.keys()){
+    assert.equal(board[i].kind,'plot');
+    assert.equal(g.road.has(i),false);
+  }
+  for(const p of g.players)if(p.spirit){
+    assert.ok([1,2,3].includes(p.spirit.left));
+    kinds.push(p.spirit.kind);
+  }
+  assert.ok(kinds.length<=2);
+  assert.equal(new Set(kinds).size,kinds.length);
+  assert.ok(kinds.every(k=>['luck','jinx','keeper'].includes(k)));
 }
 
 // Advance through the other seats using real turn transitions.
@@ -88,6 +99,8 @@ function sameSeatAgain(g) {
   for(let n=0;n<4;n++){
     assert.ok(g.next());
     assert.equal(g.phase,'roll');
+    g.walkers.clear();
+    g.pickup=null;
     if(n<3)skipShop(g);
   }
   assert.equal(g.turn,original);
@@ -96,13 +109,13 @@ function sameSeatAgain(g) {
 test('board indexing, bilingual labels, jail and distinct owner tags',()=>{
   assert.equal(N,40);
   assert.equal(new Set(board.map(t=>t.x+','+t.y)).size,40);
-  assert.equal(tiles('plot').length,30);
-  assert.deepEqual(tiles('shrine').map(t=>t.i),[5,15,25,35]);
+  assert.equal(tiles('plot').length,34);
+  for(const i of [5,15,25,35])assert.equal(board[i].kind,'plot');
   assert.deepEqual(tiles('chance').map(t=>t.i),[2]);
   assert.deepEqual(tiles('fate').map(t=>t.i),[22]);
   assert.equal(districts.length,4);
   for(let d=0;d<4;d++){
-    assert.equal(tiles('plot').filter(t=>t.district===d).length,[7,8,7,8][d]);
+    assert.equal(tiles('plot').filter(t=>t.district===d).length,[8,9,8,9][d]);
     bilingual(districts[d]);
   }
   assert.deepEqual([0,10,20,30].map(i=>board[i].kind),['start','shop','jail','shop']);
@@ -267,13 +280,13 @@ test('a bankrupt traveler stops at the first landmark before later fees, pickups
   const g=clean(), p=g.active;
   for(const i of [3,4])g.estate[i]={owner:i-2,level:3,kind:'hotel',landmark:true};
   g.bless('keeper');
-  g.road.set(5,'envelope');
+  g.pickup={i:6,kind:'envelope'};
   g.blocks.set(6,3);
   p.pos=1;
   p.cash=17;
   const revenue=g.players[1].cash;
   assert.ok(g.roll(7));
-  if(g.roadEvent)assert.ok(g.chooseRoad('collect'));
+  assert.equal(g.roadEvent,null);
   assert.ok(g.land());
   assert.equal(p.pos,3);
   assert.deepEqual(g.path,[2,3]);
@@ -283,7 +296,7 @@ test('a bankrupt traveler stops at the first landmark before later fees, pickups
   assert.equal(p.totals.fees,17);
   assert.equal(g.players[1].cash,revenue+17);
   assert.equal(g.players[2].totals.rent,0);
-  assert.equal(g.road.get(5),'envelope');
+  assert.deepEqual(g.pickup,{i:6,kind:'envelope'});
   assert.equal(g.blocks.get(6),3);
   assert.equal(g.phase,'end');
   assert.ok(g.next());
@@ -788,75 +801,188 @@ test('flying skips crossings, mystery gift supplies two items, shields stay auto
   assert.equal(g.players[1].totals.rent,0);
 });
 
-test('one street event per district, two good and two bad, refresh after two rounds',()=>{
-  const check=g=>{
-    const pos=[...g.road.keys()],kinds=[...g.road.values()];
-    assert.equal(pos.length,4);
-    assert.deepEqual(new Set(pos.map(i=>board[i].district)),new Set([0,1,2,3]));
-    assert.ok(pos.every(i=>i%10!==0&&!g.blocks.has(i)&&g.players.every(p=>p.pos!==i)));
-    assert.equal(kinds.filter(k=>k==='barrier').length,1);
-    assert.equal(kinds.filter(k=>k==='redlight').length,1);
-    assert.equal(kinds.filter(k=>['kit','star','envelope'].includes(k)).length,2);
-  };
-  for(let seed=0;seed<32;seed++){
-    const g=new Game(seeded(seed));
-    check(g);
-    const old=new Map(g.road);
+test('two randomized opening spirits, one pickup, roadworks and a red light, with two-round rotation',()=>{
+  const front=new Set(),back=new Set(),spots=new Set(),gifts=new Set();
+  for(let seed=0;seed<64;seed++){
+    const g=new Game(seeded(Math.imul(seed,2654435761)));
+    checkMap(g);
+    assert.deepEqual([...g.road.values()].sort(),['barrier','redlight']);
+    const old=new Map(g.road),opening=new Map(g.walkers),gift={...g.pickup};
+    const [ahead,behind]=[...opening.keys()].sort((a,b)=>a-b);
+    assert.equal(opening.size,2);
+    assert.ok(ahead>=3&&ahead<=6&&N-behind>=3&&N-behind<=6);
+    assert.ok(['luck','keeper'].includes(opening.get(ahead)));
+    assert.ok(g.players.every(p=>!p.spirit));
+    front.add(ahead);back.add(behind);
+    assert.ok(g.pickup);
+    assert.ok(gift.i>=3&&gift.i<=9);
+    for(const i of old.keys())assert.ok(i>Math.max(6,gift.i)&&i<N-6);
+    assert.equal(old.has(21),false,'the opening flight to Fate should have a clear approach');
+    spots.add(gift.i);gifts.add(gift.kind);
+    // Repeatedly decline a vacant lot on an unobstructed stretch.
+    const destination=tiles('plot').find(({i})=>i>1&&!old.has(i)&&!old.has(i-1)&&!opening.has(i)&&gift.i!==i).i;
     for(let turn=0;turn<8;turn++){
-      // Choose a vacant plot with a clear approach, leaving all markers intact.
-      const destination=tiles('plot').find(t=>t.i>1&&!old.has(t.i)&&!old.has(t.i-1)).i;
       g.active.pos=destination-2;
       assert.deepEqual(g.roll(2),[destination-1,destination]);
       assert.ok(g.land());
       assert.ok(g.decide(false));
       assert.ok(g.next());
-      if(turn<7)assert.deepEqual(g.road,old);
+      assert.equal(g.round,1+Math.floor((turn+1)/4));
+      assert.deepEqual(g.pickup,gift);
+      if(turn<7){
+        assert.deepEqual(g.road,old);
+        assert.deepEqual(g.walkers,opening);
+      }
     }
-    assert.equal(g.round,3);
-    check(g);
-    for(const i of old.keys())assert.ok(!g.road.has(i));
-    g.blocks.set(1,0);
-    g.scatter();
-    check(g);
+    assert.equal(g.walkers.size,2);
+    assert.notDeepEqual(g.walkers,opening);
+    assert.deepEqual([...g.road.values()].sort(),['barrier','redlight']);
+    assert.notDeepEqual(g.road,old);
+    checkMap(g);
   }
+  for(const locations of [front,back,spots])assert.ok(locations.size>1);
+  assert.deepEqual(gifts,new Set(['envelope','kit']));
 });
 
-test('all four shrines defer a single draw until accepted, or skip without resetting an active spirit',()=>{
-  for(const {i} of tiles('shrine')){
+test('only a direct or roadblock stop claims the pickup, then the next round refills once',()=>{
+  for(const seat of [0,1,2,3])for(const kind of ['envelope','kit'])for(const action of ['pass','stop','block']){
     const g=clean();
-    visitShrine(g,null,i);
-    assert.equal(g.active.spirit,null);
-    for(const kind of ['luck','jinx','keeper']){
-      const h=clean();
-      visitShrine(h,kind,i);
-      sameSeatAgain(h);
-      visitShrine(h,null,i);
-      sameSeatAgain(h);
-      assert.deepEqual(h.active.spirit,{kind,left:2});
+    g.turn=seat;
+    const p=g.active;
+    const gift={i:3,kind};
+    g.pickup={...gift};
+    p.pos=action==='block'?2:0;
+    if(action==='block')assert.ok(g.use('barrier',3));
+    const stock=()=>Object.keys(prices).reduce((n,k)=>n+p[k],0);
+    const cash=p.cash,items=stock();
+    assert.ok(g.roll(action==='block'?0:action==='stop'?3:4));
+    assert.equal(g.roadEvent,null);
+    assert.ok(g.land());
+    assert.equal(g.land(),false);
+    const claimed=action!=='pass';
+    assert.equal(p.pos,claimed?3:4);
+    assert.equal(p.cash,cash+360*Number(claimed&&kind==='envelope'));
+    assert.equal(stock(),items-Number(action!=='block')+Number(claimed&&kind==='kit'));
+    assert.equal(g.offer.kind,'buy');
+    assert.ok(g.decide(false));
+    for(let i=seat+1;i<=4;i++){
+      assert.deepEqual(g.pickup,claimed?null:gift);
+      assert.ok(g.next());
+      if(i<4){
+        assert.equal(g.round,1);
+        skipShop(g);
+      }
+    }
+    assert.equal(g.round,2);
+    assert.ok(g.pickup);
+    if(!claimed)assert.deepEqual(g.pickup,gift);
+    checkMap(g);
+  }
+});
+
+test('CPU targeting and lucky rerolls never inspect a face-down pickup before landing',()=>{
+  for(const seat of [1,2,3]){
+    const g=clean();
+    g.turn=seat;
+    g.easy=false;
+    g.active.gift=0;
+    let revealed=false;
+    g.pickup={i:3,get kind(){
+      assert.ok(revealed,'pickup contents leaked during a decision');
+      return 'envelope';
+    }};
+    g.landingScore(3);
+    g.cpuPrepare();
+    const cash=g.active.cash;
+    assert.ok(g.roll(3));
+    revealed=true;
+    assert.ok(g.land());
+    assert.equal(g.active.cash,cash+360);
+  }
+});
+
+test('passing a walker leaves it in place, precision dice and a planted roadblock collect the marked spirit',()=>{
+  for(const reverse of [false,true])for(const block of [false,true]){
+    const g=new Game(seeded(64));
+    const i=[...g.walkers.keys()].find(pos=>reverse?pos>N/2:pos<N/2);
+    const kind=g.walkers.get(i);
+    if(reverse)assert.ok(g.use('reverse'));
+    if(block)assert.ok(g.use('barrier',i));
+    assert.equal(g.roll(block?8:reverse?N-i:i).at(-1),i);
+    assert.ok(!g.roadEvent);
+    assert.ok(g.land());
+    assert.deepEqual(g.active.spirit,{kind,left:3});
+    assert.equal(g.walkers.has(i),false);
+    checkMap(g);
+  }
+  for(const kind of ['luck','jinx','keeper'])for(const action of ['pass','precision','block']){
+    const g=clean();
+    g.walkers.set(5,kind);
+    if(action==='block'){
+      assert.ok(g.use('barrier',5));
+      g.round=3;
+      g.scatter();
+      assert.equal(g.walkers.get(5),kind);
+      checkMap(g);
+      g.road.clear();
+    }
+    assert.equal(g.roll(action==='precision'?5:6).at(-1),action==='pass'?6:5);
+    assert.ok(g.land());
+    if(action==='pass'){
+      assert.equal(g.active.spirit,null);
+      assert.equal(g.walkers.get(5),kind);
+    }else{
+      assert.deepEqual(g.active.spirit,{kind,left:3});
+      assert.equal(g.walkers.has(5),false);
+      assert.equal(g.blocks.has(5),false);
+      assert.equal(g.offer.kind,'buy');
     }
   }
 });
 
-test('three distinct spirits fill the table; the remaining seat can only skip',()=>{
-  const g=clean(),kinds=['luck','jinx','keeper'];
-  for(const [index,kind] of kinds.entries()){
-    assert.deepEqual(new Set(g.spirits()),new Set(kinds.slice(index)));
-    visitShrine(g,kind);
-    assert.ok(g.next());
+test('walkers on property grant their benefit before purchase and rent',()=>{
+  for(const kind of ['luck','keeper','jinx']){
+    const g=clean(),p=g.active;
+    g.walkers.set(plot,kind);
+    if(kind!=='keeper')g.estate[plot].owner=1;
+    const cash=p.cash;
+    landOn(g,plot);
+    assert.deepEqual(p.spirit,{kind,left:3});
+    assert.equal(g.walkers.has(plot),false);
+    if(kind==='keeper'){
+      assert.equal(g.offer.kind,'buy');
+      assert.ok(g.decide(true));
+      checkLot(g.estate[plot],p.id,1);
+      assert.equal(p.cash,cash-board[plot].price);
+      assert.equal(g.offer.kind,'build');
+    }else assert.equal(cash-p.cash,Math.round(g.rent(plot)*(kind==='luck'?.5:1.4)));
   }
-  assert.deepEqual(g.spirits(),[]);
-  for(const kind of kinds)assert.equal(g.bless(kind),false);
-  landOn(g,5);
-  assert.equal(g.offer.kind,'shrine');
-  g.rng=()=>assert.fail('no spirit was available to draw');
-  assert.equal(g.cpuChoice(),false);
-  assert.equal(g.decide(true),false);
-  assert.ok(g.decide(false));
-  assert.equal(g.active.spirit,null);
-  assert.deepEqual(g.players.slice(0,3).map(p=>p.spirit),kinds.map(kind=>({kind,left:3})));
 });
 
-test('occupied spirits cannot be stolen by any chance or fate option',()=>{
+test('events collect matching walkers and cannot exceed the two-spirit cap',()=>{
+  const g=clean();
+  g.walkers.set(5,'luck');
+  g.walkers.set(35,'jinx');
+  assert.equal(g.bless('keeper'),false);
+  assert.ok(g.bless('luck'));
+  assert.equal(g.walkers.has(5),false);
+  checkMap(g);
+  assert.ok(g.bless('keeper'));
+  assert.deepEqual(g.active.spirit,{kind:'keeper',left:3});
+  g.turn=1;
+  assert.equal(g.bless('keeper'),false);
+  assert.equal(g.bless('luck'),false);
+  assert.ok(g.bless('jinx'));
+  assert.equal(g.walkers.size,0);
+  g.scatter();
+  checkMap(g);
+  assert.equal(g.walkers.size,0);
+  g.turn=2;
+  for(const kind of ['luck','keeper','jinx'])assert.equal(g.bless(kind),false);
+  assert.equal(g.active.spirit,null);
+});
+
+test('chance and fate respect rival spirits, visible walkers and the two-spirit cap',()=>{
   for(const deck of ['chance','fate'])for(const card of events[deck]){
     for(const [n,{effect}] of card.choices.entries()){
       if(!['luck','jinx'].includes(effect))continue;
@@ -869,6 +995,17 @@ test('occupied spirits cannot be stolen by any chance or fate option',()=>{
       assert.deepEqual(g.active.spirit,{kind:'keeper',left:3});
       assert.deepEqual(g.players[2].spirit,{kind:effect,left:1});
       assert.equal(g.phase,'end');
+      for(const match of [true,false]){
+        const h=clean();
+        h.walkers.set(5,'keeper');
+        h.walkers.set(35,match?effect:effect==='luck'?'jinx':'luck');
+        h.decks[deck].push(card);
+        landOn(h,tiles(deck)[0].i);
+        assert.ok(h.decide(n));
+        assert.deepEqual(h.active.spirit,match?{kind:effect,left:3}:null);
+        assert.equal(h.walkers.has(35),!match);
+        checkMap(h);
+      }
     }
   }
 });
@@ -882,7 +1019,7 @@ test('transfer swaps spirits or passes Jinx to an unaccompanied rival without re
     const p=g.active,target=g.players[(seat+1)%4];
     const out=g.players.find(q=>q.id!==0&&q!==p&&q!==target);
     assert.equal(g.use('transfer',target.id),false);
-    visitShrine(g,'jinx');
+    visitWalker(g,'jinx');
     sameSeatAgain(g);
     skipShop(g);
     sameSeatAgain(g);
@@ -934,9 +1071,8 @@ test('transfer cards are obtainable from gifts and street kits',()=>{
     g.rng=()=>(pool.indexOf('transfer')+.5)/pool.length;
     if(source==='gift')assert.ok(g.use('gift'));
     else{
-      g.road.set(1,'kit');
-      assert.ok(g.roll(2));
-      assert.ok(g.chooseRoad('collect'));
+      g.pickup={i:3,kind:'kit'};
+      assert.ok(g.roll(3));
       assert.ok(g.land());
     }
     assert.equal(p.transfer,source==='gift'?3:2);
@@ -950,7 +1086,7 @@ test('three own turns per spirit, escalating luck, rent transfer, income and sho
     const owner=g.players[1];
     g.estate[i]={owner:1,level:0,kind:'land'};
     assert.equal(luckLevel(p),0);
-    visitShrine(g,kind);
+    visitWalker(g,kind);
     for(let left=3;left>0;left--){
       const old=p.cash;
       sameSeatAgain(g);
@@ -989,7 +1125,7 @@ test('all seats get one free upgrade per keeper landing, even with zero cash',()
     const p=g.active, stages=['land','house','cafe','hotel'];
     g.estate[plot].owner=p.id;
     p.cash=0;
-    visitShrine(g,'keeper',tiles('shrine')[seat].i);
+    visitWalker(g,'keeper',seat*10+5);
     for(let level=1;level<=3;level++){
       sameSeatAgain(g);
       assert.deepEqual(p.spirit,{kind:'keeper',left:4-level});
@@ -1035,7 +1171,7 @@ test('keeper allows one optional paid upgrade, with no refund, double charge or 
     g.estate[plot]={owner:p.id,level:initial,kind:stages[initial]};
     const price=types[stages[initial+2]].cost;
     p.cash=price;
-    visitShrine(g,'keeper',25);
+    visitWalker(g,'keeper',25);
     sameSeatAgain(g);
     landOn(g,plot);
     assert.equal(p.cash,price);
@@ -1162,7 +1298,7 @@ test('all three cashless opponents target their own lot with precision dice unde
     p.gift=0; // No competing pre-roll gift action.
     p.taxi=1;
     g.estate[11]={owner:seat,level:2,kind:'cafe'};
-    visitShrine(g,'keeper');
+    visitWalker(g,'keeper');
     sameSeatAgain(g);
     g.road.clear();
     g.rng=()=>.25;
@@ -1180,7 +1316,7 @@ test('all three cashless opponents target their own lot with precision dice unde
 
 test('keeper skips passed lots and full hotels become landmarks',()=>{
   const g=clean(),p=g.active;
-  visitShrine(g,'keeper');
+  visitWalker(g,'keeper');
   sameSeatAgain(g);
   g.estate[3].owner=p.id;
   g.estate[4]={owner:p.id,level:3,kind:'hotel'};
@@ -1199,7 +1335,7 @@ test('keeper grants a free house on purchase, including stops at a self-placed r
       const g=clean();
       while(g.turn!==seat){skipShop(g);assert.ok(g.next());}
       const p=g.active;
-      visitShrine(g,'keeper');
+      visitWalker(g,'keeper');
       sameSeatAgain(g);
       const cash=p.cash=action==='unaffordable'?cost-1:action==='exact'?cost:cost+extra;
       if(blocked){
@@ -1246,9 +1382,9 @@ test('a new spirit replaces the previous effect and starts a fresh three-turn te
   for(const previous of kinds)for(const next of kinds){
     if(previous===next)continue;
     const g=clean(),p=g.active;
-    visitShrine(g,previous);
+    visitWalker(g,previous);
     sameSeatAgain(g);
-    visitShrine(g,next);
+    visitWalker(g,next);
     const cash=p.cash;
     sameSeatAgain(g);
     assert.deepEqual(p.spirit,{kind:next,left:3});
@@ -1266,21 +1402,21 @@ test('a new spirit replaces the previous effect and starts a fresh three-turn te
 test('a block before an encounter hides it; stopping or arrest preserves a later block',()=>{
   const g=clean();
   g.blocks.set(1,1);
-  g.road.set(2,'star');
+  g.road.set(3,'redlight');
   assert.deepEqual(g.roll(4),[1]);
   assert.equal(g.roadEvent,null);
   assert.ok(g.land());
-  assert.equal(g.road.get(2),'star');
+  assert.equal(g.road.get(3),'redlight');
   assert.equal(g.blocks.size,0);
-  for(const action of ['stop','rush','collect']){
+  for(const action of ['stop','rush','sweep']){
     const h=clean();
-    h.road.set(1,action==='collect'?'envelope':'redlight');
+    h.road.set(1,action==='sweep'?'barrier':'redlight');
     h.blocks.set(4,1);
     assert.deepEqual(h.roll(6),[1,2,3,4]);
     assert.ok(h.chooseRoad(action));
     assert.ok(h.land());
-    assert.equal(h.active.pos,{stop:1,rush:20,collect:4}[action]);
-    assert.equal(h.blocks.has(4),action!=='collect');
+    assert.equal(h.active.pos,{stop:1,rush:20,sweep:4}[action]);
+    assert.equal(h.blocks.has(4),action!=='sweep');
     assert.equal(h.road.size,0);
   }
 });
@@ -1299,7 +1435,7 @@ test('snow halves and rounds up four subsequent moves, then restores full distan
     const path=g.roll(5);
     assert.equal(path.length,left?3:5);
     assert.ok(g.land());
-    if(left)assert.ok(g.decide(false));
+    assert.ok(g.decide(false));
   }
 });
 
@@ -1396,12 +1532,11 @@ test('forward laps pay once; reversing across Start or visiting jail does not',(
   assert.equal(j.active.pos,20);
 });
 
-test('road choices, blocked double input, reactive use, red lights and free pickups',()=>{
+test('road choices, blocked double input, reactive use and red lights',()=>{
   for(const [kind,action,random,delta,destination] of [
     ['redlight','stop',0,100,1], ['redlight','rush',.34,0,20],
     ['redlight','rush',.35,-260,2], ['barrier','stop',0,0,1],
-    ['barrier','sweep',0,0,2], ['kit','collect',0,0,2],
-    ['envelope','collect',0,360,2], ['star','collect',0,480,2]
+    ['barrier','sweep',0,0,2]
   ]){
     const g=clean(), p=g.active;
     const {cash,sweep,barrier}=p;
@@ -1421,7 +1556,7 @@ test('road choices, blocked double input, reactive use, red lights and free pick
     assert.equal(p.cash,cash+delta);
     assert.equal(p.jail,Number(destination===20));
     assert.equal(p.sweep,sweep-Number(action==='sweep'));
-    assert.equal(p.barrier,barrier+Number(kind==='kit'));
+    assert.equal(p.barrier,barrier);
   }
 });
 
@@ -1485,18 +1620,21 @@ test('both card decks and every option, invalid/repeated choice and sold-out lan
 function simulate(seed){
   const g=new Game(seeded(seed));
   const spaces=new Set();
-  const draws=[0,0,0,0], skips=[0,0,0,0];
+  const spiritsCollected=[0,0,0,0];
   assert.equal(g.limit,36);
   let turns=0;
   while(g.phase!=='over'){
     assert.ok(++turns<=g.limit*g.players.length,'turn cap exceeded for seed '+seed);
     assert.equal(g.phase,'roll');
     assert.equal(g.active.out,false);
+    const gift=g.pickup&&{...g.pickup},round=g.round;
     const target=g.cpuPrepare();
     if(g.phase==='roll'){
       assert.ok(g.roll(target),'roll failed for seed '+seed);
       if(g.roadEvent)assert.ok(g.chooseRoad(g.cpuRoad()));
+      const prior=g.active.spirit;
       assert.ok(g.land());
+      if(g.active.spirit&&g.active.spirit!==prior)spiritsCollected[g.turn]++;
       spaces.add(board[g.active.pos].kind);
       let offers=0;
       while(g.phase==='offer'){
@@ -1506,28 +1644,22 @@ function simulate(seed){
           assert.equal(g.offer.blessed,true);
         }
         const kind=g.offer.kind, choice=g.cpuChoice();
-        if(kind==='shrine'){
-          assert.equal(typeof choice,'boolean');
-          if(choice)draws[g.turn]++;
-          else skips[g.turn]++;
-        }
         assert.ok(g.decide(choice),'CPU stuck at '+kind+' seed '+seed);
       }
     }
     assert.equal(g.phase,'end');
+    checkMap(g);
+    if(g.pickup)assert.deepEqual(g.pickup,gift);
+    const unclaimed=g.pickup&&{...g.pickup};
     assert.ok(g.next());
-    const held=new Set();
+    if(g.round===round||unclaimed)assert.deepEqual(g.pickup,unclaimed);
+    else assert.ok(g.pickup);
+    checkMap(g);
     for(const p of g.players){
       for(const key of ['cash','pos','jail',...Object.keys(prices)]){
         assert.ok(Number.isSafeInteger(p[key])&&p[key]>=0,key+' invalid on seed '+seed);
       }
       assert.ok(p.pos<N);
-      if(p.spirit){
-        assert.ok([1,2,3].includes(p.spirit.left));
-        assert.ok(['luck','jinx','keeper'].includes(p.spirit.kind));
-        assert.ok(!held.has(p.spirit.kind),'duplicate spirit on seed '+seed);
-        held.add(p.spirit.kind);
-      }
     }
     for(const [i,e] of g.estate.entries()){
       if(e.owner<0)assert.equal(e.level,0);
@@ -1549,13 +1681,13 @@ function simulate(seed){
     assert.ok(g.players[target]&&target!==id,'invalid CPU trade target on seed '+seed);
     trades[category]++;
   }
-  return {turns,spaces,draws,skips,trades,winner:rank[0].id,early:g.round<g.limit,worth:g.players.map(p=>g.worth(p))};
+  return {turns,spaces,spiritsCollected,trades,winner:rank[0].id,early:g.round<g.limit,worth:g.players.map(p=>g.worth(p))};
 }
 
 test('seeded full games with CPU control of all seats',()=>{
   assert.deepEqual(simulate(0),simulate(0));
   const runs=500, wins=[0,0,0,0], worth=[0,0,0,0], coverage=new Set();
-  const draws=[0,0,0,0], skips=[0,0,0,0];
+  const spiritsCollected=[0,0,0,0];
   const trades={swap:0,steal:0};
   let turns=0, early=0;
   for(let seed=0;seed<runs;seed++){
@@ -1566,12 +1698,11 @@ test('seeded full games with CPU control of all seats',()=>{
     trades.steal+=g.trades.steal;
     wins[g.winner]++;
     g.worth.forEach((n,i)=>worth[i]+=n);
-    g.draws.forEach((n,i)=>draws[i]+=n);
-    g.skips.forEach((n,i)=>skips[i]+=n);
+    g.spiritsCollected.forEach((n,i)=>spiritsCollected[i]+=n);
     g.spaces.forEach(k=>coverage.add(k));
   }
   assert.deepEqual(coverage,new Set(board.map(t=>t.kind)));
   assert.ok(trades.swap>0&&trades.steal>0,'CPU should exercise both trading actions');
-  assert.ok(draws.every(n=>n>0)&&skips.every(n=>n>0),'each seat should both draw and skip');
-  console.log({runs,turns,wins,draws,skips,trades,meanWorth:worth.map(n=>Math.round(n/runs)),early,spaceTypes:coverage.size});
+  assert.ok(spiritsCollected.every(n=>n>0),'each seat should encounter a spirit');
+  console.log({runs,turns,wins,spiritsCollected,trades,meanWorth:worth.map(n=>Math.round(n/runs)),early,spaceTypes:coverage.size});
 });
