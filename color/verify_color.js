@@ -297,3 +297,41 @@ for (const [mode, destination] of [
   }
 }
 console.log('PASS bonus rollover, fixed PK target, friend scores and challenge links');
+
+// PK 一律沿用原題。主線即使曾改過產色規則，也要分享這局真正讀到的色票。
+const daily = { kind: 'daily' };
+const b1 = parseMode('?mode=bonus&n=1');
+const b2 = parseMode('?mode=bonus&n=2');
+for (const [origin, target, best] of [
+  [daily, main.target, bestAttempt(main).score],
+  [daily, stored.target, 100],
+  [b1, dayAt(boundary, b1).target, 0],
+  [b2, dayAt(boundary, b2).target, 95],
+  [lucky, dayAt(boundary, lucky).target, 84],
+  [daily, '#000000', 1], [daily, '#ffffff', 50], [daily, '#FBFFFF', 99]
+]) {
+  const invite = new URL(createPK(best, target, origin));
+  assert.equal(invite.origin + invite.pathname, link);
+  assert.match(invite.search, /^\?mode=pk&tile=[A-Za-z0-9_-]{4}&score=\d+$/);
+  assert.ok(!invite.href.toUpperCase().includes(target.slice(1).toUpperCase()));
+  const guest = parseMode(invite.search);
+  assert.equal(guest.kind, 'pk');
+  assert.equal(guest.score, best);
+  const received = dayAt(boundary + 30 * oneDay, guest);
+  assert.equal(received.target, target.toUpperCase());
+  assert.equal(received.key, 'huenote:pk:tile:' + guest.tile);
+  assert.notEqual(received.key, dayAt(boundary, { kind: 'pk', seed: guest.tile }).key);
+  const reply = createPK(92, received.target, guest);
+  assert.equal(reply, link + '?mode=pk&tile=' + guest.tile + '&score=92');
+  for (const lang of ['zh', 'en']) {
+    assert.ok(shareText([92, 31], null, lang, guest).includes('\n' + reply + '\n'));
+  }
+}
+assert.equal(createPK(91, '#BB1BAE', pk), link + '?mode=pk&seed=K7P2QX&score=91');
+assert.equal(parseMode('?mode=pk&tile=AAAA&score=101').score, null);
+assert.equal(parseMode(modes + '&tile=AAAA').kind, 'pk');
+assert.equal(parseMode(modes + '&tile=AAAA&hex=abcdef').kind, 'lucky');
+for (const tile of ['', 'abc', 'abcde', '12%2F3', '%3Csvg', 'a+b%3D']) {
+  assert.deepEqual(parseMode('?mode=pk&tile=' + tile + '&score=99'), daily);
+}
+console.log('PASS same-color invites and replies for saved rounds, bonuses, lucky colors and legacy PKs');

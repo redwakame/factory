@@ -351,6 +351,7 @@ input::-moz-range-thumb {
   font-size: 16px;
 }
 #pkUrl {
+  margin-top: 8px;
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -359,7 +360,8 @@ input::-moz-range-thumb {
   text-underline-offset: 3px;
   font: 16px/1.55 var(--mono);
 }
-#copyPK { min-height: 44px; font-size: 16px; }
+#pkTools .actions { margin-top: 0; align-items: stretch; }
+#copyPK { flex: 1; }
 #pkStatus { color: var(--indigo); }
 #pkStatus:empty { display: none; }
 @media (hover: hover) {

@@ -84,22 +84,31 @@ export function fortune(date, sign, position) {
   return { role, color, text };
 }
 
-export function shareText(date, sign, position, lang) {
+const CAT_URL = 'https://redwakame.github.io/factory/cat/';
+
+export function shareText(date, sign, position, lang, invite = 'draw') {
   const { role, color } = fortune(date, sign, position);
-  const lucky = `${color[lang]} ${color.hex}`;
-  const lines = lang === 'zh' ? [
-    `🐱 占卜小貓｜${SIGNS[sign].zh}・${ROLES[role].zh}`,
-    `🔮 今日幸運色：${lucky}`,
-    '你能調出我的幸運色嗎？🎨'
-  ] : [
-    `🐱 Fortune Cat | ${SIGNS[sign].en} · ${ROLES[role].en}`,
-    `🔮 Lucky color today: ${lucky}`,
-    'Can you mix my lucky color? 🎨'
-  ];
-  const closing = lang === 'zh'
+  const zh = lang === 'zh';
+  const closing = zh
     ? '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666'
     : 'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666';
-  return [...lines, 'https://redwakame.github.io/factory/cat/', closing].join('\n');
+  if (invite === 'color') {
+    // Friends only need the target swatch. Keep the reading details on this device.
+    const link = new URL('../color/', CAT_URL);
+    link.searchParams.set('mode', 'lucky');
+    link.searchParams.set('hex', color.hex.slice(1));
+    return [
+      zh ? `🐱 占卜小貓給我的幸運色是${color.zh}！` : `🐱 Fortune Cat picked ${color.en} for me!`,
+      zh ? '🎨 給你五次機會，來《拾色帖》調出我的幸運色！' : '🎨 Can you match my lucky color in five tries on Hue Note?',
+      link.href, closing
+    ].join('\n');
+  }
+  return [
+    zh ? `🐱 占卜小貓｜${SIGNS[sign].zh}・${ROLES[role].zh}` : `🐱 Fortune Cat | ${SIGNS[sign].en} · ${ROLES[role].en}`,
+    (zh ? '🔮 今日幸運色：' : '🔮 Lucky color today: ') + color[lang] + ' ' + color.hex,
+    zh ? '小貓也幫你留了一張牌，換你抽抽看！' : 'Fortune Cat saved a card for you, too. Draw yours!',
+    CAT_URL, closing
+  ].join('\n');
 }
 
 export function luckyLink(date, sign, position) {

@@ -8,6 +8,7 @@ import {
 
 const mode = parseMode(location.search);
 const daily = mode.kind === 'daily';
+const hasOpponent = mode.kind === 'pk' && mode.score !== null;
 const replayable = mode.kind === 'lucky' || mode.kind === 'bonus';
 document.body.dataset.mode = mode.kind;
 const $ = id => document.getElementById(id);
@@ -130,6 +131,12 @@ function translate() {
   $('helpBtn').setAttribute('aria-label', $('helpTitle').textContent);
   $('dailyRule').hidden = !daily;
   $('challengeRule').hidden = daily;
+  if (hasOpponent) {
+    $('winRule').textContent = t(
+      '達到 95% 立即結束，送出 1 次後也能自行結束。雙方各取最高吻合度，高分獲勝，同分平手。',
+      'Reach 95% to finish immediately, or finish any time after your first try. The higher best score wins. Equal scores are a tie.'
+    );
+  }
   if (mode.kind === 'bonus') {
     $('dailyFooter').textContent = t('加碼題每天台北時間 00:00 換色', 'New bonus colors at midnight in Taipei');
   }
@@ -162,9 +169,10 @@ function renderMode(best) {
   const detail = [SIGNS[mode.sign]?.[lang], ROLES[mode.role]?.[lang]].filter(Boolean);
   $('modeDetail').hidden = !detail.length;
   $('modeDetail').textContent = detail.join(' · ');
-  const compare = round.finished && mode.kind === 'pk' && mode.score !== null;
-  $('comparison').hidden = !compare;
-  if (compare) {
+  $('comparison').hidden = !hasOpponent;
+  if (hasOpponent && !round.finished) {
+    $('comparison').textContent = t('好友的最佳吻合度 ', 'Your friend’s best match: ') + mode.score + '%';
+  } else if (hasOpponent) {
     const outcome = best.score === mode.score ? t('平手', 'Tie')
       : best.score > mode.score ? t('你贏了', 'You win') : t('你輸了', 'You lose');
     $('comparison').textContent = outcome + ' · ' + t('你 ', 'You ') + best.score + '% vs ' + t('好友 ', 'Friend ') + mode.score + '%';
@@ -176,12 +184,17 @@ function renderMode(best) {
   $('bonus1').hidden = $('bonus2').hidden = !daily;
   $('dailyLink').hidden = $('practiceNote').hidden = daily;
   $('replay').hidden = !replayable || !round.finished;
-  renderFriendLink();
+  renderFriendLink(best);
 }
 
-function renderFriendLink() {
+function renderFriendLink(best) {
   $('pkTools').hidden = !friendLink;
   $('createPK').setAttribute('aria-expanded', String(Boolean(friendLink)));
+  $('pkPrompt').textContent = friendLink ? t(
+    '我在《拾色帖》調到 ' + best.score + '%！同一張色票，五次機會，換你試試！',
+    'I scored ' + best.score + '% in Hue Note! Same color, five tries. Your turn!'
+  ) : '';
+  $('sharePK').hidden = typeof navigator.share !== 'function';
   $('pkUrl').textContent = friendLink;
   if (friendLink) $('pkUrl').href = friendLink;
   else $('pkUrl').removeAttribute('href');
@@ -330,7 +343,8 @@ function render() {
     $('progress').textContent = best
       ? t('目前最佳 ', 'Best so far ') + best.score + '% · ' +
         t('剩下 ' + (MAX_ATTEMPTS - round.attempts.length) + ' 次機會', (MAX_ATTEMPTS - round.attempts.length) + ' of 5 tries left')
-      : t('共 5 次機會，達 85% 就算成功。', 'Five tries. Match 85% or more to win.');
+      : hasOpponent ? t('各有 5 次機會，比誰調得更像！', 'Five tries each. Who can get closer?')
+        : t('共 5 次機會，達 85% 就算成功。', 'Five tries. Match 85% or more to win.');
     renderMix();
   }
   renderHistory();
@@ -355,7 +369,7 @@ function renderStats() {
   for (const id of ['rate', 'record', 'average']) $(id).textContent = stats[id] + '%';
 }
 
-// 主線只看 nextUnlockAt。加碼與幸運色沿用台北日期，PK 的種子則不隨時間變動。
+// 主線只看 nextUnlockAt。加碼與幸運色沿用台北日期，PK 則不隨時間變動。
 function syncGame() {
   const now = Date.now();
   const rollover = replayable && (now < day.start || now >= day.midnight);
@@ -490,25 +504,41 @@ document.querySelectorAll('.dismiss').forEach(btn =>
 async function copyText(node, status, success) {
   if (!round.finished || syncGame()) return;
   try {
-    await navigator.clipboard.writeText(node.textContent);
+    await navigator.clipboard.writeText(node.innerText);
     status.textContent = success;
   } catch {
     window.getSelection()?.selectAllChildren(node);
     status.textContent = t('請手動複製選取的文字。', 'Copy the selected text manually.');
   }
+  status.scrollIntoView({ block: 'nearest' });
 }
 
 $('copy').addEventListener('click', () =>
   copyText($('shareText'), $('copyStatus'), t('已複製成績。', 'Result copied.')));
 $('createPK').addEventListener('click', () => {
   if (!round.finished || syncGame()) return;
-  friendLink = createPK(bestAttempt(round).score);
-  renderFriendLink();
+  const best = bestAttempt(round);
+  friendLink = friendLink ? '' : createPK(best.score, target(), mode);
+  renderFriendLink(best);
+  if (!friendLink) return;
   $('pkUrl').focus({ preventScroll: true });
   $('pkTools').scrollIntoView({ block: 'nearest' });
 });
 $('copyPK').addEventListener('click', () =>
-  copyText($('pkUrl'), $('pkStatus'), t('已複製挑戰連結。', 'Link copied.')));
+  copyText($('pkInvite'), $('pkStatus'), t('已複製邀請和連結。', 'Invite and link copied.')));
+$('sharePK').addEventListener('click', async () => {
+  if (!friendLink || syncGame()) return;
+  const status = $('pkStatus');
+  status.textContent = '';
+  try {
+    await navigator.share({ text: $('pkPrompt').textContent, url: friendLink });
+    status.textContent = t('已分享邀請。', 'Invite shared.');
+  } catch (error) {
+    if (error?.name === 'AbortError') return;
+    status.textContent = t('無法分享，請改按「複製邀請」。', 'Couldn’t share. Use “Copy invite” instead.');
+  }
+  status.scrollIntoView({ block: 'nearest' });
+});
 
 $('shareX').addEventListener('click', () => {
   if (!round.finished || syncGame()) return;
