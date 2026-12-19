@@ -284,9 +284,46 @@ h1::after { transform: scaleX(-1); }
   font-size: 17px;
   font-weight: 700;
 }
-.share { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-.share > * { background: #2b2556; border: 1px solid #b99be37a; font-size: 15px; font-weight: 600; }
-#shareText { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 system-ui, sans-serif; text-align: left; }
+.invite {
+  min-width: 0;
+  margin: 22px 0 0;
+  padding: 10px;
+  border: 1px solid #dec2ff52;
+  border-radius: 18px;
+  background: #211d44b3;
+}
+.invite legend { margin: auto; padding: 0 9px; color: var(--gold); font: 700 18px/1.4 var(--serif); }
+.invite legend::before, .invite legend::after { content: "✦"; padding: 0 6px; font-size: .75em; }
+.invite-options, .share { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
+.invite-options label { position: relative; cursor: pointer; touch-action: manipulation; }
+.invite-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.invite-options span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #181634;
+  font-weight: 600;
+}
+.invite-options span::before { content: ""; width: 7px; height: 7px; margin-right: 7px; border: 1px solid currentColor; border-radius: 50%; }
+.invite-options input:checked + span { background: #4f3963; color: var(--gold); border-color: var(--gold); }
+.invite-options input:checked + span::before { background: currentColor; box-shadow: 0 0 6px #efae6f; }
+.invite-options input:focus-visible + span { outline: 2px solid white; outline-offset: 2px; }
+#destination { color: var(--secondary); font-size: 15px; margin: 10px 0; text-wrap: balance; }
+.share { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
+.share > * { background: #393266; border: 1px solid #b99be37a; font-size: 15px; font-weight: 600; }
+#shareText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 16px/1.55 system-ui, sans-serif;
+  text-align: left;
+  user-select: text;
+  -webkit-user-select: text;
+  margin: 0;
+}
 #copyStatus:not(:empty), #dailyNotice:not(:empty), #storageNotice { color: var(--gold); margin: 10px 0; font-size: 14px; }
 footer {
   width: var(--size);
@@ -331,8 +368,11 @@ dialog li::marker { color: var(--gold); }
   .meta time { font-size: 12px; }
   #signs button:lang(en) { font-size: 11px; }
   .reading { padding: 12px; }
-  .share > * { gap: 5px; font-size: 14px; }
+  .invite { padding: 8px; }
+  .invite-options span { font-size: 15px; }
+  .share > * { gap: 4px; font-size: 15px; }
   .share svg { width: 17px; }
+  #copy svg { display: none; }
   .credit { column-gap: 8px; font-size: 12px; }
 }
 @media (min-width: 640px) {

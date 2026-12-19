@@ -116,10 +116,20 @@ function reveal() {
   $('hex').textContent = color.hex;
   $('colorName').textContent = color[lang];
   $('mixLink').setAttribute('href', luckyLink(date, sign, position));
-  const message = shareText(date, sign, position, lang);
+  renderInvite();
+  return ROLES[role][lang];
+}
+
+function renderInvite() {
+  const color = $('inviteColor').checked;
+  const message = shareText(date, sign, position, lang, color ? 'color' : 'draw');
+  $('destination').textContent = color
+    ? t('朋友會到《拾色帖》調出同一個顏色。', 'Your friend will try to match this color in Hue Note.')
+    : t('朋友會到《占卜小貓》抽自己的牌。', 'Your friend gets their own reading in Fortune Cat.');
+  $('copyStatus').textContent = '';
+  $('shareText').hidden = true;
   $('shareText').textContent = message;
   $('post').href = 'https://x.com/intent/post?text=' + encodeURIComponent(message);
-  return ROLES[role][lang];
 }
 
 function render() {
@@ -134,8 +144,6 @@ function render() {
   $('skip').hidden = !shuffling;
   $('change').hidden = !(choosing || result);
   $('result').hidden = !result;
-  $('copyStatus').textContent = '';
-  $('shareText').hidden = true;
   $('date').dateTime = date;
   $('date').textContent = date.replaceAll('-', '.');
   $('context').textContent = waiting ? t('每個星座每天可抽一次', 'One card per sign each day') : SIGNS[sign][lang];
@@ -156,6 +164,7 @@ function render() {
 function moveTo(next) {
   clearTimeout(animationTimer);
   state = next;
+  if (next === 'waiting') $('inviteDraw').checked = true;
   render();
   if (!$('rules').open) document.querySelector('h1').focus({ preventScroll: true });
   if (next === 'anticipating') $('fan').scrollIntoView({ block: 'nearest' });
@@ -242,18 +251,38 @@ languageButtons.forEach(btn => btn.addEventListener('click', () => {
   render();
 }));
 
-$('copy').addEventListener('click', async () => {
-  if (syncDate()) return;
+for (const radio of document.querySelectorAll('input[name="invite"]')) {
+  radio.addEventListener('change', () => {
+    if (!syncDate()) renderInvite();
+  });
+}
+
+async function sendInvite(native) {
+  if (syncDate() || state !== 'result') return;
   const text = $('shareText').textContent;
+  $('copyStatus').textContent = '';
+  $('shareText').hidden = true;
+  // Ignore stale feedback if the player switches the invitation or language.
+  const current = () => state === 'result' && text === $('shareText').textContent;
   try {
-    await navigator.clipboard.writeText(text);
-    $('copyStatus').textContent = t('已複製分享文字', 'Copied to clipboard');
-  } catch {
+    if (native) await navigator.share({ text });
+    else await navigator.clipboard.writeText(text);
+    if (!current()) return;
+    $('copyStatus').textContent = native
+      ? t('已分享邀請', 'Invitation shared.')
+      : t('已複製邀請', 'Invitation copied.');
+  } catch (error) {
+    if ((native && error?.name === 'AbortError') || !current()) return;
+    $('copyStatus').textContent = t('請長按複製下方文字', 'Press and hold to copy the invitation below.');
     $('shareText').hidden = false;
+    $('shareText').scrollIntoView({ block: 'nearest' });
     window.getSelection()?.selectAllChildren($('shareText'));
-    $('copyStatus').textContent = t('請長按複製下方文字', 'Press and hold to copy the text below');
   }
-});
+}
+
+$('nativeShare').hidden = typeof navigator.share !== 'function';
+$('nativeShare').addEventListener('click', () => sendInvite(true));
+$('copy').addEventListener('click', () => sendInvite(false));
 
 window.addEventListener('focus', resume);
 window.addEventListener('pageshow', resume);

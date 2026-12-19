@@ -32,11 +32,14 @@ export function parseMode(search) {
       date: validDate(d) ? d : null
     };
   }
-  const seed = params.get('seed') || '';
-  if (modes.includes('pk') && /^[A-Za-z0-9_-]{1,16}$/.test(seed)) {
+  if (modes.includes('pk')) {
     const raw = params.get('score') || '';
     const score = /^(?:0|[1-9][0-9]?|100)$/.test(raw) ? Number(raw) : null;
-    return { kind: 'pk', seed, score };
+    const seed = params.get('seed') || '';
+    const tile = params.get('tile') || '';
+    // 舊版種子和新色票分開解析，不能把原本的種子當成色票編碼。
+    if (/^[A-Za-z0-9_-]{1,16}$/.test(seed)) return { kind: 'pk', seed, score };
+    if (/^[A-Za-z0-9_-]{4}$/.test(tile)) return { kind: 'pk', tile, score };
   }
   const n = params.get('n');
   if (modes.includes('bonus') && (n === '1' || n === '2')) return { kind: 'bonus', n };
@@ -48,6 +51,7 @@ function challenge(date, mode) {
     return { key: 'huenote:lucky:' + date + ':' + mode.hex, target: '#' + mode.hex };
   }
   if (mode.kind === 'pk') {
+    if (mode.tile) return { key: 'huenote:pk:tile:' + mode.tile, target: tileTarget(mode.tile) };
     return { key: 'huenote:pk:' + mode.seed, target: seededHex('huenote-pk|' + mode.seed) };
   }
   if (mode.kind === 'bonus') {
@@ -59,22 +63,38 @@ function challenge(date, mode) {
   throw new TypeError('Expected lucky, bonus or pk mode');
 }
 
-// 只有加碼與幸運色依台北日期換局。PK 的目標色與存檔鍵只由種子決定。
+// 只有加碼與幸運色依台北日期換局。PK 固定使用邀請中的色票或舊種子。
 export function dayAt(now, mode) {
   const date = new Date(now + TAIPEI_OFFSET).toISOString().slice(0, 10);
   const start = Date.parse(date) - TAIPEI_OFFSET;
   return { date, start, midnight: start + DAY, ...challenge(date, mode) };
 }
 
-function pkUrl(seed, score) {
-  return SITE + '?mode=pk&seed=' + seed + '&score=' + score;
+// 把實際目標的三個 RGB 位元組轉成四碼 Base64url，避開明文色碼。
+// 代號可還原，僅供朋友間遊玩，分數也未經伺服器認證。
+function tileCode(target) {
+  const rgb = target.slice(1).match(/../g).map(byte => parseInt(byte, 16));
+  return btoa(String.fromCharCode(...rgb)).replaceAll('+', '-').replaceAll('/', '_');
 }
 
-export function createPK(score) {
+function tileTarget(tile) {
+  const rgb = atob(tile.replaceAll('-', '+').replaceAll('_', '/'));
+  return '#' + Array.from(rgb, byte => byte.charCodeAt(0).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+function pkUrl(mode, score) {
+  const item = mode.tile ? 'tile=' + mode.tile : 'seed=' + mode.seed;
+  return SITE + '?mode=pk&' + item + '&score=' + score;
+}
+
+export function createPK(score, target, mode) {
+  if (mode?.kind === 'pk') return pkUrl(mode, score);
+  if (target !== undefined) return pkUrl({ tile: tileCode(target) }, score);
+  // 仍支援舊版頁面僅傳入分數的呼叫。
   // 32 個易辨識的字元，每個亂數位元組的低 5 位恰好選出一個字元。
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return pkUrl(Array.from(bytes, byte => alphabet[byte & 31]).join(''), score);
+  return pkUrl({ seed: Array.from(bytes, byte => alphabet[byte & 31]).join('') }, score);
 }
 
 export function modeTitle(mode, lang) {
@@ -206,7 +226,7 @@ function moon(score) {
   return '🌕';
 }
 
-// 分享不帶色碼。好友可用同一個種子接力挑戰，幸運色則連回抽牌入口。
+// 分享不帶色碼。好友以同一張色票接力挑戰，幸運色則連回抽牌入口。
 export function shareText(scores, number, lang, mode = { kind: 'daily' }) {
   const zh = lang === 'zh';
   const best = Math.max(...scores);
@@ -216,7 +236,7 @@ export function shareText(scores, number, lang, mode = { kind: 'daily' }) {
   const label = best === 100 ? (zh ? '　100% 完美命中！' : '  100% jackpot!')
     : (zh ? '　最佳 ' : '  Best ') + best + '%';
   let link = SITE;
-  if (mode.kind === 'pk') link = pkUrl(mode.seed, best);
+  if (mode.kind === 'pk') link = pkUrl(mode, best);
   if (mode.kind === 'bonus') link += '?mode=bonus&n=' + mode.n;
   if (mode.kind === 'lucky') link = new URL('../cat/', SITE).href;
   const closing = zh
