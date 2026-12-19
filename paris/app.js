@@ -199,19 +199,88 @@
       note(text('本局不存檔，關閉或重整就會重開。','No saves. Leaving or reloading starts a new game.'))+
       actions(button('log',text('紀錄','Turn log')),button('dismiss',text('回棋盤','Back'),true,true));
   }
+  const lobbyURL='https://play.muse-ai.cv/';
+  const postURL=body=>'https://x.com/intent/post?text='+encodeURIComponent(body);
+  function scorePanel(){
+    return '<section class="score-share" aria-label="'+text('分享本局成績','Share your result')+'">'+
+      '<div class="score-actions">'+
+        button('shareScore',text('分享成績','Share score'),true,true)+
+        button('copyScore',text('複製成績','Copy score'))+
+        '<a id="postScore" target="_blank" rel="noopener noreferrer">'+text('分享到 X','Post on X')+'</a>'+
+      '</div>'+
+      '<p id="shareStatus" role="status"></p>'+
+      '<details id="scorePreview"><summary>'+text('預覽分享文字','Preview message')+'</summary>'+
+        '<textarea id="scoreText" rows="6" readonly aria-label="'+text('本局分享文字','Score message')+'"></textarea>'+
+      '</details></section>';
+  }
+  function creatorPanel(){
+    return '<section class="creator">'+
+      '<strong>'+text('阿斌的 AI 實驗工廠','A-Bin’s AI Experiment Factory')+'</strong>'+
+      para(text('我是阿斌，在 X 分享新遊戲和開發花絮。這局哪裡最好玩？哪裡想改？',
+        'I’m A-Bin. I share new games and behind-the-scenes updates on X. What was fun? What would you change?'))+
+      '<a id="followAbin" href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer">'+text('在 X 追蹤 @adarobot666','Follow @adarobot666 on X')+'</a>'+
+      '<a id="feedback" target="_blank" rel="noopener noreferrer">'+text('在 X 給阿斌建議','Send feedback on X')+'</a>'+
+    '</section>';
+  }
+  function prepareScore(placement){
+    const me=game.players[0],worth=euro(game.worth(me)),count=game.plots(me).length;
+    const entry='https://redwakame.github.io/factory/paris/'+text('','?lang=en');
+    const message=[
+      text('🎲 環遊世界・巴黎聖誕篇','🎲 World Tour · Christmas in Paris'),
+      text('第 '+game.round+' 回合','Round '+game.round)+' · '+placement,
+      text('總資產 '+worth+' · '+count+' 處房產','Net worth '+worth+' · '+count+(count===1?' lot':' lots')),
+      text('換你挑戰巴黎首富！','Can you take the crown in Paris?'),
+      entry,
+      text('更多遊戲 ','More games ')+lobbyURL,
+      text('追蹤 @adarobot666 看新作','Follow @adarobot666 for new games')
+    ].join('\n');
+    $('scoreText').value=message;
+    $('postScore').href=postURL(message);
+    $('feedback').href=postURL(text('@adarobot666 我玩了《環遊世界・巴黎聖誕篇》，我最想改進的是…',
+      '@adarobot666 I played World Tour · Christmas in Paris. One thing I’d change is…'));
+  }
+  async function shareScore(native){
+    const field=$('scoreText'),status=$('shareStatus'),preview=$('scorePreview');
+    status.textContent='';
+    if(native&&navigator.share){
+      try{
+        await navigator.share({text:field.value});
+        status.textContent=text('已分享成績','Score shared');
+        return;
+      }catch(error){
+        if(error.name==='AbortError')return;
+      }
+    }
+    try{
+      await navigator.clipboard.writeText(field.value);
+      status.textContent=text('已複製成績和遊戲連結','Score and links copied');
+    }catch{
+      if(!field.isConnected)return;
+      preview.open=true;
+      status.textContent=text('請長按或選取下方文字，手動複製。','Select the message below and copy it manually.');
+      field.focus();field.select();
+      field.setSelectionRange(0,field.value.length);
+    }
+  }
   function results(){
     const g=game,sorted=g.ranking(),me=g.players[0];
-    const same=(a,b)=>g.worth(a)===g.worth(b)&&a.cash===b.cash;
-    const tied=sorted.filter(p=>!p.out&&same(sorted[0],p));
-    const rank=sorted.findIndex(p=>same(p,me))+1;
-    const headline=me.out?text('破產退場','Bankrupt'):rank===1?
-      (tied.length>1?text('並列第一！','Joint winners!'):text('巴黎首富！','Paris champion!')):
-      text('你拿到第 '+rank+' 名','You placed #'+rank);
+    const same=p=>!p.out&&g.worth(p)===g.worth(me)&&p.cash===me.cash;
+    const rank=sorted.findIndex(same)+1;
+    const tied=sorted.filter(same).length>1;
+    const placement=me.out?text('破產退場','Bankrupt'):
+      text((tied?'並列':'')+'第 '+rank+' 名',(tied?'Tied for ':'')+'#'+rank);
+    const winner=!me.out&&rank===1;
+    const headline=winner?(tied?text('並列第一！','Joint winners!'):text('巴黎首富！','Paris champion!')):placement;
     show(text('第 '+g.round+' 回合 · 結算','Round '+g.round+' · Final scores'),
-      card(mascot(me.id,true,rank===1?'laugh':'cry'),headline)+para(text('總資產含現金與房產原值。','Net worth includes cash and property value.'))+
-      sorted.map(p=>'<div class="row">'+mascot(p.id,true)+'<div>'+p.name[lang]+' · '+(p.out?text('破產','Out'):
-        text(g.plots(p).length+' 處房產',g.plots(p).length+' lots'))+'</div><strong>'+euro(g.worth(p))+'</strong></div>').join('')+
-      actions(button('log',text('本局紀錄','Turn log')),button('new',text('再玩一局','New game'),true,true)));
+      '<div class="score-heading">'+mascot(me.id,true,winner?'laugh':'cry')+
+        '<strong>'+headline+'</strong><span>'+text('總資產','Net worth')+' '+euro(g.worth(me))+'</span></div>'+
+      scorePanel()+
+      '<div class="standings">'+sorted.map(p=>'<div class="row">'+mascot(p.id,true)+'<div>'+p.name[lang]+' · '+(p.out?text('破產','Out'):
+        text(g.plots(p).length+' 處房產',g.plots(p).length===1?'1 lot':g.plots(p).length+' lots'))+'</div><strong>'+euro(g.worth(p))+'</strong></div>').join('')+
+      para(text('總資產含現金與房產原值。','Net worth includes cash and property value.'))+'</div>'+
+      actions(button('log',text('本局紀錄','Turn log')),button('new',text('再玩一局','New game'),true,true))+
+      creatorPanel());
+    prepareScore(placement);
   }
   function recordList(logs){
     return '<div class="list">'+logs.map(e=>'<div class="row"><div><small>#'+e.round+' · '+
@@ -705,6 +774,9 @@
       case 'sound':toggleSound();panel('settings');break;
       case 'look':close();locate(i);break;
       case 'results':results();break;
+      case 'shareScore':case 'copyScore':
+        if(game.phase==='over')await shareScore(act==='shareScore');
+        break;
       default:panel(act,i);
     }
   };

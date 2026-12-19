@@ -527,3 +527,32 @@ dialog header{gap:6px}
 @media(max-aspect-ratio:6/5) and (max-width:700px){
   #entry{padding-top:max(calc(env(safe-area-inset-top) + 54px),66px,6vh)}
 }
+
+/* Final scores and player-initiated sharing */
+.score-heading{
+  display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;
+  background:linear-gradient(120deg,#0c3a38,#186452);color:#fff6d5;
+  padding:10px 14px;border:2px solid #c7994b;border-radius:10px
+}
+.score-heading svg{grid-row:span 2;width:60px;height:60px}
+.score-heading strong{font:bold 23px/1.2 Georgia,"Noto Serif CJK TC",serif;color:#ffde85}
+.score-heading span{font-weight:700}
+.score-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.score-actions button,.score-actions a,.creator a{
+  min-width:44px;min-height:44px;padding:5px 3px;font-size:16px;text-align:center;line-height:1.25
+}
+.score-actions a,.creator a{
+  display:flex;align-items:center;justify-content:center;color:white;
+  background:#172536;text-decoration:none;font-weight:750;border-radius:6px
+}
+#scorePreview summary{color:#19574c}
+#scoreText{width:100%;background:#fffdf8;font:inherit;color:inherit;padding:8px;border:1px solid #a99d8b;
+  border-radius:6px;resize:vertical;user-select:text;-webkit-user-select:text}
+#shareStatus:not(:empty){padding-top:8px;color:#145448;font-weight:700}
+#content .standings .row{padding:4px 0}
+#content .standings .row svg{height:34px;width:34px}
+.standings p{margin-top:5px}
+.creator{background:#fffbf0;padding:12px;border-radius:10px;border:1px solid #ceba93}
+.creator strong{color:#115748;font-size:18px}
+.creator p{margin:5px 0 10px}
+#feedback{margin-top:5px;background:transparent;color:#12584c;text-decoration:underline;text-underline-offset:3px}
