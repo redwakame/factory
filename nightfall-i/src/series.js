@@ -8,7 +8,7 @@
       en: ['Nightfall Fortress', 'Three seals stand between you and a letter. Send your AI in alone, or solve the puzzles together in chat.', 'Logic puzzles', 'Three rooms', 'Revise before submitting']
     },
     {
-      level: 1, enhanced:'../../nightfall-ii/',
+      level: 1, enhanced:'../../nightfall-ii/ranked/',
       zh: ['遺忘之城', '金色城門已開。沿著古城走過八間房，還有人記得王室留下的那些藏品嗎？', '線索整理', '八室探索', '可回訪、可重試'],
       en: ['The Forgotten City', 'The gates are open again. Explore eight rooms and piece together the story of a collection the city forgot.', 'Clue tracking', 'Eight rooms', 'Revisit and retry']
     },
@@ -91,8 +91,8 @@
       link.href = game.enhanced + '?lang=' + t('zh','en');
       link.removeAttribute('target');
       set('nf-open-text', t('前往第二代加強版','Open enhanced edition'));
-      set('nf-requires', t('繁中與英文，免邀請。可直接試玩或下載離線版。',
-        'English and Traditional Chinese. No invitation needed. Play the preview here or download the offline edition.'));
+      set('nf-requires', t('繁中與英文，免邀請。線上計分，也可下載離線版練習。',
+        'English and Traditional Chinese. No invitation needed. Play with online scoring or download the offline edition for practice.'));
     } else {
       link.removeAttribute('href');
       link.removeAttribute('target');

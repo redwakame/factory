@@ -7,7 +7,7 @@ const {resolve} = require('node:path');
 const {firefox} = require('playwright');
 
 const entry = 'https://redwakame.github.io/factory/nightfall-i/ranked/';
-const city = 'https://redwakame.github.io/factory/nightfall-ii/?lang=';
+const city = 'https://redwakame.github.io/factory/nightfall-ii/ranked/?lang=';
 const canary = 'PrivateQA';
 const games = ['', 'city', 'dusk', 'vault', 'palace', 'gallery', 'midnight'];
 const numbers = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -49,9 +49,9 @@ async function checkGame(page, index, language) {
     assert.match(await link.innerText(), english ? /enhanced edition/i : /加強版/);
     assert.match(requires, english ? /English and Traditional Chinese/i : /繁中與英文/);
     assert.match(requires, english ? /no invitation/i : /免邀請/);
-    assert.match(requires, english ? /preview/i : /試玩/);
+    assert.match(requires, english ? /online scoring/i : /線上計分/);
     assert.match(requires, english ? /download.*offline/i : /下載離線版/);
-    assert.equal(await link.getAttribute('href'), '../../nightfall-ii/?lang=' + language);
+    assert.equal(await link.getAttribute('href'), '../../nightfall-ii/ranked/?lang=' + language);
     assert.equal(await link.evaluate(a => a.href), city + language);
     assert.equal(await link.getAttribute('target'), null);
   } else {
