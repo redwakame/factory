@@ -170,9 +170,11 @@ function localize(){
  }
  show('#new',!!(pending('solo')||pending('chat')));write('#new',t('另開新局','New run'));
  show('#archive',results.length>0);setButton('#archive','book',t('交卷紀錄','My reports')+'  ·  '+results.length);
+/* EDITION_ARCHIVE */
  show('#home',!inPlay);show('#play',inPlay);document.body.classList.toggle('playing',inPlay);
  if(!inPlay)return;
  write('#roundName',active.id);write('#modeName',agentEdition?modeName(active.mode)+' · '+address(recipient):modeName(active.mode));write('#boardname',t('夜幕堡壘 I','Nightfall Fortress I'));write('#leave',t('回首頁','Home'));
+/* EDITION_HEADER */
  storageNote();tick();show('#chatRoom',false);if(active.finished){receipt();return}
  show('#receipt',false);show('#roomNav',true);show('.boardfoot',true);
  const q=quiz(),n=names(),titles=tabs(),sheet=puzzleSheet();
@@ -231,6 +233,7 @@ function update(){
   const x=i%6+1,y=Math.floor(i/6)+1;b.classList.toggle('lit',!!g[i]);b.setAttribute('aria-pressed',String(press[i]==='1'));b.setAttribute('aria-label',t('第'+y+'列，第'+x+'欄，'+(g[i]?'亮':'暗'),'Row '+y+', column '+x+', '+(g[i]?'lit':'unlit')));
  });
  write('#litCount',count+t(' ／ 36 盞亮燈',' / 36 lanterns lit'));$('#undo').disabled=$('#resetGrid').disabled=!a.moves.length;
+/* EDITION_PROGRESS */
  write('#tries',t('解封嘗試 '+a.tries+' 次','Attempts: '+a.tries));
 }
 function change(){active.letter='';active.failed=false;persist();update()}
@@ -248,6 +251,7 @@ function switchTab(i,scroll=true){
  if(chatMode()&&i<3)renderChat(i);
  all('[data-tab]').forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j))});
  if(i===3)review();
+/* EDITION_TAB */
  if(scroll){persist();window.scrollTo(0,0)}
 }
 all('[data-go]').forEach(b=>b.onclick=()=>switchTab(+b.dataset.go));
@@ -277,6 +281,7 @@ function review(){
  if(canSubmit)res.append(t('密函裡留下這行字','The letter reads'),el('strong',a.letter),el('p',t('確認交卷後將封存本局，無法修改。','Submitting locks this run. No further edits will be possible.')));
  else if(busy)res.textContent=t('正在檢查封印…','Checking the seals…');
  else if(a.failed)res.textContent=t('封印沒有鬆動。請回到各房間核對線索。','The seals hold. Revisit the rooms and check your work.');
+/* EDITION_VAULT */
 }
 /* EDITION_RUN */
 function enter(){inPlay=true;localize();window.scrollTo(0,0);tone(293.66);tone(440)}
@@ -319,6 +324,7 @@ async function copy(text,b){
 $('#archive').onclick=()=>{
  modal(t('交卷紀錄','My reports'),...results.map(r=>{
   const d=el('div',null,'history'),btn=button(t('複製','Copy'),()=>copy(r.text,btn));
+/* EDITION_HISTORY */
   d.append(el('small',new Date(r.finished).toLocaleString(en?'en-US':'zh-TW')),el('pre',r.text,'textsheet'),el('p',statline(r)),el('div',null,'pair'));
   d.lastChild.append(btn,button(t('下載文字檔','Download TXT'),()=>saveFile(r.id+'.txt',r.text)));return d;
  }))
