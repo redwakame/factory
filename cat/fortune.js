@@ -73,19 +73,21 @@ export function fortune(date, sign, position) {
 
 const CAT_URL = 'https://redwakame.github.io/factory/cat/';
 
-export function shareText(date, sign, position, lang, invite = 'draw') {
+export function shareText(date, sign, position, lang, invite = 'draw', compact = false) {
   const zh = lang === 'zh';
   const link = CAT_URL + (zh ? '' : '?lang=en');
   const closing = zh ? '更多遊戲 https://play.muse-ai.cv/ ｜追蹤 @adarobot666'
     : 'More games at https://play.muse-ai.cv/ · Follow @adarobot666';
   const lines = [];
   if (invite === 'draw') {
-    const { role, color, headline } = fortune(date, sign, position);
+    const { role, color, headline, outlook, caution, meaning } = fortune(date, sign, position);
     lines.push(
       zh ? `🐱 占卜小貓｜${SIGNS[sign].zh}・${ROLES[role].zh}` : `🐱 Fortune Cat | ${SIGNS[sign].en} · ${ROLES[role].en}`,
       headline[lang],
+      ...(compact ? [] : [outlook[lang], (zh ? '今日留心｜' : 'Watch for this: ') + caution[lang]]),
       (zh ? '🔮 今日幸運色：' : '🔮 Lucky color: ') + color[lang] + ' ' + color.hex
     );
+    if (!compact) lines.push(meaning[lang]);
   }
   lines.push(zh ? '小貓替你留了一張牌，來抽看看今天的運勢！' : 'Fortune Cat saved you a card. Come see what today has in store!',
     link, closing);

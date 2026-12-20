@@ -1,3 +1,4 @@
+import { makeSounds } from './sounds.js';
 import { makeStudio } from './studio.js';
 import { SIGNS, ROLES, fortune, shareText } from './fortune.js';
 
@@ -45,6 +46,24 @@ let position = sign ? savedPosition(sign) : null;
 let state = position === null ? 'waiting' : 'result';
 let animationTimer, midnightTimer;
 const studio = makeStudio($, t);
+const sounds = makeSounds();
+const soundButton = $('sound');
+const soundKey = 'fortunecat:sound';
+let audible = read(soundKey) !== 'off';
+soundButton.hidden = !(window.AudioContext || window.webkitAudioContext);
+
+function updateSoundButton() {
+  soundButton.setAttribute('aria-pressed', String(audible));
+  soundButton.setAttribute('aria-label', t('遊戲音效', 'Sound effects'));
+  soundButton.title = audible ? t('關閉音效', 'Mute sounds') : t('開啟音效', 'Enable sounds');
+}
+soundButton.addEventListener('click', () => {
+  audible = !audible;
+  write(soundKey, audible ? 'on' : 'off');
+  updateSoundButton();
+  if (audible) sounds.select();
+  else sounds.stop();
+});
 
 // Draw the zodiac as paths so mobile systems never substitute emoji.
 const glyphs = {
@@ -89,6 +108,7 @@ const cards = Array.from({ length: 5 }, (_, i) => {
 });
 
 function translate() {
+  updateSoundButton();
   document.documentElement.lang = t('zh-Hant-TW', 'en');
   const parisLink = document.getElementById('parisLink');
   if (parisLink) parisLink.search = t('', '?lang=en');
@@ -133,16 +153,20 @@ function reveal() {
   return ROLES[role][lang];
 }
 
+let shareMessage;
 function renderInvite() {
   const personal = $('inviteDraw').checked;
-  const message = shareText(date, sign, position, lang, personal ? 'draw' : 'friend');
+  const mode = personal ? 'draw' : 'friend';
+  shareMessage = shareText(date, sign, position, lang, mode);
   $('destination').textContent = personal
-    ? t('附上你的星座、判語和幸運色，一起比比今天的手氣。', 'Share your sign, a highlight and your lucky color.')
+    ? t('分享今日運勢、提醒和幸運色。X 會用精簡版。', 'Share your reading, caution and lucky color. X gets a shorter version.')
     : t('只傳抽牌連結和邀請，不附你的抽牌結果。', 'Invite friends to draw a card without sharing your result.');
-  $('copyStatus').textContent = '';
-  $('shareText').hidden = true;
-  $('shareText').textContent = message;
-  $('post').href = 'https://x.com/intent/post?text=' + encodeURIComponent(message);
+  $('shareStatus').textContent = '';
+  const payload = encodeURIComponent(shareMessage);
+  $('line').href = 'https://line.me/R/share?text=' + payload;
+  $('whatsapp').href = 'https://wa.me/?text=' + payload;
+  $('post').href = 'https://x.com/intent/post?text=' +
+    encodeURIComponent(shareText(date, sign, position, lang, mode, true));
 }
 
 function render() {
@@ -176,6 +200,7 @@ function render() {
 
 function moveTo(next) {
   clearTimeout(animationTimer);
+  if (state === 'shuffling' || next === 'waiting') sounds.stop();
   state = next;
   if (next === 'waiting') {
     $('inviteDraw').checked = true;
@@ -189,12 +214,14 @@ function moveTo(next) {
 
 function chooseSign(code) {
   syncDate();
+  if (audible) sounds.select();
   sign = code;
   write('fortunecat:sign', code);
   $('dailyNotice').textContent = '';
   position = savedPosition(code);
   if (position !== null) return moveTo('result');
   if (reduceMotion.matches) return moveTo('anticipating');
+  if (audible) sounds.shuffle();
   moveTo('shuffling');
   animationTimer = setTimeout(fanOut, 1650);
 }
@@ -209,6 +236,7 @@ function chooseCard(i) {
   // A second tab may already have drawn for this sign.
   position = savedPosition(sign);
   if (position === null) {
+    if (audible) sounds.draw();
     position = i;
     write(drawKey(sign), String(position));
   }
@@ -230,6 +258,7 @@ function scheduleMidnight() {
 function syncDate() {
   const next = today();
   if (next === date) return false;
+  sounds.stop();
   date = next;
   position = sign ? savedPosition(sign) : null;
   scheduleMidnight();
@@ -254,9 +283,11 @@ $('change').addEventListener('click', () => {
   moveTo('waiting');
 });
 $('help').addEventListener('click', () => $('rules').showModal());
-$('post').addEventListener('click', event => {
-  if (syncDate()) event.preventDefault();
-});
+for (const link of document.querySelectorAll('.share a')) {
+  link.addEventListener('click', event => {
+    if (syncDate() || state !== 'result') event.preventDefault();
+  });
+}
 $('openStudio').addEventListener('click', () => {
   if (!syncDate() && state === 'result') studio.open();
 });
@@ -280,39 +311,28 @@ for (const radio of document.querySelectorAll('input[name="invite"]')) {
   });
 }
 
-async function sendInvite(native) {
-  if (syncDate() || state !== 'result') return;
-  const text = $('shareText').textContent;
-  $('copyStatus').textContent = '';
-  $('shareText').hidden = true;
-  // Ignore stale feedback if the player switches the invitation or language.
-  const current = () => state === 'result' && text === $('shareText').textContent;
-  try {
-    if (native) await navigator.share({ text });
-    else await navigator.clipboard.writeText(text);
-    if (!current()) return;
-    $('copyStatus').textContent = native
-      ? t('已分享', 'Shared.')
-      : t('已複製文字', 'Copied.');
-  } catch (error) {
-    if ((native && error?.name === 'AbortError') || !current()) return;
-    $('copyStatus').textContent = t('請長按複製下方文字', 'Press and hold to copy the invitation below.');
-    $('shareText').hidden = false;
-    $('shareText').scrollIntoView({ block: 'nearest' });
-    window.getSelection()?.selectAllChildren($('shareText'));
-  }
-}
-
 $('nativeShare').hidden = typeof navigator.share !== 'function';
-$('nativeShare').addEventListener('click', () => sendInvite(true));
-$('copy').addEventListener('click', () => sendInvite(false));
+$('nativeShare').addEventListener('click', async () => {
+  if (syncDate() || state !== 'result') return;
+  const text = shareMessage;
+  const current = () => state === 'result' && text === shareMessage;
+  $('shareStatus').textContent = '';
+  try {
+    await navigator.share({ text });
+    if (current()) $('shareStatus').textContent = t('已分享', 'Shared.');
+  } catch (error) {
+    if (error?.name === 'AbortError' || !current()) return;
+    $('shareStatus').textContent = t('無法開啟系統分享，請改用 LINE、WhatsApp 或 X。', 'Please try LINE, WhatsApp or X instead.');
+  }
+});
 
+window.addEventListener('pagehide', sounds.stop);
 window.addEventListener('focus', resume);
 window.addEventListener('pageshow', resume);
 window.addEventListener('storage', event => {
   if (event.key?.startsWith('fortunecat:draw:')) resume();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) sounds.stop(); else resume(); });
 translate();
 render();
 scheduleMidnight();

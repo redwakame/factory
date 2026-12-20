@@ -77,14 +77,21 @@ for (const lang of ['zh', 'en']) {
         cautions.add(caution[lang]);
         meanings.add(meaning[lang]);
         headlines.add(headline[lang]);
-        if (offset > 0) return;
+        if (offset >= 12) return;
         const personal = shareText(date, sign, position, lang);
         const invite = shareText(date, sign, position, lang, 'friend');
+        const compact = shareText(date, sign, position, lang, 'draw', true);
+        assert.equal(shareText(date, sign, position, lang, 'friend', true), invite);
         for (const item of [color.hex, SIGNS[sign][lang], ROLES[role][lang], headline[lang]]) {
-          assert.ok(personal.includes(item));
+          assert.ok(personal.includes(item) && compact.includes(item));
           assert.ok(!invite.includes(item));
         }
-        for (const msg of [personal, invite]) {
+        for (const item of [outlook[lang], caution[lang], meaning[lang]]) {
+          assert.ok(personal.includes(item));
+          assert.ok(!invite.includes(item) && !compact.includes(item));
+        }
+        assert.ok(encodeURIComponent(personal).length < 2000);
+        for (const msg of [personal, compact, invite]) {
           assert.equal(msg.split('\n').at(-2), url + (lang === 'en' ? '?lang=en' : ''));
           assert.match(msg, /https:\/\/play\.muse-ai\.cv\/.*@adarobot666/);
           assert.doesNotMatch(msg, /\/color\/|mode=lucky/);
