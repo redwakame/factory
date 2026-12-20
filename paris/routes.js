@@ -15,7 +15,7 @@
     return points;
   }
   const avenue=Array.from({length:11},(_,i)=>[i,i]);
-  // The shortcuts run below the second terrace and above the desert spur.
+  // The northern terraces rise to a peak above the southern desert spur.
   const terraces=[[0,0],[1,1.7],[2,3.4],[3,5.1],[5,5.1],
     [6,7.4],[7,9.7],[8,12],[10,12],[12,12],[13,14.3]];
   const spur=[[0,0],[1,1.3],[2,2.6],[3,3.9],[4,5.2],

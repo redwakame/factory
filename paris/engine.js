@@ -10,7 +10,6 @@
 
   const [chanceIndex,fateIndex]={paris:[2,22],egypt:[7,25],japan:[13,34]}[chapter];
   const specials={0:'start',10:'shop',20:'jail',30:'shop',[chanceIndex]:'chance',[fateIndex]:'fate'};
-  const shortcuts=chapter==='egypt'?[[4,9],[24,29]]:[];
   const openingApproach=i=>[chanceIndex,fateIndex].some(stop=>i<stop&&Math.floor(i/10)===Math.floor(stop/10));
   const stations=chapter==='japan'?[5,15,25,35]:[];
 
@@ -81,6 +80,7 @@
   const empty=()=>({owner:-1,level:0,kind:'land'});
   const prices={barrier:280,taxi:420,transfer:390,swap:330,steal:510,sweep:160,bail:250,shield:540,reverse:150,flight:320,gift:290};
   const effectNames={
+    summon:['請神卡','Spirit Call'],
     barrier:['路障','Roadblock'],taxi:['遙控雙骰','Precision dice'],transfer:['指定轉移卡','Pass the Jinx'],sweep:['掃帚','Broom'],
     swap:['交換卡','Item swap'],steal:['搶奪卡','Item snatch'],
     bail:['出獄券','Jail pass'],shield:['免租券','Rent pass'],reverse:['轉向卡','Reverse'],
@@ -106,15 +106,20 @@
   const wrap=i=>(i+board.length)%board.length;
   const pick=(rng,list)=>list[Math.floor(rng()*list.length)];
   class Game {
-    constructor(rng=Math.random,limit=36){
+    constructor(rng=Math.random,limit=36,easy=true){
       this.rng=rng;this.limit=limit;this.round=1;this.turn=0;this.phase='roll';
-      this.easy=true;
+      this.easy=easy;
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
-        name,id,cash:8000,pos:0,taxi:2,sweep:1,bail:0,shield:0,
+        name,id,cash:8000,pos:0,taxi:2,sweep:1,bail:0,shield:0,summon:0,
         backwards:false,lapReady:false,reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
         totals:{rent:0,fees:0,lap:0}
       }));
+      // Deal once at the start. Spirit Call stays out of shops, loot and trades.
+      if(easy){
+        for(const item of Object.keys(prices))this.players[0][item]++;
+        this.players[0].summon=3;
+      }
       this.blocks=new Map();this.walkers=new Map();this.pickup=null;this.scatter();
       this.market=districts.map(()=>null);this.snow=0;
       this.logs=[];this.decks={chance:[],fate:[]};this.offer=null;
@@ -251,7 +256,7 @@
       const prior=this.road;
       this.road=new Map();
       this.placePickup();
-      // Keep both opening routes clear, including flights to the two card districts.
+      // Keep both opening directions clear, including flights to the two card districts.
       const pool=['barrier','redlight'];
       const free=board.filter(t=>t.kind==='plot'&&t.i!==this.pickup?.i&&!this.walkers.has(t.i)
         &&(this.round>1||t.i>9&&t.i<34&&!openingApproach(t.i))
@@ -288,7 +293,17 @@
       if(give===undefined)return offers;
       return offers.includes(give)?takes.filter(k=>k!==give):[];
     }
+    summonTargets(){
+      if(!this.easy||this.turn!==0||!this.free()||!this.active.summon)return [];
+      const result=[];
+      for(const [space,kind] of this.walkers)result.push({kind,space,left:3});
+      for(const q of this.players){
+        if(q!==this.active&&!q.out&&q.spirit)result.push({...q.spirit,owner:q.id});
+      }
+      return result;
+    }
     canUse(key){
+      if(key==='summon')return this.summonTargets().length>0;
       // Only the human can chain items. A misfire saves the card but prevents retry spam.
       return this.free()&&(this.turn===0||!this.used)&&Object.hasOwn(prices,key)
         &&this.active[key]>0&&!this.misfires.has(key);
@@ -308,6 +323,21 @@
       }
       let zh='',en='';
       switch(key){
+        case 'summon':{
+          const source=this.summonTargets().find(s=>s.kind===i);
+          if(!source)return false;
+          const {kind,space,owner,left}=source,other=this.players[owner];
+          if(other)other.spirit=null;
+          else this.walkers.delete(space);
+          // As with a transfer, the current turn counts. No extra start-of-turn rewards.
+          p.spirit=this.turnSpirit={kind,left};
+          const from=other?other.name:['第 '+(space+1)+' 格','space '+(space+1)];
+          p.summon--;this.used=true;
+          this.log('從'+from[0]+'請來'+labels[kind][0]+'，含本回合共 '+left+' 回合',
+            'Called '+labels[kind][1]+' from '+from[1]+' for '+left+(left===1?' turn':' turns')+' including this one',
+            p,0,key,owner);
+          return true;
+        }
         case 'swap':case 'steal':{
           const q=this.players[i];
           if(key==='swap'){
@@ -373,51 +403,6 @@
       if(block>=0)path.length=block+1;
       return path;
     }
-    // Compute the alternative from the same dice. Keep the main path intact
-    // until the decision, so inspecting a route cannot consume a road event.
-    routeOption(){
-      if(this.phase!=='travel'||this.routeChosen||this.roadEvent?.action)return null;
-      return this.alternativePath(this.dice[0]+this.dice[1],this.path);
-    }
-    alternativePath(sum,main=this.route(sum)){
-      if(stations.length){
-        const k=main.findIndex(i=>stations.includes(i));
-        if(k<0||k===main.length-1)return null;
-        return {kind:'station',from:main.at(-1),to:main[k],path:main.slice(0,k+1)};
-      }
-      for(const [a,b] of shortcuts){
-        const [from,to]=this.backwards?[b,a]:[a,b];
-        const at=[this.active.pos,...main].indexOf(from);
-        // A block at or before the gate takes priority over the fork.
-        if(at<0||at>=main.length)continue;
-        const steps=this.snow?Math.ceil(sum/2):sum;
-        const path=main.slice(0,at);
-        for(let n=0;n<steps-at;n++){
-          const i=wrap(to+(this.backwards?-n:n));
-          path.push(i);
-          if(this.blocks.has(i))break;
-        }
-        return {kind:'shortcut',from,to,path};
-      }
-      return null;
-    }
-    setPath(path){
-      this.path=path;
-      const i=path.find(j=>this.road.has(j));
-      this.roadEvent=i==null?null:{i,kind:this.road.get(i),action:null};
-    }
-    chooseRoute(alternate){
-      const option=this.routeOption();
-      if(!option||typeof alternate!=='boolean')return false;
-      this.routeChosen=true;
-      if(alternate){
-        this.setPath(option.path);
-        const gate='#'+(option.from+1)+' → #'+(option.to+1);
-        if(option.kind==='shortcut')this.log('選擇沙道捷徑 '+gate,'Chose the desert shortcut '+gate);
-        else this.log('選擇在第 '+(option.to+1)+' 格下車','Chose to get off at #'+(option.to+1));
-      }
-      return true;
-    }
     landingGuest(i,player=this.active){
       const kind=this.walkers.get(i);
       return kind&&this.canBless(kind)?{id:player.id,spirit:{kind,left:3}}:player;
@@ -435,12 +420,8 @@
       }
       return {rent,passes};
     }
-    cpuRoute(){
-      const option=this.routeOption();
-      return !!option&&this.pathScore(option.path)>this.pathScore(this.path);
-    }
-    landingScore(sum){return this.pathScore(this.route(sum));}
-    pathScore(path){
+    landingScore(sum){
+      const path=this.route(sum);
       // Estimate only visible benefits. Neither deck nor future random draws are sampled.
       const i=path.at(-1),t=board[i],e=this.estate[i],p=this.active;
       const {rent}=this.quoteRoute(path);
@@ -477,8 +458,9 @@
       }
       this.phase='travel';
       const sum=this.dice[0]+this.dice[1];
-      this.routeChosen=false;
-      this.setPath(this.route(sum));
+      this.path=this.route(sum);
+      const i=this.path.find(j=>this.road.has(j));
+      this.roadEvent=i==null?null:{i,kind:this.road.get(i),action:null};
       return this.path;
     }
     roadChoices(){
@@ -799,6 +781,6 @@
       return p.cash>=price+(kind==='build'?Math.floor(buffer*.6):buffer)&&this.cpuCommits();
     }
   }
-  return {chapter,Game,board,stations,shortcuts,landmarks,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
+  return {chapter,Game,board,stations,landmarks,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
     effectNames,effectText,jailIndex,bailPrice,lapBonus,luckLevel,luckDiscount};
 });

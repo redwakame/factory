@@ -318,6 +318,8 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
 .badge.keeper{background:#075b46}
 .event.keeper,.say-keeper .sticker,.say-upgrade .sticker{background:#dcf7e5;border-color:#38816c}
 .event.keeper .notice{background:transparent;padding:4px 0 0;color:#164a3b}
+#content .summons button{justify-content:flex-start;line-height:1.45}
+#content .summons b{color:#184960;font-size:19px}
 .luck-meter{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:7px 0}
 .luck-meter span{text-align:center;border:1px solid #b88940;border-radius:6px;padding:6px 0;background:#fffaf0;color:#65401e;font-weight:700}
 .luck-meter [aria-current]{background:#724118;color:#fff6c5}
@@ -338,7 +340,7 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
   #speech.exchange .sticker{margin:0;font-size:14px}
 }
 
-/* The same game entry serves both routes. */
+/* The same game entry serves all three maps. */
 #entry{
   --gold:#ffdc8e;
   position:relative;isolation:isolate;overflow:hidden;
@@ -762,22 +764,4 @@ html[data-map=egypt] .podium{background:radial-gradient(ellipse at 50% 110%,#ffe
   #routePreview{padding-block:1px}
   #routePreview svg{height:21px}
 }
-.trip-dice{display:flex;align-items:center;gap:4px;line-height:1.45}
-.trip-dice svg{width:31px;flex:none}
-.trip-dice span{margin-left:6px}
-.trip-choices{display:grid;gap:12px}
-.trip-choices button{
-  display:grid;gap:4px;padding:12px 14px;text-align:left;justify-content:stretch;
-  grid-template-columns:minmax(0,1fr);font-weight:600;line-height:1.3;overflow-wrap:anywhere;
-  border:2px solid #28645c;background:linear-gradient(#fbfffc,#dcf4e6);
-  box-shadow:0 3px #164c46;color:#133c38;border-radius:13px;
-}
-.trip-choices b{font-size:19px;display:flex;justify-content:space-between;align-items:center}
-.trip-choices b::after{content:'➜';font-size:20px}
-.trip-choices small{font-size:16px}
-.trip-choices [data-go="route-alt"]{background:linear-gradient(#fff7d8,#ffe2a0);color:#653409;border-color:#a9651e;box-shadow:0 3px #754114}
-html[data-map=japan] .trip-choices [data-go="route-alt"]{background:linear-gradient(#fff5f6,#ffd6e5);color:#6f1a44;border-color:#ac4267;box-shadow:0 3px #7c2049}
-.trip-choices button:active{transform:translateY(2px)}
-.trip-choices button:enabled:hover{filter:brightness(1.04)}
 .choices button>span{min-width:0;overflow-wrap:anywhere}
-.choices .alt-target{flex:none;color:#852850;margin-left:auto;font-size:15px;font-weight:700}

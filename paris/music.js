@@ -518,6 +518,11 @@
         chime([67,72,76,79],.082,'reed',.32,.136);
         [60,64,67,72].forEach(key=>note(.36,hz(key),.58,.095,'piano'));
         note(.36,hz(84),.66,.15,'bell');note(.46,hz(91),.5,.09,'bell');break;
+      case 'summon':
+        // A rising whistle answered by a pair of bright, overlapping bells.
+        note(0,hz(66),.24,.09,'sine',hz(86));
+        note(.15,hz(86),.60,.14,'bell');
+        note(.28,hz(93),.65,.12,'bell');break;
       case 'transfer':
         // A flying parcel and a disappointed squeak on arrival.
         note(0,320,.195,.13,'sine',1030);note(.14,1030,.182,.125,'sine',245);

@@ -378,6 +378,21 @@
       + path('M0 0L8 8 2 14-6 6Z','#82b8d6',ink,1.8)
       + line('M0 3l5 5',white,2.2) + '</g>')
     + path('M31 13l-2 7 4 1-11 11 2-8-5-1Z','#ffdb43','#a65321',1.5)
+  art.summon = '<g transform="rotate(-9 22 24)">'
+    + rect(6,4,31,41,'#ca6e23',4,ink,2)
+    + rect(7,4,29,38,brass,3)
+    + rect(10,7,23,32,'#205170',2,ink,1.5)
+    + path('M11 9H32V18L11 33Z','#217d8e')
+    + line('M10 5.5H21M8.5 8V17',cream,1.9)
+    + line('M15 36Q20 33 27 36','#8cece1',1.6)
+    + path('M13 21C13 9 30 9 30 20Q30 24 27 27Q26 29 31 29Q24 34 18 30Q13 27 13 21Z','#89ede1',ink,1.7)
+    + dot(21,20,6.7,white)
+    + pair([18,24],x=>dot(x,20,1.4,ink))
+    + line('M20 23Q21 24 22 23',ink,1.1)
+    + '</g>'
+    + path('M37 1L39.6 8L46 11L39.6 13L37 20L34.5 13L28 11L34.5 8Z','#ffdc52',ink,1.7)
+    + dot(37,10.5,1.8,white)
+    + path('M6 22L8 27L13 29L8 31L6 36L4 31L1 29L4 27Z',cream,ink,1.3)
   art.transfer = rect(3,2,34,42,'#9179c8',4,ink,2)
     + rect(5,4,30,37,'#f5e7ff',2)
     + '<g transform="translate(3 3) scale(.69)">' + art.jinx + '</g>'
