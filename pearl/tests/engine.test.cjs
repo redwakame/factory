@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const E = require('../js/engine.js');
 const date = '2026-07-08';
 const KEY = 'pearlCrack:v1';
+const TEN_MINUTES = 10 * 60 * 1000;
+const START = new Date(2026, 6, 8, 9).getTime();
 
 // An independent browser context with just the permitted storage key.
 function session(t, initial = null) {
@@ -48,7 +50,6 @@ test('300,000 reproducible draws match the advertised odds and stay in bounds', 
       assert.ok(Number.isInteger(p.id) && p.id >= 0 && p.id < 20);
       assert.ok(p.mm >= 5 && p.mm <= 16 && Number.isSafeInteger(p.value) && p.value > 0);
       assert.ok(['B', 'A', 'S', 'SS'].includes(p.gloss));
-      assert.ok(kind !== 'shallow' || p.value > E.prices.shallow);
       counts[E.catalog[p.id].tier]++;
       if (p.id === 18) auroras++;
     }
@@ -57,6 +58,25 @@ test('300,000 reproducible draws match the advertised odds and stay in bounds', 
     close(counts.legend, legend);
     close(auroras, 0.001);
     assert.equal(counts.festive, 0);
+  }
+});
+
+test('paid shells can win or lose, but the average return stays below cost even on holidays', () => {
+  const n = 100_000;
+  for (const day of [date, '2026-12-31']) {
+    for (const kind of ['shallow', 'coral', 'deep']) {
+      const cost = E.prices[kind];
+      let total = 0, wins = 0, losses = 0;
+      for (let i = 0; i < n; i++) {
+        const { value } = E.draw(kind, { date: day, seed: 'return' + i });
+        total += value;
+        if (value > cost) wins++;
+        if (value < cost) losses++;
+      }
+      const sample = kind + ' on ' + day + ': ' + total / n + ' vs ' + cost;
+      assert.ok(wins > 0 && losses > 0, sample);
+      assert.ok(total / n < cost, sample);
+    }
   }
 });
 
@@ -95,6 +115,8 @@ test('local midnight changes the daily seed, and a reload cannot claim it twice'
   assert.notDeepEqual(second, first);
   assert.equal(state.count, 2);
   assert.equal(state.coins, 120);
+  assert.equal(state.energy, 15);
+  assert.equal(state.nextEnergyAt, null);
   assert.equal(game.open(state, 'daily', { date: a }), null);
 });
 
@@ -104,10 +126,14 @@ test('selling once preserves the best appraisal, and a free shell restores buyin
   assert.equal(s.lang, 'zh-TW');
   assert.equal(s.coins, 120);
   assert.equal(game.open(s, 'relief'), null);
+  assert.equal(s.energy, 15);
+  assert.equal(s.nextEnergyAt, null);
   for (const kind of ['deep', 'coral', 'shallow']) assert.ok(game.open(s, kind, { date }));
   assert.equal(s.coins, 0);
   assert.equal(game.open(s, 'shallow'), null);
+  assert.equal(s.energy, 12);
   const p = game.open(s, 'relief');
+  assert.equal(s.energy, 11);
   assert.ok(p.sold);
   assert.equal(game.sell(s), false);
   assert.equal(game.open(s, 'relief'), null);
@@ -117,6 +143,7 @@ test('selling once preserves the best appraisal, and a free shell restores buyin
   assert.ok(s.collection[p.id].value >= p.value);
   assert.equal(game.sell(game.load()), false);
   assert.deepEqual(game.load(), s);
+  assert.equal(s.energy, 11);
 });
 
 test('gift URL round trips emoji, East Asian text and inert text without leaking other keys', () => {
@@ -176,24 +203,31 @@ test('unavailable and damaged storage cannot block an offline session', t => {
 
 
 test('rescue settles once at every low balance and the next regular shell costs coins', t => {
+  let now = START;
+  t.mock.method(Date, 'now', () => now);
   const game = session(t);
   for (let balance = 0; balance < game.prices.shallow; balance++) {
     const s = game.load();
+    game.refreshEnergy(s);
+    assert.equal(s.energy, 15);
     s.coins = balance;
     const before = s.count;
     const rescue = game.open(s, 'relief', { date, seed: 'rescue' + balance });
     const reloaded = game.load();
     assert.equal(reloaded.coins, balance + rescue.value);
     assert.equal(reloaded.count, before + 1);
+    assert.equal(reloaded.energy, 14);
     assert.equal(game.open(reloaded, 'relief'), null);
     assert.equal(game.sell(reloaded), false);
     assert.ok(game.open(reloaded, 'shallow'));
     assert.equal(game.load().coins, balance + rescue.value - game.prices.shallow);
+    assert.equal(game.load().energy, 13);
+    now += 2 * TEN_MINUTES;
   }
 });
 
 test('an unsold rescue from the previous version survives a reload without double credit', t => {
-  const last = E.draw('relief', {date, seed:'old'});
+  const last = { id: 1, mm: 6, gloss: 'B', value: 14, sold: false, kind: 'relief' };
   const game = session(t, JSON.stringify({ coins: 2, last, collection: { [last.id]: last } }));
   const s = game.load();
   assert.equal(s.coins, 2 + last.value);
@@ -212,4 +246,116 @@ test('regular pearls can be sold once, including after a gift is opened', t => {
   assert.equal(game.sell(s), true);
   assert.equal(game.sell(game.load()), false);
   assert.equal(game.load().coins, 110 + p.value);
+});
+
+test('a shared ten-minute clock keeps partial progress and stops at 15 energy', t => {
+  let now = START;
+  t.mock.method(Date, 'now', () => now);
+  const game = session(t);
+  let s = game.load();
+  assert.equal(s.energy, 15);
+  assert.equal(s.nextEnergyAt, null);
+  for (const [i, kind] of ['deep', 'coral', 'shallow', 'relief'].entries()) {
+    now = START + i * 60_000;
+    assert.ok(game.open(s, kind, { date, seed: 'clock' + i }));
+    assert.equal(s.energy, 14 - i);
+    assert.equal(s.nextEnergyAt, START + TEN_MINUTES);
+    s = game.load();
+  }
+  now = START + TEN_MINUTES - 1;
+  game.refreshEnergy(s);
+  assert.equal(s.energy, 11);
+  now++;
+  game.refreshEnergy(s);
+  assert.equal(s.energy, 12);
+  assert.equal(s.nextEnergyAt, START + 2 * TEN_MINUTES);
+  game.save(s);
+  // Returning after another 25 minutes leaves five minutes on the current refill.
+  now += 2.5 * TEN_MINUTES;
+  s = game.load();
+  game.refreshEnergy(s);
+  assert.equal(s.energy, 14);
+  assert.equal(s.nextEnergyAt, START + 4 * TEN_MINUTES);
+  now += 24 * 60 * 60 * 1000;
+  game.refreshEnergy(s);
+  assert.equal(s.energy, 15);
+  assert.equal(s.nextEnergyAt, null);
+  assert.ok(game.open(s, 'shallow', { date }));
+  assert.equal(s.energy, 14);
+  assert.equal(s.nextEnergyAt, now + TEN_MINUTES);
+});
+
+test('zero energy blocks paid and rescue draws atomically but not daily or gift shells', t => {
+  let now = START;
+  t.mock.method(Date, 'now', () => now);
+  const game = session(t);
+  const s = game.load();
+  s.coins = 15 * game.prices.shallow + game.prices.deep;
+  for (let i = 0; i < 15; i++) assert.ok(game.open(s, 'shallow', { date }));
+  assert.equal(s.energy, 0);
+  assert.equal(s.coins, game.prices.deep);
+  function rejected(kind) {
+    const snapshot = JSON.stringify(s);
+    const stored = global.localStorage.getItem(KEY);
+    assert.equal(game.open(s, kind, { date }), null);
+    assert.equal(JSON.stringify(s), snapshot);
+    assert.equal(global.localStorage.getItem(KEY), stored);
+  }
+  for (const kind of ['shallow', 'coral', 'deep']) rejected(kind);
+  s.coins = 0;
+  game.save(s);
+  rejected('relief');
+  now += TEN_MINUTES - 1;
+  assert.ok(game.open(s, 'daily', { date }));
+  rejected('daily');
+  assert.ok(game.open(s, 'gift', { date, seed: 'Friend12' }));
+  assert.equal(s.energy, 0);
+  assert.equal(s.nextEnergyAt, START + TEN_MINUTES);
+  assert.equal(s.coins, 0);
+  assert.equal(s.count, 16);
+  rejected('relief');
+  now++;
+  game.refreshEnergy(s);
+  assert.equal(s.energy, 1);
+  assert.ok(game.open(s, 'relief', { date }));
+  assert.equal(s.energy, 0);
+  assert.equal(s.nextEnergyAt, START + 2 * TEN_MINUTES);
+  assert.ok(s.coins >= game.prices.shallow);
+  rejected('shallow');
+  assert.deepEqual(game.load(), s);
+});
+
+test('older albums keep their original appraisals and sale status beside newly drawn pearls', t => {
+  const game = session(t);
+  // Fixed fixtures from the old formula, independent of the current draw function.
+  const last = { id: 1, mm: 8, gloss: 'A', value: 20, sold: false, kind: 'shallow' };
+  const rare = { id: 7, mm: 12, gloss: 'S', value: 107, sold: false, kind: 'coral' };
+  for (const sold of [false, true]) {
+    const old = { coins: 95, daily: date, count: 27, lang: 'en', muted: true,
+      last: { ...last, sold }, collection: { 1: last, 7: rare } };
+    global.localStorage.setItem(KEY, JSON.stringify(old));
+    const s = game.load();
+    assert.equal(s.energy, 15);
+    assert.equal(s.nextEnergyAt, null);
+    for (const key of ['coins', 'daily', 'count', 'lang', 'muted']) assert.equal(s[key], old[key]);
+    assert.deepEqual(s.last, { ...last, sold, appraisalVersion: 1 });
+    assert.deepEqual(s.collection[1], { ...last, appraisalVersion: 1 });
+    assert.deepEqual(s.collection[7], { ...rare, appraisalVersion: 1 });
+    assert.equal(game.sell(s), !sold);
+    assert.equal(s.coins, sold ? old.coins : old.coins + last.value);
+    assert.equal(game.sell(game.load()), false);
+    // The new 6.3 mm pearl has the same ID as the legacy find, but is worth less.
+    const fresh = game.open(s, 'shallow', { date, seed: 'new-price' });
+    assert.equal(fresh.id, last.id);
+    assert.equal(fresh.appraisalVersion, 2);
+    assert.equal(fresh.value, 5);
+    const reloaded = game.load();
+    assert.deepEqual(reloaded, s);
+    assert.equal(reloaded.collection[1].value, last.value);
+    assert.equal(reloaded.collection[7].value, rare.value);
+    assert.equal(reloaded.last.value, fresh.value);
+    assert.ok(game.sell(reloaded));
+    assert.equal(game.load().coins, s.coins + fresh.value);
+    assert.equal(game.sell(game.load()), false);
+  }
 });

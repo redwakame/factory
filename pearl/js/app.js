@@ -14,17 +14,21 @@
     invitation: ['收到朋友送的神秘蚌', 'A mystery shell from a friend'],
     gesture: ['輕點或向上滑動撬開', 'Tap or swipe up to open'],
     shallow: ['淺海蚌', 'Shallows'], coral: ['珊瑚蚌', 'Coral'], deep: ['深海蚌', 'Deep sea'],
-    profit: ['賣珠穩賺', 'Guaranteed profit'], risk: ['進階', 'Moderate risk'], rich: ['高風險', 'High stakes'],
+    energy: ['體力', 'Energy'], full: ['已滿', 'Full'], tired: ['體力用完了', 'Out of energy'],
+    wait: ['等體力恢復再開蚌', 'Wait for energy to recharge'],
+    tryDaily: ['還有今日免費蚌可領', 'Your free daily shell is ready'],
+    low: ['入門', 'Starter'], risk: ['進階', 'Moderate risk'], rich: ['高風險', 'High stakes'],
     open: ['撬開蚌殼', 'Open shell'], working: ['蚌殼開啟中…', 'Opening…'],
     relief: ['免費開潮汐低保蚌', 'Open free rescue shell'], receive: ['打開禮物', 'Unwrap my gift'],
     previous: ['查看上次的珍珠', 'View my last pearl'],
+    soldRecord: ['回顧已售出的珍珠', 'View sold pearl'],
     common: ['常見', 'Common'], rare: ['稀有', 'Rare'], festive: ['節慶限定', 'Festive'], legend: ['傳說', 'Legendary'],
     size: ['尺寸', 'Size'], gloss: ['光澤', 'Luster'], value: ['估價', 'Value'],
     sold: ['已售出', 'Sold'], sell: ['賣出', 'Sell'], next: ['再挑一顆', 'Dive again'],
     own: ['繼續玩自己的', 'Play on my own'], backGift: ['回送一顆', 'Send one back'],
     card: ['珍珠鑑定卡', 'Pearl card'], post: ['分享到 X', 'Post on X'],
     unlocked: ['首次收藏', 'New discovery'], kept: ['已收進珠寶盒', 'In your collection'],
-    saved: ['已入帳，圖鑑照樣保留。', 'Coins added. Your collection stays intact.'],
+    saved: ['貝幣已入帳。珍珠保留在圖鑑，不能再賣。', 'Coins credited. Your album keeps a copy that you can’t sell again.'],
     sale: ['下一次開蚌前可賣出，售出仍保留圖鑑。', 'Sell before your next dive. Your collection keeps a copy.'],
     rescued: ['低保蚌已自動換成貝幣，珍珠仍保留在圖鑑。', 'Your rescue pearl was sold automatically. It stays in your collection.'],
     paid: ['已入帳', 'Credited'],
@@ -42,7 +46,8 @@
     download: ['下載 PNG', 'Save PNG'], share: ['分享圖卡', 'Share image'],
     longPress: ['也可以長按圖片儲存。', 'You can also hold the image to save it.'],
     close: ['關閉', 'Close'], rules: ['玩法與機率', 'How to play & odds'],
-    earn: ['每次撬開一顆蚌。選淺海蚌再賣珠，穩賺貝幣。剩不到 10 枚時可開免費低保蚌，開出的珍珠會自動換成貝幣。每日潮汐蚌依裝置日期，午夜刷新。', 'Open one shell at a time. Sell a pearl from the shallows for a guaranteed profit. Below 10 coins, open a free rescue shell. Its pearl sells automatically. The daily shell resets at local midnight.'],
+    stamina: ['每次開一般蚌或低保蚌消耗 1 點體力。每 10 分鐘恢復 1 點，最多 15 點，離線也會恢復。賣珠不回體力。每日潮汐蚌和朋友的禮物不耗體力。', 'Regular and rescue shells cost 1 energy each. Recover 1 every 10 minutes, even offline, up to 15. Selling a pearl won’t restore energy. Daily shells and gifts cost no energy.'],
+    earn: ['估價依蚌種、珍珠種類、大小和光澤而定，賣價可能低於開蚌費用。少於 10 貝幣可開低保蚌，珍珠自動換成貝幣。每日潮汐蚌在裝置當地午夜刷新。', 'Value depends on the shell, pearl type, size and luster. A pearl can sell for less than its shell cost. Below 10 coins, open a rescue shell to sell its pearl automatically. Your free daily shell resets at local midnight.'],
     chance: ['淺海、珊瑚、深海的稀有珠機率依序為 8%、30%、60%，傳說珠為 0.2%、0.5%、2%。每種蚌都有 0.1% 的機會出現極光傳說珠，已計入傳說機率。', 'Shallows, coral and deep sea shells have 8%, 30% and 60% odds of a rare pearl, and 0.2%, 0.5% and 2% odds of a legendary. Every shell has a 0.1% chance of an Aurora, included in the legendary odds.'],
     festivals: ['節慶珠在 12/24 至 1/6、1/20 至 2/20 出現，禮物蚌除外。錯過時，非節慶月份的 15 日也可以試試每日蚌。', 'Find festive pearls Dec 24–Jan 6 and Jan 20–Feb 20, except in gifts. Missed one? Try the daily shell on the 15th outside the festive windows.'],
     storage: ['進度只存在此瀏覽器。若無法儲存，重整後進度會消失。貝幣只供遊戲使用。', 'Progress stays in this browser. If storage is blocked, it lasts until you reload. Coins have no cash value.']
@@ -377,7 +382,19 @@
     $('waves').setAttribute('d', state.muted ? 'M16 9l6 6m0-6-6 6' : 'M16 8q4 4 0 8m3-11q6 7 0 14');
     audio.mute(state.muted);
   }
+  function energyBar() {
+    text('energyCount', state.energy + '/' + E.maxEnergy);
+    $('energyFill').style.width = (100 * state.energy / E.maxEnergy) + '%';
+    if (state.nextEnergyAt === null) return text('refill', t('full'));
+    const seconds = Math.max(0, Math.ceil((state.nextEnergyAt - Date.now()) / 1000));
+    const timer = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+    text('refill', en() ? '+1 in ' + timer : timer + ' 後 +1');
+  }
   function play() {
+    E.refreshEnergy(state);
+    const exhausted = !incoming && !current && !state.energy;
+    show('energyStrip', !incoming);
+    energyBar();
     const done = !!current && !opening;
     const free = state.daily < today;
     const relief = state.coins < E.prices.shallow;
@@ -393,19 +410,22 @@
     text('invitation', t('invitation'));
     show('choices', !incoming && !relief && !done);
     show('gesture', !current);
+    text('gesture', t(exhausted ? (free ? 'tryDaily' : 'wait') : 'gesture'));
     show('previous', !incoming && !current && !!state.last);
-    $('open').disabled = $('shell').disabled = !!current;
-    const action = opening ? 'working' : incoming ? 'receive' : relief ? 'relief' : 'open';
+    text('previous', t(state.last?.sold ? 'soldRecord' : 'previous'));
+    $('open').disabled = $('shell').disabled = !!current || exhausted;
+    const action = opening ? 'working' : exhausted ? 'tired' : incoming ? 'receive' : relief ? 'relief' : 'open';
     const actionLabel = action === 'open'
       ? t(action) + ' · ' + E.prices[kind] + (en() ? ' coins' : ' 貝幣') : t(action);
-    $('open').querySelector('span').textContent = actionLabel;
-    $('shell').setAttribute('aria-label', done ? local(E.catalog[current.id].name) : actionLabel);
+    const cost = !opening && !incoming && !exhausted ? (en() ? ' · 1 energy' : ' · 1 體力') : '';
+    $('open').querySelector('span').textContent = actionLabel + cost;
+    $('shell').setAttribute('aria-label', done ? local(E.catalog[current.id].name) : actionLabel + cost);
     for (const id of shells) {
       $(id).setAttribute('aria-pressed', String(id === selected));
       $(id).disabled = opening || E.prices[id] > state.coins;
     }
     const rates = E.odds(selected, today);
-    const risk = t(['profit', 'risk', 'rich'][shells.indexOf(selected)]);
+    const risk = t(['low', 'risk', 'rich'][shells.indexOf(selected)]);
     text('quality', risk + ' · ' + t('rare') + ' ' + Math.round(rates.rare * 100) + '%');
     show('result', done);
     if (done) result();
@@ -475,10 +495,18 @@
   }
   window.addEventListener('storage', e => { if (e.key === 'pearlCrack:v1') sync(); });
   window.addEventListener('pageshow', e => { if (e.persisted) sync(); });
-  window.addEventListener('focus', () => { if (today !== E.today()) sync(); });
+  function updateClock() {
+    if (document.hidden) return;
+    if (today !== E.today() || (state.nextEnergyAt !== null && Date.now() >= state.nextEnergyAt)) {
+      sync();
+    } else if (view === 'play' && !incoming && state.energy < E.maxEnergy) {
+      energyBar();
+    }
+  }
+  window.addEventListener('focus', updateClock);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) sync();
   });
-  setInterval(() => { if (!document.hidden && today !== E.today()) sync(); }, 1000);
+  setInterval(updateClock, 1000);
   render();
 })();
