@@ -89,7 +89,7 @@ for(const rules of chapters){
   verify(rules);
 }
 
-function verify({chapter,Game,board,districts,types,labels,prices,events,ownerTags,luckLevel}) {
+function verify({chapter,Game,board,districts,types,labels,prices,events,ownerTags,luckLevel,effectText}) {
 const N=board.length;
 const tiles=kind=>board.filter(t=>t.kind===kind);
 const plot=tiles('plot').find(t=>t.i>3).i;
@@ -556,6 +556,72 @@ test('landmarks charge once per visit, including blocks, market changes, luck an
       assert.equal(p.shield,factor?0:shield);
       assert.equal(g.land(),false);
     }
+  }
+});
+
+test('a red-light ticket that bankrupts a player ends movement at the light',()=>{
+  for(const easy of [true,false])for(const backwards of [true,false]){
+    const g=clean(),p=g.active,i=backwards?39:1;
+    g.easy=easy;
+    p.backwards=backwards;
+    p.cash=100;
+    g.road.set(i,'redlight');
+    g.pickup={i:backwards?36:4,kind:'envelope'};
+    assert.ok(g.roll(4));
+    g.rng=()=>.9;
+    assert.ok(g.chooseRoad('rush'));
+    assert.ok(g.land());
+    assert.equal(p.out,true);
+    assert.equal(p.pos,i);
+    assert.deepEqual(g.path,[i]);
+    assert.equal(g.pickup.kind,'envelope');
+    assert.equal(g.land(),false);
+  }
+});
+
+test('the map, route and actual fee agree when Jinx replaces Lady Luck upon arrival',()=>{
+  for(const cash of [100,30000]){
+    const g=clean(),p=g.active;
+    p.cash=cash;
+    p.spirit={kind:'luck',left:1};
+    g.estate[plot]={owner:1,kind:'hotel',level:3,landmark:true};
+    g.walkers.set(plot,'jinx');
+    const guest=g.landingGuest(plot);
+    assert.equal(guest.spirit.kind,'jinx');
+    assert.equal(g.fee(plot,true,p),0);
+    const stay=g.fee(plot,false,guest);
+    assert.equal(stay,Math.round(g.rent(plot)*1.4));
+    assert.deepEqual(g.quoteRoute([plot]),{rent:stay,passes:0});
+    assert.equal(p.spirit.kind,'luck');
+    assert.equal(g.walkers.get(plot),'jinx');
+    landOn(g,plot);
+    assert.equal(p.totals.fees,Math.min(cash,stay));
+    assert.equal(g.players[1].totals.rent,p.totals.fees);
+    assert.equal(p.out,cash<stay);
+    if(!p.out)assert.equal(p.spirit.kind,'jinx');
+  }
+});
+
+test('the bilingual jail forecast reflects Lady Luck protection',()=>{
+  const p=clean().active,choice={effect:'jail'};
+  assert.match(effectText(choice,0,p),/監獄/);
+  assert.match(effectText(choice,1,p),/one turn/);
+  p.spirit={kind:'luck',left:2};
+  assert.match(effectText(choice,0,p),/免入獄/);
+  assert.match(effectText(choice,1,p),/out of jail/);
+});
+
+test('CPUs save precision dice when a roadblock forces the stop in either direction',()=>{
+  for(const easy of [true,false])for(const backwards of [true,false])for(const seat of [1,2,3]){
+    const g=clean();
+    g.turn=seat;g.easy=easy;g.rng=()=>.88;
+    const p=g.active;
+    p.backwards=backwards;
+    p.gift=0;
+    const goal=backwards?36:4;
+    g.estate[goal]={owner:seat,level:3,kind:'hotel'};
+    g.blocks.set(backwards?39:1,0);
+    assert.equal(g.cpuPrepare(),0);
   }
 });
 

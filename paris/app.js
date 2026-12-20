@@ -478,12 +478,19 @@
           if(t.landmark)body+=galleryLink();
           if(e.landmark)body+=card(icon('landmark'),text('經過 ','Pass ')+euro(g.rent(i,3))+text(' · 停留 ',' · Stay ')+euro(g.rent(i)));
           else if(e.level===3&&!t.landmark)body+=note(text('地主再次停在這裡就會免費升為地標。','The owner’s next stay turns this into a landmark for free.'));
-          if(e.owner<0&&p.spirit?.kind==='keeper')body+=banner('keeper',labels.keeper[lang]);
-          if(e.owner===0&&e.level<3)body+=p.spirit?.kind==='keeper'?banner('keeper',labels.keeper[lang]):
+          const guest=g.landingGuest(i,p);
+          if(e.owner<0&&guest.spirit?.kind==='keeper'&&!visitor)body+=banner('keeper',labels.keeper[lang]);
+          if(e.owner===0&&e.level<3)body+=guest.spirit?.kind==='keeper'?
+            note(text('停留時免費升一級。','Land here for one free upgrade.')):
             note(text('下次停在這格即可升級，最高三級。','Upgrade on your next visit, up to level 3.'));
-          if(e.owner>0&&p.spirit&&p.spirit.kind!=='keeper')body+=note(
-            (luckLevel(p)?text('過路費減免 ','Rent discount ')+luckDiscount(p)+'% · ':'')+
-            (e.landmark?text('經過 ','Pass ')+euro(g.fee(i,true))+text(' · 停留 ',' · Stay '):text('附身後應付 ','Rent with spirit '))+euro(g.fee(i)));
+          if(e.owner>0&&(p.spirit||guest.spirit||p.shield)){
+            const stay=g.fee(i,false,guest),pass=g.fee(i,true,p);
+            const price=cost=>p.shield&&cost?text('免租券抵用 ','Rent pass covers ')+euro(cost):euro(cost);
+            const discount=luckLevel(guest)?text('減免 ','Discount ')+luckDiscount(guest)+'% · ':
+              guest.spirit?.kind==='jinx'?text('倒楣鬼加收 40% · ','Jinx +40% · '):'';
+            body+=note((e.landmark?text('經過 ','Pass ')+price(pass)+'<br>':'')+
+              text('停留 ','Stay ')+discount+price(stay));
+          }
         }
         else body+=card(icon(t.kind==='shop'?'bag':t.kind==='start'?destination.symbol:t.kind),{
           shop:text('可買一件道具','Buy one item'),start:bonusStatus(p),
@@ -610,7 +617,7 @@
       const story='<section class="event deck '+t.kind+'"><h3>'+icon(t.kind)+event.title[lang]+'</h3>'+
         para(event.story[lang])+sticker(p,t.kind,'',event)+'</section>';
       show(deck,receipt()+story+'<div class="options">'+event.choices.map((c,n)=>button('card-'+n,
-        '<span><b>'+c.label[lang]+'</b><br>'+(['luck','jinx'].includes(c.effect)&&!g.canBless(c.effect)?text('目前無法附身，維持現況','Spirit unavailable · no change'):effectText(c,lang))+'</span>')).join('')+'</div>',true);
+        '<span><b>'+c.label[lang]+'</b><br>'+(['luck','jinx'].includes(c.effect)&&!g.canBless(c.effect)?text('目前無法附身，維持現況','Spirit unavailable · no change'):effectText(c,lang,p))+'</span>')).join('')+'</div>',true);
     }else if(kind==='shop'){
       sound('shop');
       show(labels.shop[lang],receipt()+note(text('限購一件 · 現金 ','Buy one · Cash ')+euro(p.cash)+

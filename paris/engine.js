@@ -87,12 +87,14 @@
     flight:['飛行券','Flight'],gift:['禮物盒','Mystery gift'],luck:labels.luck,jinx:labels.jinx
   };
   const cashText=n=>(n>0?'+':n<0?'−':'')+euro(Math.abs(n));
-  function effectText({effect,amount},l){
+  function effectText({effect,amount},l,player){
     switch(effect){
       case 'risk':return (l?'50% +':'各半機率 +')+euro(900)+(l?' / 50% −':' 或 −')+euro(300);
       case 'cash':return cashText(amount);
       case 'luck':case 'jinx':return labels[effect][l]+(l?' · 3 turns':'附身 3 回合');
-      case 'jail':return l?'Go to jail for one turn':'送進監獄一回合';
+      case 'jail':
+        if(player&&luckLevel(player))return l?'Lady Luck keeps you out of jail':'幸運女神保護，免入獄';
+        return l?'Go to jail for one turn':'送進監獄一回合';
       case 'boom':return l?'Local rent +50% · 3 rounds':'本區租金 +50% · 3 回合';
       case 'slump':return l?'Local rent −50% · 3 rounds':'本區租金減半 · 3 回合';
       case 'snow':return l?'Half speed for the next four turns':'接下來 4 人次步數減半';
@@ -156,7 +158,7 @@
     }
     fee(i,passing=false,guest=this.active){
       const e=this.estate[i];
-      if(e.owner<0||e.owner===this.turn||(passing&&!e.landmark))return 0;
+      if(e.owner<0||e.owner===(guest.id??this.turn)||(passing&&!e.landmark))return 0;
       const rate=guest.spirit?.kind==='jinx'?140:100-luckDiscount(guest);
       return Math.round((passing?this.rent(i,3):this.rent(i))*rate/100);
     }
@@ -416,13 +418,17 @@
       }
       return true;
     }
+    landingGuest(i,player=this.active){
+      const kind=this.walkers.get(i);
+      return kind&&this.canBless(kind)?{id:player.id,spirit:{kind,left:3}}:player;
+    }
     // Tolls precede arrival. A new spirit affects landing rent only. A
     // zero charge leaves the player's passes untouched, as in charge().
     quoteRoute(path){
       let rent=0,passes=0;
       for(const [step,i] of path.entries()){
-        const passing=step<path.length-1,kind=!passing&&this.walkers.get(i);
-        const guest=kind&&this.canBless(kind)?{spirit:{kind,left:3}}:this.active;
+        const passing=step<path.length-1;
+        const guest=passing?this.active:this.landingGuest(i);
         const cost=this.fee(i,passing,guest);
         if(cost&&passes<this.active.shield)passes++;
         else rent+=cost;
@@ -577,7 +583,11 @@
           this.reward('繞回起點','Start bonus',lapBonus,'lap');p.totals.lap+=lapBonus;
         }
         if(this.roadEvent?.i===i)this.meet();
-        if(p.out||p.jail)return this.finish();
+        if(p.out||p.jail){
+          // Stop at the light even if a fine, rather than an arrest, ended play.
+          this.path.length=this.path.indexOf(i)+1;
+          return this.finish();
+        }
         // Red lights and roadblocks can shorten the route. Only intermediate lots charge tolls.
         const lot=this.estate[i];
         if(i!==this.path.at(-1)&&lot.landmark&&lot.owner!==p.id){
@@ -729,7 +739,10 @@
       else if(p.gift)this.use('gift');
       if(this.used)return 0;
       const ahead=this.ahead(this.snow?6:12);
+      // Precision dice cannot aim beyond a block or improve a forced stop.
+      const block=ahead.findIndex(i=>this.blocks.has(i));
       const scores=ahead.map((i,k)=>{
+        if(block>=0&&(k>block||block<(this.snow?1:2)))return 0;
         const e=this.estate[i],t=board[i];
         const visitor=this.walkers.get(i);
         if(visitor==='jinx')return -1;
