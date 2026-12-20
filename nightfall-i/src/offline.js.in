@@ -1,0 +1,88 @@
+// @part RANDOM
+const chars='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const randomID=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>chars[x%32]).join('');
+// @part STORAGE
+// Keep both playtest runs entirely separate from the original offline saves.
+const rootKey=(agentEdition?'Nightfall.I.agent.1.'+recipient+'.':'Nightfall.I.dual.1.')+decks[0].quiz.id;
+// @part ZH
+ ['三道封印','可以回訪房間，也可反覆嘗試解封。解出密函後請自行判斷真偽。確認交卷前可以修改，確認後同局不能重交。只將一份兩行回報私下交給主持人，由主持人判定。遊戲不會代為傳送。'],
+ ['離線與計時','入城開始計時，確認交卷時停止。途中回首頁或休息也計時，沒有倒數。切換語言不換題。新局另抽題本。'],
+// @part EN
+ ['Three seals','Revisit rooms and try to open the letter as often as you like. You must judge its authenticity. Revise before submitting. A final submission locks this run. Give the host one two-line report in private for a verdict. Nothing is sent automatically.'],
+ ['Offline timing','The timer runs from entry to final submission, including breaks and time on the home screen. There is no countdown. Switching languages keeps the same puzzles. A new run draws another set.'],
+// @part RUN
+const bytes=x=>new TextEncoder().encode(x),hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const heading=a=>'Nightfall I | '+a.id;
+async function readLetter(a){
+ const {quiz:q,boxes}=deckById[a.book];
+ const guess=[a.holder,seq(6).map(i=>+a.truth.includes(i)).join(''),a.order,a.bad,lights().press];
+ const seed=await crypto.subtle.importKey('raw',bytes(JSON.stringify(guess)),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('nightfall:offline:1.0:'+q.id),iterations:600000,hash:'SHA-256'},seed,{name:'AES-GCM',length:256},false,['decrypt']);
+ let payload;
+ for(const [iv,box] of boxes){
+  try{payload=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(iv),additionalData:bytes(JSON.stringify(q))},key,bin(box)))}
+  catch(e){if(e.name!=='OperationError')throw e}
+ }
+ if(!payload)return '';
+ const [line,k]=JSON.parse(new TextDecoder().decode(payload.slice(1,payload[0]+1)));
+ const raw=Uint8Array.from(k.match(/../g),n=>parseInt(n,16));
+ const auth=await crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const tag=await crypto.subtle.sign('HMAC',auth,bytes(heading(a)+'\n'+line));
+ return line+' · '+hex(tag).slice(0,12);
+}
+$('#unseal').onclick=async()=>{
+ if(busy||active.finished||active.letter)return;
+ busy=true;active.failed=false;review();$('#leave').disabled=true;$('#lang').disabled=true;
+ try{
+  const letter=await readLetter(active);
+  active.letter=letter;active.letterEdition=letterEdition;active.tries++;active.failed=!letter;persist();update();
+  if(letter){tone(392,2);tone(493.88,2);tone(587.33,2)}else tone(130,.8);
+ }catch(e){notice(t('瀏覽器無法解封。請以最新版 Firefox 或 Chrome 開啟原始 HTML。','Cannot open the letter. Use a current Firefox or Chrome browser.'))}
+ finally{busy=false;$('#leave').disabled=false;$('#lang').disabled=false;review()}
+};
+function tick(){if(active&&inPlay)write('#elapsed',duration((active.finished||Date.now())-active.start))}
+setInterval(tick,1000);
+function begin(mode){
+ let remaining=decks.filter(x=>!used.includes(x.quiz.id));if(!remaining.length){used=[];remaining=decks}
+ const book=remaining[Math.floor(Math.random()*remaining.length)].quiz.id;
+ used.push(book);
+ active=runs[mode]={mode,book,id:'NF1-'+book+'-'+randomID(),start:Date.now(),finished:0,tab:0,holder:-1,truth:[],order:'',bad:-1,moves:[],letter:'',tries:0,failed:false};
+ if(mode==='chat')drafts.clear();
+ $('#gridnotes').open=false;persist();enter()
+}
+// @part ENTRY
+function startMode(mode){
+ if(agentEdition&&mode!=='solo')return;
+ if(!window.crypto?.subtle){modal(t('瀏覽器不支援','Browser not supported'),el('p',t('請用最新版桌面 Firefox 或 Chrome 直接開啟 HTML，勿使用內嵌預覽。','Open the HTML in desktop Firefox or Chrome with Web Crypto enabled, outside any preview.')));return}
+ if(pending(mode)){active=runs[mode];enter()}else begin(mode)
+}
+// @part FINAL
+$('#new').onclick=()=>{
+ const choices=Object.keys(runs).filter(pending);
+ function confirm(mode){
+  if(panel.open)panel.close();
+  confirmDialog(t('另開一局？','Start over?'),
+   modeName(mode)+' · '+runs[mode].id+' '+t('的未交卷進度將被捨棄。另一模式與交卷紀錄不受影響。','will be discarded. The other mode and your submitted reports stay intact.'),
+   t('捨棄進度並開始','Discard & start'),'confirmNew',()=>begin(mode));
+ }
+ if(choices.length===1)return confirm(choices[0]);
+ const row=el('div',null,'pair');
+ row.append(...choices.map(mode=>button(modeName(mode),()=>confirm(mode))));
+ modal(t('選擇要重新開始的模式','Choose a mode to restart'),row);
+};
+$('#finalize').onclick=()=>{
+ if(!active.letter||active.finished||busy)return;
+ confirmDialog(t('封存這一局？','Lock this run?'),t('確認後不能更換密函。請自行把兩行完整回報交給主持人。','You cannot change the letter after this. Give both lines of your report to the host.'),t('封存並取得回報','Lock & get report'),'confirmFinal',()=>{
+  if(!active.letter||active.finished)return;
+  active.finished=Date.now();results.unshift(record());results=results.slice(0,20);
+  persist();receipt();tick();window.scrollTo(0,0);tone(523.25);
+ })
+};
+function record(){return {mode:active.mode,id:active.id,text:heading(active)+'\n'+active.letter,elapsed:Math.max(0,active.finished-active.start),tries:active.tries,finished:active.finished}}
+function statline(r){return (agentEdition?address(recipient)+' · ':'')+modeName(r.mode)+' · '+t('用時 ','Elapsed ')+duration(r.elapsed)+t('　·　解封嘗試 '+r.tries+' 次','  ·  Attempts: '+r.tries)}
+// @part LABELS
+write('#stamp',t('本局已封存','RUN SEALED'));write('#rtit',t('正式回報','Final report'));
+ write('#rdesc',t('將以下兩行原文私下交給主持人核對。','Send both lines to your host in private, exactly as shown.'));
+// @part CHAT
+  el('p',t('三關完成後到密室。可以把三關回答一起複製給 AI 複核，內容不含密語。依 AI 的決定修正或交卷。遊戲不會上傳任何內容，請私下交給主持人核對。','Use the vault to copy all three replies for an AI review. The copy excludes the passphrase. Follow the AI’s decision to revise or submit. Nothing is uploaded. Give the host the report privately.')),

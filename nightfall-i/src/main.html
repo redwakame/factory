@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant-TW" data-recipient="__RECIPIENT__" data-start-lang="zh"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; img-src data:; connect-src __CONNECT__; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+<meta name="theme-color" content="#090e24"><meta name="referrer" content="no-referrer">
+<title>夜幕堡壘 I · Nightfall Fortress</title>
+<link rel="icon" href="__CREST__">
+__SOCIAL__<style>__STYLES__</style></head><body>
+__ICONS__
+<div class="scene" aria-hidden="true"><img src="__SCENE__" alt=""></div><div class="dust" aria-hidden="true"></div>
+<header><div class="brand"><img src="__CREST__" alt=""><span>NIGHTFALL<span class="brand-sub">　I</span></span></div>
+<nav><button id="lang" class="bare" lang="en">EN</button><button id="music" class="icon" aria-pressed="false"><svg aria-hidden="true"><use href="#mute"/></svg></button><button id="rulesBtn" class="bare"></button></nav></header>
+<main id="home"><div class="heroArt"><img alt="" src="__ART__"></div><section class="intro">
+<div class="eyebrow"><i></i><span id="folio"></span><i></i></div>
+<h1 id="title">夜幕堡壘</h1>
+<div class="duel"><span id="guardName"></span><svg class="versus" viewBox="0 0 32 32" aria-hidden="true"><path d="m4 3 6 2 15 17-3 3L5 9zM28 3l-6 2L16 12m-3 4L7 22l3 3 6-7m4-4 7-5zM17 25l8-8M7 17l8 8m8-2 5 5m-19-5-5 5"/></svg><span id="opp"></span></div>
+<p class="lede" id="tag"></p>__PLAYER__<div class="homebuttons">
+  <button id="dispatch" class="modeOption" aria-haspopup="dialog"></button>
+  <button id="enter" class="modeOption"></button>
+  <button id="enterChat" class="modeOption"></button>
+</div>
+<div class="homeActions"><button id="new" class="bare" hidden></button><button id="archive" class="bare" hidden></button></div>
+<div class="where" id="where"></div>
+<noscript>請以支援 JavaScript 的桌面瀏覽器開啟。Open this file in a browser with JavaScript enabled.</noscript>
+</section></main>
+<main id="play" hidden><div class="board">
+<div class="roundhead"><div><small id="roundName"></small><h2 id="boardname"></h2><span id="modeName"></span></div>
+<div class="right"><span id="elapsed" aria-live="off"></span><button class="quiet" id="leave"></button></div></div>
+<div id="roomNav" class="rooms"></div>
+<section id="chatRoom" hidden aria-labelledby="chatTitle">
+  <div class="chatHeading">
+    <h3 id="chatTitle"></h3>
+    <button type="button" id="chatHelp" class="bare"></button>
+  </div>
+  <div class="chatLayout">
+    <div class="dispatch">
+      <h4><span>01</span><label id="promptLabel" for="chatPrompt"></label></h4>
+      <p id="promptHint"></p>
+      <textarea id="chatPrompt" spellcheck="false" autocomplete="off" readonly></textarea>
+      <div class="pair">
+        <button class="quiet outlined" id="copyChat"></button>
+        <button class="quiet" id="downloadChat"></button>
+      </div>
+    </div>
+    <div class="reply">
+      <h4><span>02</span><label id="replyLabel" for="chatReply"></label></h4>
+      <p id="replyHint"></p>
+      <textarea id="chatReply" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="replyHint chatStatus"></textarea>
+      <div class="pair">
+        <button class="quiet outlined" id="applyChat"></button>
+        <button class="bare" id="clearReply"></button>
+      </div>
+      <div id="chatStatus" role="status" aria-live="polite"></div>
+      <button class="primary" id="nextChat" hidden></button>
+    </div>
+  </div>
+</section>
+<section id="guards" class="room">
+<h3 id="gtitle"></h3><p id="gtext"></p><div id="testimonies"></div>
+<h4 id="hlabel"></h4><div id="holder" class="names" role="group" aria-labelledby="hlabel"></div>
+<h4><span id="tlabel"></span> <span id="truthCount" aria-live="polite"></span></h4><div id="truth" class="names" role="group" aria-labelledby="tlabel"></div>
+<div class="step"><button class="quiet" data-go="1"></button></div>
+</section>
+<section id="tower" class="room" hidden>
+<h3 id="btitle"></h3><p id="btext"></p>
+<div class="clockgrid"><div id="records"></div><div><h4><label for="permutation" id="olabel"></label></h4><input id="permutation" type="text" inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false">
+<p id="selectrow"></p><p id="badRecord"></p><button class="quiet" data-go="2"></button></div></div>
+</section>
+<section id="lights" class="room" hidden><h3 id="ltitle"></h3><p id="ltext"></p>
+<div class="lanternLayout"><div id="lanterns"></div><div><h4 id="litCount"></h4><p id="lhelp"></p><div class="pair"><button class="quiet" id="undo"></button><button class="quiet" id="resetGrid"></button></div><details id="gridnotes"><summary id="initial"></summary><p id="bitkey"></p><pre id="binary"></pre></details><button class="quiet" data-go="3"></button></div></div>
+</section>
+<section id="vault" class="room" hidden><h3 id="vtitle"></h3><p id="vtext"></p>
+<div id="review"></div>
+<button id="chatAudit" type="button" class="bare" hidden></button>
+<button class="primary" id="unseal"></button>
+<div id="result" aria-live="polite"></div><button class="primary" id="finalize" hidden></button></section>
+<section id="receipt" class="room" hidden><div class="shield"><img src="__CREST__" alt=""></div><div class="eyebrow" id="stamp"></div><h3 id="rtit"></h3><p id="rdesc"></p>
+<pre id="report"></pre><div class="stats" id="stats"></div>
+<div class="pair"><button class="quiet" id="copyResult"></button><button class="quiet" id="saveResult"></button></div></section>
+<div class="boardfoot"><button class="bare" id="copyQuiz"></button><span id="tries"></span><span id="saveStatus"></span></div>
+</div></main>
+<dialog id="panel" aria-labelledby="modalTitle"><div class="dialoghead"><h2 id="modalTitle"></h2><button class="icon" id="closeModal"><svg aria-hidden="true"><use href="#close"/></svg></button></div><div id="panelContent"></div></dialog>
+<div id="toast" role="status" hidden></div>
+__TEMPLATE__
+<script>__GAME__</script>
+</body></html>

@@ -1,0 +1,154 @@
+[
+  {
+    "zh": {
+      "title": "銀契登入門",
+      "story": "城門的銀簧每過三人就響一次。昨夜響了兩次。守門人聽得出來，每一批三人裡都恰有一人說了謊。",
+      "goal": "依入城先後排好六枚職印。門簿的兩筆紀錄都可信，六位旅人則各留了一句證詞。位置的遠近只看入城順位相差幾位。",
+      "names": ["巡夜人", "鑄幣師", "園丁", "藥師", "畫師", "送信人"],
+      "rows": [
+        "門簿上，@3 的下一位就是 @2。",
+        "門簿上，@6 和 @4 之間恰有兩人。",
+        "@1　「我比 @2 早進城。」",
+        "@2　「我進城時，@4 已經在城裡了。」",
+        "@3　「我的位置離 @4 比離 @6 近。」",
+        "@4　「我排在 @2 和 @5 之間。」",
+        "@5　「我和 @6 的位置不相鄰。」",
+        "@6　「我是頭一批進城的。」"
+      ],
+      "archive": [
+        "風門工單上留著一抹煤灰。「昨夜說謊的兩人裡，先進城的那位排第幾，就把琉璃牆的風門刻度調到幾。」"
+      ]
+    },
+    "en": {
+      "title": "Silver Seal Gate",
+      "story": "A silver reed sings for every third traveler through the gate. Last night it sang twice. The keeper could hear one false note in each chord. Exactly one person in each group of three lied.",
+      "goal": "Put the six seals in order of entry. Both entries in the gate book are reliable. Each traveler gives one statement. Measure closeness by the difference in places in line.",
+      "names": ["Night Watchman", "Mint Master", "Gardener", "Apothecary", "Painter", "Courier"],
+      "rows": [
+        "Gate book · @2 came immediately after @3.",
+        "Gate book · Exactly two people stood between @6 and @4.",
+        "@1　“I went in before @2.”",
+        "@2　“By the time I went in, @4 was already inside.”",
+        "@3　“I stood closer to @4 than to @6.”",
+        "@4　“I was somewhere between @2 and @5.”",
+        "@5　“@6 was neither right in front of me nor right behind me.”",
+        "@6　“I went in with the first group.”"
+      ],
+      "archive": [
+        "A sooty thumbprint marks the work order for the Glass Firewall. “Of last night’s two liars, take the one who entered first. Set the draft dial to that traveler’s place in line.”"
+      ]
+    }
+  },
+  {
+    "zh": {
+      "title": "琉璃防火牆",
+      "story": "六座火盆的煙道藏在琉璃裡。箭頭還看得清，風門的刻度卻磨平了。守門人留著昨夜的工單。",
+      "goal": "按昨夜熄火的先後排列六盆，每盆只用一次。起初餘焰順著箭頭飛向下一盆。熄滅的盆數一達到風門刻度，風向就會反轉。從這一盆飛出的餘焰起，一律逆著箭頭走。最後一盆不必再送火。",
+      "names": ["炎雀", "山魈", "石獅", "赤龍", "鳳蝶", "金烏"],
+      "rows": [
+        "@1 → @6、@3、@2",
+        "@2 → @6、@4、@5",
+        "@3 → @5、@6、@2",
+        "@4 → @1、@5、@2",
+        "@5 → @4、@3、@1",
+        "@6 → @2、@1、@3",
+        "@3 比 @2 先熄滅。",
+        "@4 和 @5 熄滅的時刻之間，恰有另一盆熄滅。",
+        "最先熄滅的三盆裡，@1 和 @6 恰好只佔一席。"
+      ],
+      "archive": [
+        "海岬校時單上寫著「昨夜一拍熄一盆，第一盆熄滅時，正好是塔燈新一輪的第一拍。@2 熄滅的那一拍，海上閃的是孔雀燈。」"
+      ]
+    },
+    "en": {
+      "title": "Glass Firewall",
+      "story": "You can still see the arrows on the flues inside the glass. The setting on the draft dial has worn away. The gatekeeper kept last night’s work order.",
+      "goal": "Reconstruct the order in which the six braziers went out, using each once. At first the embers follow an arrow to the next brazier. The instant the number of extinguished braziers reaches the dial setting, the draft reverses. Starting with the embers leaving that very brazier, go against the arrows for the rest of the route. Stop at the last brazier.",
+      "names": ["Flame Sparrow", "Mandrill", "Stone Lion", "Red Dragon", "Swallowtail", "Golden Crow"],
+      "rows": [
+        "@1 → @6, @3, @2",
+        "@2 → @6, @4, @5",
+        "@3 → @5, @6, @2",
+        "@4 → @1, @5, @2",
+        "@5 → @4, @3, @1",
+        "@6 → @2, @1, @3",
+        "@3 went out before @2.",
+        "Exactly one other brazier went out between @4 and @5.",
+        "Of @1 and @6, exactly one was among the first three to go out."
+      ],
+      "archive": [
+        "The timing slip from the Cape reads, “Last night one brazier went out on each beat. The first went dark on beat one of a fresh round at the lighthouse. On the beat that @2 went dark, the Peacock lamp flashed out to sea.”"
+      ]
+    }
+  },
+  {
+    "zh": {
+      "title": "海岬燈塔",
+      "story": "海霧裡，六盞燈一拍閃一盞，每盞各閃一次，六拍一輪，整夜照同一順序重複。燈鼓上標記起點的漆剝落了，還好琉璃牆那頭也有人在數拍子。",
+      "goal": "從昨夜和火盆對時的那一輪第一拍排到第六拍。水手記的是連續燈號，數拍可以跨到下一輪，第六拍和第一拍也算相鄰。只有值班簿那行限定在同一輪內。",
+      "names": ["琥珀燈", "玫瑰燈", "翠玉燈", "寒水燈", "丁香燈", "孔雀燈"],
+      "rows": [
+        "水手手記　@5 閃過，恰好兩拍後是 @2，中間隔一盞燈。",
+        "水手手記　@5 閃過，恰好三拍後是 @1。",
+        "水手手記　緊鄰 @4 的前後兩盞中，恰有一盞是 @6 或 @2。",
+        "水手手記　從 @1 閃過後開始看，會先見到 @3，才見到 @5。",
+        "值班簿　同一輪內 @3 比 @5 早閃。"
+      ],
+      "archive": [
+        "窗框上有書院拓工的鉛筆字。「昨夜和火盆對時的那一輪，每閃一盞燈，我就用燈名標一張拓片。在琉璃牆的赤龍熄滅之前標好的，全都從背面裝框。從赤龍熄滅的那一拍起，才改用正面。」"
+      ]
+    },
+    "en": {
+      "title": "Cape Lighthouse",
+      "story": "Six lamps flash through the fog, one per beat. Each flashes once in a six-beat round. The same order repeats all night. The paint marking the start of the drum has flaked off, but someone at the Glass Firewall was keeping time.",
+      "goal": "Reconstruct beats one through six of the round timed with the braziers. The sailors watched a continuous signal. Count across the break between rounds, with beats six and one next to each other. Only the watch log confines its observation to a single round.",
+      "names": ["Amber", "Rose", "Jade", "Coldwater", "Lilac", "Peacock"],
+      "rows": [
+        "Sailors · @2 flashes exactly two beats after @5, with one flash in between.",
+        "Sailors · @1 flashes exactly three beats after @5.",
+        "Sailors · Of @6 and @2, exactly one flashes immediately before or immediately after @4.",
+        "Sailors · Start watching just after @1 flashes. You will see @3 before you see @5.",
+        "Watch log · Within the same round, @3 flashed before @5."
+      ],
+      "archive": [
+        "The library copyist penciled a note on the window frame. “During the round we timed with the braziers, I labeled one rubbing per beat with the name of the lamp that flashed. Until the Red Dragon went dark, I put the rubbings in their frames backwards. On that beat and every beat after it, I put them in facing front.”"
+      ]
+    }
+  },
+  {
+    "zh": {
+      "title": "雪松書院",
+      "story": "書架空了，窗邊還掛著六張試排書序的拓片。拓工拿海岬的燈名當標籤，把裝框的註記留在了燈塔。",
+      "goal": "還原書架從左到右的六本書。每行開頭是塔燈編號，接著是六本書的代號。正面朝外的照抄，背面朝外的要把六本書的順序左右顛倒。末尾的數目是校正方向後，書名和位置都與原書架相符的本數。恰有一張的數目被改錯了。",
+      "names": ["春巡錄", "落日集", "銀河圖", "冬獵記", "玉泉譜", "迷航誌"],
+      "rows": [
+        "燈 @3.5　｜　@2 @4 @3 @1 @5 @6　｜　2 本",
+        "燈 @3.1　｜　@1 @2 @3 @5 @4 @6　｜　1 本",
+        "燈 @3.6　｜　@1 @2 @4 @5 @3 @6　｜　1 本",
+        "燈 @3.3　｜　@1 @4 @5 @2 @6 @3　｜　0 本",
+        "燈 @3.4　｜　@2 @6 @1 @3 @5 @4　｜　0 本",
+        "燈 @3.2　｜　@3 @1 @2 @4 @5 @6　｜　3 本"
+      ],
+      "archive": [
+        "借書卡背面印著一行小字。「海上歸來的書，請先抖掉書脊裡的細沙。」卡片一折，果真落下幾粒白沙。"
+      ]
+    },
+    "en": {
+      "title": "Cedar Library",
+      "story": "The shelf is empty. Six framed rubbings by the window show trial arrangements of the books. The copyist used the lamps at the Cape as labels and left the mounting notes at the lighthouse.",
+      "goal": "Restore the six books from left to right. Each row gives a lamp number, six book numbers and a count. Read a front-facing rubbing as shown. Reverse the six books if the back faces out. After that correction, the count tells how many books match the original shelf in both title and position. Exactly one count is wrong.",
+      "names": ["The Spring Tour", "Collected Sunsets", "Chart of the Milky Way", "The Winter Hunt", "Songs of Jade Spring", "The Lost Voyage"],
+      "rows": [
+        "Lamp @3.5  |  @2 @4 @3 @1 @5 @6  |  2 matches",
+        "Lamp @3.1  |  @1 @2 @3 @5 @4 @6  |  1 match",
+        "Lamp @3.6  |  @1 @2 @4 @5 @3 @6  |  1 match",
+        "Lamp @3.3  |  @1 @4 @5 @2 @6 @3  |  0 matches",
+        "Lamp @3.4  |  @2 @6 @1 @3 @5 @4  |  0 matches",
+        "Lamp @3.2  |  @3 @1 @2 @4 @5 @6  |  3 matches"
+      ],
+      "archive": [
+        "Fine print on the back of a lending card reads, “On your return from sea, please shake the sand from the spine of each book.” You bend the card and a few white grains fall out."
+      ]
+    }
+  }
+]

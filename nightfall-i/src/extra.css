@@ -1,0 +1,38 @@
+:root{--serif:Georgia,"Noto Serif TC","Songti TC","Noto Serif CJK TC","PMingLiU",serif}
+body{overflow-wrap:anywhere}
+header{gap:8px}.brand{gap:10px;letter-spacing:.17em}.brand img{width:41px;height:46px}#lang{font:600 .95rem var(--serif);letter-spacing:.05em;padding-inline:14px}
+.homebuttons{width:min(100%,375px)}.homebuttons .primary{margin-top:0;min-height:60px}.homebuttons .quiet{width:100%;margin-top:12px;background:#0d1430cf}.where{margin:17px 0 10px;letter-spacing:.085em;color:#dbdff1;font-size:.89rem;text-shadow:0 1px 5px black}.intro #archive{padding:10px 18px;color:var(--gold);background:#091027c7;border-radius:6px;line-height:1.3}.intro{max-width:560px}
+.duel{gap:14px}.duel span{letter-spacing:.06em;gap:8px}.duel b{font-family:var(--serif);font-size:1.09rem;letter-spacing:.06em}
+:lang(en) .intro h1{font:600 clamp(4.35rem,6.65vw,6.9rem)/.99 Georgia,"Times New Roman",serif;white-space:normal;letter-spacing:-.038em;padding:0;margin:25px 0 28px;max-width:100%;overflow-wrap:normal}
+html:lang(en) .lede{letter-spacing:.025em;max-width:345px;line-height:1.6}html:lang(en) .duel{gap:10px}html:lang(en) .duel span{letter-spacing:0;font-size:.88rem}html:lang(en) .duel b{letter-spacing:0}
+html:lang(en) h2,html:lang(en) h3,html:lang(en) .primary{letter-spacing:.015em}html:lang(en) .eyebrow{letter-spacing:.19em}html:lang(en) p{line-height:1.6}
+#play{padding-top:clamp(102px,13vh,128px)}.board{max-width:900px;width:100%}.right,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.right{justify-content:flex-end}#elapsed{font:1.02rem ui-monospace,monospace;letter-spacing:.055em;color:var(--gold)}.roundhead{gap:8px}.roundhead small{font-size:.85rem}.room{position:relative}
+#permutation{letter-spacing:.24em}#permutation::placeholder{letter-spacing:.025em}
+.names button{min-width:0}.testimony b{min-width:70px}.testimony span{flex:1}.testimony b{font-weight:500}
+#records button{grid-template-columns:30px 130px 68px}#records b{font-size:.95rem;font-weight:500}
+#litCount{color:var(--white)}.quiet:not(:disabled):hover,#review button:hover{border-color:#bd9c64}#lanterns button{padding:0}
+#review button{font-weight:600}#review span{font-weight:400}#result strong,#report{user-select:text;letter-spacing:.02em}
+#receipt{text-align:center;padding:12px 0}#receipt .eyebrow{justify-content:center;margin-bottom:12px}#receipt .shield img{width:66px;margin-bottom:12px}#receipt .pair{justify-content:center}#report,.textsheet{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;padding:18px 10px;border:1px solid #9c8150;background:#060e23;border-radius:6px;color:#ffdeb0;font:1.1rem/1.92 ui-monospace,monospace}
+.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0;color:#bfcbe6}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#fff1ca;color:#302717;border-radius:7px;box-shadow:0 2px 16px #0006;padding:10px 20px;z-index:8;text-align:center}
+dialog{width:min(650px,92vw);overflow-y:auto}dialog .dialoghead{margin-bottom:12px}dialog h2{font-size:1.64rem}dialog .icon{flex:none}
+dialog textarea{margin-top:12px;resize:vertical;font:1rem/1.7 ui-monospace,monospace}dialog .pair{margin-top:14px}#panelContent .history{padding:15px 0;display:grid;gap:10px;border-bottom:1px solid var(--line)}.history pre{font-size:.93rem;margin:0}.history .pair{margin:0}button{touch-action:manipulation}
+@media(max-width:800px),(max-aspect-ratio:4/5){
+ #play{padding-top:86px}header{padding:14px 4%}.brand img{width:32px;height:36px}.brand{font-size:.88rem;gap:6px}.brand-sub{display:none}.intro{max-width:445px;min-width:0;width:100%}#home{padding:clamp(245px,43svh,530px) 20px 48px;justify-content:center;align-items:flex-end}
+ #records button{grid-template-columns:28px 1fr 66px;gap:5px}#lanterns{justify-self:center}
+ #lang{padding-inline:10px}nav{gap:7px}nav .bare{letter-spacing:.02em;padding:0 10px}.rooms button{gap:4px}
+ html:lang(en) .intro h1{font-size:clamp(3.7rem,13.4vw,5rem);margin:16px 0 20px}html:lang(en) .intro .duel{gap:10px}
+ .testimony b{min-width:62px}.right{flex-direction:column-reverse;gap:5px}.roundhead h2{font-size:1.38rem}#elapsed{font-size:.89rem}html:lang(en) .rooms button{font-size:.87rem}.pair{gap:6px}.pair button{flex:1;white-space:normal;padding-inline:9px}
+ .boardfoot{gap:5px 14px}.roundhead{padding-bottom:12px}.roundhead small{letter-spacing:.02em}#receipt .pair button{flex-basis:140px}
+}
+@media(max-width:520px){
+ .intro .duel{gap:8px}.intro .duel b,html:lang(en) .duel b{font-size:.97rem}html:lang(en) .duel span{font-size:.77rem}html:lang(en) .duel .versus{width:20px}html:lang(en) .duel{gap:6px}
+ #rulesBtn svg{display:none}#lang,#rulesBtn{min-height:40px}.right button{min-height:35px;padding-block:4px}.board{padding-inline:13px}#lanterns{gap:4px}#report{font-size:.93rem}
+}
+@media(max-width:410px){.brand{font-size:.78rem;letter-spacing:.08em}.brand img{height:32px;width:27px}nav{gap:5px}nav .bare,#lang{padding-inline:8px;font-size:.85rem}html:lang(en) .duel span{flex-direction:column-reverse;gap:2px}html:lang(en) .duel{gap:20px}.rooms button{font-size:.88rem}html:lang(en) .rooms button{font-size:.79rem}#review button span{max-width:100%}#records button{grid-template-columns:22px 1fr 60px}#records b{font-size:.83rem}.board .roundhead h2{font-size:1.15rem}.intro .eyebrow{font-size:.71rem;gap:9px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.scene{background:#070c22;overflow:hidden}.scene img{width:100%;height:100%;object-fit:cover;object-position:62% center;display:block}.scene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(1,5,24,.66),rgba(4,8,31,.48) 32%,transparent 60%),linear-gradient(0deg,rgba(4,7,24,.35),transparent 32%,transparent 87%,rgba(5,10,30,.28))}
+@media(max-width:970px){.scene img{object-position:65% center}}
+@media(max-width:800px),(max-aspect-ratio:4/5){
+.scene img{height:68%;object-position:80% top}.scene:after{background:linear-gradient(180deg,#05082177,transparent 16%,rgba(4,8,27,.08) 33%,rgba(4,8,27,.84) 55%,#070c22 68%)}
+}

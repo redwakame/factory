@@ -1,0 +1,34 @@
+<dialog id="nf-series" aria-labelledby="nf-heading">
+  <div class="nf-bar">
+    <img src="__CREST__" alt="" width="30" height="35">
+    <h2 id="nf-heading"></h2>
+    <button id="nf-lang" type="button"></button>
+    <button id="nf-close" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4"/></svg></button>
+  </div>
+  <div class="nf-container">
+    <div id="nf-grid" role="group">
+      <button type="button"><img data-src="../assets/nightfall-i.webp" alt=""><b>I</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/city.webp" alt=""><b>II</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/dusk.webp" alt=""><b>III</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/vault.webp" alt=""><b>IV</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/palace.webp" alt=""><b>V</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/gallery.webp" alt=""><b>VI</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/midnight.svg" alt=""><b>VII</b><span></span></button>
+    </div>
+    <div class="nf-feature">
+      <img id="nf-art" alt="">
+      <div class="nf-content">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="nf-kicker"><b id="nf-num"></b><i></i><span id="nf-rank"></span></div>
+          <h3 id="nf-title"></h3>
+          <p id="nf-story"></p>
+          <div class="nf-meta"><b id="nf-skill"></b><span id="nf-length"></span><span id="nf-rule"></span></div>
+          <p id="nf-requires"></p>
+        </div>
+        <button type="button" id="nf-first"><span id="nf-first-text"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <a id="nf-open" rel="noopener noreferrer" hidden><span id="nf-open-text"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6m-11 0h11v11"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <p id="nf-note"></p>
+</dialog>
