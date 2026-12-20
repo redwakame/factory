@@ -82,6 +82,35 @@
     const fault=peak<=0 ? -1 : stress.indexOf(peak);
     return {kg, moment, stress, fault, success:fault===-1, resistance:resistance.map(Math.round)};
   }
+  // Search the workshop's legal edits in breadth-first order. Even after an
+  // unexpected placement, each hint shortens the remaining solution by one.
+  function suggest(event,layout) {
+    const {fault}=evaluate(event,layout);
+    if(fault<0)return null;
+    const edits=[];
+    for(let slot=0;slot<3;slot++){
+      for(const key of [...Object.keys(parts),null]){
+        const part=parts[key];
+        edits.push({key,slot,preferred:part?.mount===slot,power:part?.force[fault]??0});
+      }
+    }
+    // Break equal-length ties in favour of the matching socket and the part
+    // that best counters the current accident.
+    edits.sort((a,b)=>b.preferred-a.preferred||b.power-a.power);
+    const queue=[{rig:layout,first:null}], seen=new Set([layout.join()]);
+    for(const {rig,first} of queue){
+      for(const {key,slot} of edits){
+        if(rig[slot]===key)continue;
+        const next=key?fit(rig,key,slot):rig.map((k,i)=>i===slot?null:k);
+        if(!next||seen.has(next.join()))continue;
+        seen.add(next.join());
+        const move=first??{key,slot};
+        if(evaluate(event,next).success)return move;
+        queue.push({rig:next,first:move});
+      }
+    }
+    throw new Error('No repair fits this impact');
+  }
   function run(tape, yesterday=null) {
     const ride=newRide();
     while(ride.x<finish) {
@@ -98,5 +127,5 @@
     const {ride,event}=run(second,yesterday);
     return {yesterday,ride,event,result:evaluate(event,layout)};
   }
-  return {hz,start,pivot,gate,finish,delay,parts,empty,mass,fit,newRide,step,collision,evaluate,run,replay};
+  return {hz,start,pivot,gate,finish,delay,parts,empty,mass,fit,newRide,step,collision,evaluate,suggest,run,replay};
 });

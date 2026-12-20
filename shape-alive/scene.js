@@ -93,6 +93,21 @@ window.PizzaScene = (() => {
     }
     c.restore();
   }
+  // Label the two scooters on the title scene only, keeping photos clean.
+  function badge(c,x,y,text,blue,compact){
+    const size=compact?34:29;
+    c.save();c.translate(x,y);
+    c.font='900 '+size+'px system-ui, sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    const half=c.measureText(text).width*.5;
+    c.lineCap='round';
+    for(const [color,pad] of [['#fff5ce',10],[blue?'#026175':'#a53010',0]]){
+      c.beginPath();c.moveTo(-half,0);c.lineTo(half,0);
+      c.strokeStyle=color;c.lineWidth=size*1.42+pad;c.stroke();
+    }
+    c.fillStyle='#fffbea';c.fillText(text,0,0);
+    c.restore();
+  }
   function plank(c,tilt){
     shadow(c,E.pivot,555,350);
     draw(c,'pivot',E.pivot,520,121);
@@ -168,7 +183,8 @@ window.PizzaScene = (() => {
       const size=hero?(compact?209:264):225;
       shadow(c,x,y,size*.42);
       scooter(c,x,y,size,tilt,null,{ghost:true,roll:x/24});
-      pointer(c,x-32,y-size*.72,true);
+      if(hero&&!frame.hideTags)badge(c,x-36,y-size*.81,frame.en?'Echo':'分身',true,compact);
+      else pointer(c,x-32,y-size*.72,true);
       if(hero||Math.abs(echoTime-echo.gateAt)<9)lines(c,x+53,y,37);
     }
     let focus=620;
@@ -178,7 +194,8 @@ window.PizzaScene = (() => {
       shadow(c,x,454,198);
       arc(c,x-120,234,compact?52:100);
       scooter(c,x,405,compact?401:462,-.24,null,{box:false,roll:1.3});
-      pointer(c,x+24,compact?111:71,false);
+      if(!frame.hideTags)badge(c,x+24,compact?94:58,frame.en?'You':'你',false,compact);
+      else pointer(c,x+24,compact?111:71,false);
       const boxX=compact?801:935;
       draw(c,'open',boxX,110,compact?111:155,.35);
       draw(c,'pizza',boxX+(compact?48:83),180,compact?84:105,.2);
@@ -194,7 +211,9 @@ window.PizzaScene = (() => {
       focus=x;
     }
     c.restore();
-    canvas.style.objectPosition=clamp((focus-280)/6.4,0,100)+'% 50%';
+    // Keep the blue rider and the box together in narrow accident shots.
+    const center=compact&&evt&&!result.success?clamp(focus-95,475,623):focus;
+    canvas.style.objectPosition=clamp((center-280)/6.4,0,100)+'% 50%';
   }
   return {init,paint};
 })();

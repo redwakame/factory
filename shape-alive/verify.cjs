@@ -39,6 +39,38 @@ const fault = (a, b) => E.replay(hold(a), hold(b), E.empty()).result.fault;
 assert.deepEqual([-1, 0, 1].map(b => fault(0, b)), [2, 0, 1]);
 assert.notEqual(fault(-1, 0), fault(1, 0));
 
+// Independently count the fewest edits from every rig by working backwards
+// from all winning builds. This also covers moving and removing fitted parts.
+function apply(rig, {key, slot}) {
+  return key === null ? rig.map((k, i) => i === slot ? null : k) : E.fit(rig, key, slot);
+}
+const parents = new Map(rigs.map(rig => [rig.join(), []]));
+for (const rig of rigs) for (const key of options) for (let slot = 0; slot < 3; slot++) {
+  const next = apply(rig, {key, slot});
+  if (next) parents.get(next.join()).push(rig.join());
+}
+for (const speed of [-1, 0, 1]) {
+  const {event} = E.replay([], hold(speed), E.empty());
+  const solved = rigs.filter(r => E.evaluate(event, r).success).map(r => r.join());
+  const distance = new Map(solved.map(id => [id, 0]));
+  for (const [id, steps] of distance) {
+    for (const parent of parents.get(id)) if (!distance.has(parent)) distance.set(parent, steps + 1);
+  }
+  assert.equal(distance.size, rigs.length);
+  assert.equal(distance.get(E.empty().join()), 2);
+  for (const rig of rigs) {
+    const hint = E.suggest(event, Object.freeze(rig));
+    const steps = distance.get(rig.join());
+    if (!steps) assert.equal(hint, null);
+    else {
+      const next = apply(rig, hint);
+      assert.ok(next, 'Hint exceeds the weight limit');
+      assert.equal(distance.get(next.join()), steps - 1, 'Hint must lead closer to success');
+    }
+  }
+}
+console.log(`PASS: shortest repair hints for 3 speeds × ${rigs.length} starting rigs.`);
+
 const wins = rigs.map(() => 0), faults = [0, 0, 0];
 let total = 0, fewest = rigs.length;
 // Four consecutive 0.7 s input windows, all 3^4 brake/coast/throttle sequences.

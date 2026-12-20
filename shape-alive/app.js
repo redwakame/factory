@@ -34,6 +34,10 @@
   const locationNames=()=>t(['貨架','車架','車頭'],['Rack','Frame','Front']);
   const namesOfFaults=()=>t(['彈飛','前滑','翹頭'],['Lift','Slide','Tilt']);
   const headline=()=>t(['披薩先去泡湯了。','超車的竟然是披薩！','前輪離家出走了。'],['Pizza, now with fountain water.','Overtaken by my own pizza!','One wheel is plenty. Right?']);
+  // Quick play starts with an ordinary ride for the echo. After delivery,
+  // the last trip becomes the next echo. Free riding records both trips.
+  let guided=true, speed=0, frozen=false, previous=null, hints=true;
+  const speedName=()=>t(['慢慢騎','正常騎','衝過去'],['Slow','Steady','Fast'])[speed+1];
   const live=()=>['record','echo','replay'].includes(mode);
   let first,ride,evt,result,rig,history,selected,stuntAt,firstPhoto,lastPhoto,manual,photoChoice,snaps;
   let captured=null,attempts,held=0,pulse=0,frameId=0,then=0,carry=0;
@@ -52,14 +56,24 @@
     if(next!=='loading')audio.scene(next==='between'?'ready':next);
     render();
   }
-  function reset(){
+  function reset(lastRide=null){
+    previous=lastRide;guided=true;frozen=false;hints=!lastRide;
     cancelAnimationFrame(frameId);
     first=ride=evt=result=firstPhoto=lastPhoto=manual=null;
     snaps={};secondTape=null;captured=null;
     attempts=stuntAt=0;history=[];rig=E.empty();selected=null;photoChoice='last';
     switchTo('ready');
   }
+  function manualRide(){
+    reset();guided=false;start('record');
+  }
+  function deliver(choice){
+    speed=choice;
+    first=E.run(previous||[]).ride;
+    start('echo');
+  }
   function start(next){
+    frozen=false;
     if(next==='replay')attempts++;
     ride=E.newRide();evt=result=null;stuntAt=0;manual=null;
     switchTo(next);
@@ -71,13 +85,13 @@
     frameId=requestAnimationFrame(frame);
   }
   function frame(now){
-    if(!live()||paused)return;
+    if(!live()||paused||frozen)return;
     carry+=Math.min(100,now-then);then=now;
-    while(carry>=tick&&live()){
+    while(carry>=tick&&live()&&!frozen){
       carry-=tick;
       advance();
     }
-    if(!live())return;
+    if(!live()||frozen)return;
     scene.paint($view,route());updateTrack();
     frameId=requestAnimationFrame(frame);
   }
@@ -94,6 +108,10 @@
         scene.paint($view,route());
         lastPhoto=snapshot();
         if(mode==='echo')firstPhoto=lastPhoto;
+        // Freeze exactly on the evidence. The first picture has no time limit.
+        if(guided&&mode==='echo'){
+          frozen=true;render();return;
+        }
         play('snap');
       }
       if(stuntAt===71)play(['splash','slide','bump'][result.fault]||'success');
@@ -105,7 +123,7 @@
       return;
     }
     if(mode==='replay')E.step(ride,secondTape[ride.tick]);
-    else E.step(ride,held||(pulse>0?1:pulse<0?-1:0));
+    else E.step(ride,guided?speed:held||(pulse>0?1:pulse<0?-1:0));
     pulse-=Math.sign(pulse);
     if(mode==='record'){
       if(ride.tick===ride.gateAt)play('bell');
@@ -123,6 +141,10 @@
   }
   let secondTape;
   function updateTrack(){
+    if(guided){
+      if(!evt&&mode==='echo'&&ride.tick===E.delay)$('caption').textContent=t('看左邊，藍色分身來了！','Watch the blue rider on the left!');
+      return;
+    }
     const elapsed=(ride.tick+stuntAt)/60;
     $('time').textContent=elapsed.toFixed(1)+' s';
     const cue=evt && !result.success && stuntAt>=1 && stuntAt<=62;
@@ -150,6 +172,7 @@
     if(mode==='loading'){$('caption').textContent=t('披薩出爐中…','Baking your pizza…');return;}
     if(mode==='photo'||mode==='win'){showPhoto();return;}
     if(mode==='bench'){workshop();return;}
+    if(guided){renderQuickRide();return;}
     const waiting=mode==='ready'||mode==='between';
     $('time').hidden=waiting;
     $('film').hidden=!manual||waiting;
@@ -162,7 +185,7 @@
       mode==='echo'?t('快拍鈕亮起時按下，解鎖提示！','Tap Snap when lit for a clue!'):
       t('原路重演，看看零件撐不撐得住。','Same ride, new gear. Will it hold?');
     if(evt)$('caption').textContent=result.success?t('穩住了！','Steady!'):headline()[result.fault];
-    scene.paint($view,waiting?{mode:'ready'}:route());
+    scene.paint($view,waiting?{mode:'ready',hideTags:true}:route());
     const foot=$('foot');
     if(waiting){
       foot.className='ready';
@@ -195,8 +218,40 @@
       };
     }
   }
+  function renderQuickRide(){
+    const ready=mode==='ready',replay=mode==='replay',foot=$('foot');
+    $('time').hidden=$('film').hidden=true;
+    $('chapter').textContent=ready?t('披薩特急','Pizza Express'):
+      frozen?t('抓到這一幕！','Freeze frame!'):replay?t('再送一次','Take two'):t('保住披薩！','Save the pizza!');
+    $('phase').textContent=ready?t('第 1 話','Episode 1'):replay?t('改裝後','Rebuilt'):speedName();
+    $('caption').hidden=false;
+    $('caption').textContent=ready?
+      previous?t('上次的你變成藍色分身，會照原速踩翹板！','Your last ride is back in blue, at the same speed!'):
+        t('藍色分身會踩翹板，小心披薩！','Watch out! Blue will tip the seesaw.'):
+      frozen?headline()[result.fault]:evt?(result.success?t('穩住了！','Steady!'):headline()[result.fault]):
+      replay?t('同樣的速度，看看這次能不能送達！','Same speed, new parts. Will it hold?'):
+      ride.tick>=E.delay?t('看左邊，藍色分身來了！','Watch the blue rider on the left!'):
+        t('紅車是你。留意左邊的翹板！','You’re on red. Watch the left end!');
+    $('view').setAttribute('aria-label',t('你的紅車在右側，藍色分身踩下翹板左側。','You ride the red scooter. The blue rider hits the left end.'));
+    scene.paint($view,ready?{mode:'ready',en}:route());
+    if(ready){
+      foot.className='speeds';
+      foot.innerHTML='<div class="order">'+PizzaArt('closed')+'<div><b>'+t('選個速度試送披薩','Pick a speed for your test run')+'</b><small>'+
+        t('拍下意外，再改裝機車保住披薩。','Snap the spill. Fix the scooter.')+'</small></div></div>'+
+        '<div class="choices">'+button('slow','brake',t('慢慢騎','Slow'))+button('begin','go',t('正常騎','Steady'))+button('fast','boost',t('衝過去','Fast'))+'</div>';
+      ['slow','begin','fast'].forEach((id,i)=>$(id).onclick=()=>deliver(i-1));
+    }else if(frozen){
+      foot.className='shutter';
+      foot.innerHTML='<b>'+t('時間暫停！拍張照找出原因。','Time out! Snap a photo for clues.')+'</b>'+
+        button('snap','photo',t('拍下事故','Take photo'),true);
+      $('snap').onclick=()=>{if(!frozen)return;frozen=false;play('snap');photoChoice='last';switchTo('photo');};
+    }else{
+      foot.className='watch';
+      foot.innerHTML=PizzaArt('closed')+'<b>'+t(replay?'自動試車中…':'自動騎行中，等畫面停住再拍照。',replay?'Testing your fix…':'Watch the ride. Take a photo when it freezes.')+'</b>';
+    }
+  }
   function steer(dir){
-    if(evt||mode==='replay'||!live()||paused)return;
+    if(guided||evt||mode==='replay'||!live()||paused)return;
     held=dir;pulse=dir*14;
     $('boost').classList.toggle('pressed',dir>0);
     $('brake').classList.toggle('pressed',dir<0);
@@ -226,12 +281,24 @@
       [win?'tick':'warn',win?t('第 '+attempts+' 次改裝成功','Fixed in '+attempts+(attempts===1?' try':' tries')):
         t(['盒蓋彈開，披薩落水','衝太快，披薩往前滑','車頭抬起，盒子往後掉'],['Lid popped. Pizza took a dip.','Too fast! The pizza slid forward.','Wheelie! The box fell off the back.'])[result.fault]]
     ];
+    if(guided){
+      $('chapter').textContent=win?t('披薩送到啦！','Pizza delivered!'):t('找出原因','What went wrong?');
+      $('stampTitle').textContent=win?t('送餐成功','Delivery note'):t('事故快照','Test photo');
+      const cause=evt.difference<0?t('你衝出翹板時，分身還沒踩下去。','You sped off before the blue rider hit the board.'):
+        evt.difference>0?t('分身先壓下左邊，你騎上了斜坡。','The blue rider tipped the board into a ramp.'):
+        t('分身壓下左邊，你這頭彈起來了。','The blue rider pushed down and bounced you up.');
+      evidence[0]=['go',speedName()+' · '+(win?t('這次披薩穩穩的！','The pizza stayed put!'):cause)];
+      evidence[1]=['tool',win?rig.filter(Boolean).map(k=>t(...names[k])).join(' + '):
+        t(['盒蓋彈開，得把它固定住。','盒子往前滑，得減少衝力。','車頭翹起，得讓前輪貼地。'],['The lid flew open. Hold it shut.','The box slid. Slow it down.','The front lifted. Balance the scooter.'])[result.fault]];
+      if(!win)evidence.pop();
+    }
     $('evidence').innerHTML=evidence.map(([k,s])=>'<p>'+icon(k)+s+'</p>').join('');
-    $('stamp').textContent=win?t('準時送達','Delivered'):t('外送失敗','Failed');
+    $('stamp').textContent=win?t('準時送達','Delivered'):guided?t('試送完成','Test done'):t('外送失敗','Failed');
     $('foot').innerHTML=(choices.length>1?button('compare','photo',photoChoice==='last'?t('換照片','Photos'):t('換照片','Next photo')):'')+
-      button('save','save',t('存照片','Save photo'))+
-      (win?'':button('retry','restart',t('重跑','Restart')))+
-      button('next',win?'restart':'tool',win?t('再玩一次','New run'):t('改寫結局','Rebuild'),true);
+      button('save','save',t('存照片','Save'))+
+      (win&&guided?button('manualWin','boost',t('自由騎','Free ride')):win?'':button('retry','restart',t('重跑','Restart')))+
+      button('next',win?'restart':'tool',win?t('再玩一次','New run'):guided?t('去改裝','Fix scooter'):t('改寫結局','Rebuild'),true);
+    if($('manualWin'))$('manualWin').onclick=manualRide;
     if($('compare'))$('compare').onclick=()=>{photoChoice=choices[(idx+1)%choices.length][0];showPhoto();};
     $('save').onclick=()=>{
       const a=document.createElement('a');a.href=$('shot').src;
@@ -239,7 +306,7 @@
       document.body.append(a);a.click();a.remove();
     };
     if($('retry'))$('retry').onclick=()=>modal('restart');
-    $('next').onclick=()=>{if(win)reset();else{selected=null;switchTo('bench');}};
+    $('next').onclick=()=>{if(win)reset(guided?secondTape:null);else{selected=null;switchTo('bench');}};
   }
   function edit(next){
     if(!next){play('wrong');$('tips').textContent=t('超過 6 kg！先拆一件或換輕一點的零件。','Over 6 kg! Remove a part or try a lighter one.');return;}
@@ -253,25 +320,43 @@
   }
   function renderRig(){
     const sim=E.evaluate(evt,rig);
+    const step=guided&&hints?E.suggest(evt,rig):null;
+    const target=selected?(step?.key===selected?step.slot:E.parts[selected].mount):step?.key===null?step.slot:-1;
     $('mounts').innerHTML=rig.map((key,i)=>{
       const desc=locationNames()[i]+(key?' · '+t(...names[key]):'');
       return '<button data-mount="'+i+'" class="socket'+(key?' filled':'')+
-        (selected&&i===E.parts[selected].mount?' recommend':'')+'" aria-label="'+desc+'" title="'+desc+'">'+(key?PizzaArt(key):locationNames()[i])+'</button>';
+        (i===target?' recommend':'')+'" aria-label="'+desc+'" title="'+desc+'">'+(key?PizzaArt(key):locationNames()[i])+'</button>';
     }).join('');
     for(const node of $('mounts').children)node.onclick=()=>place(+node.dataset.mount);
     for(const node of $('parts').children){
       const k=node.dataset.k;
-      node.classList.toggle('clue',captured===k);
+      node.classList.toggle('clue',guided?step?.key===k&&!selected:captured===k);
       node.classList.toggle('fitted',rig.includes(k));
       node.classList.toggle('selected',selected===k);
       node.setAttribute('aria-pressed',String(selected===k));
     }
     $('balance').innerHTML='<b>'+sim.kg+' / 6 kg</b>'+namesOfFaults().map((name,i)=>{
       const ok=sim.stress[i]<=0;
-      return '<span class="'+(ok?'ok':'')+'">'+name+' '+(ok?'✓':'+'+sim.stress[i])+'</span>';
+      return '<span class="'+(ok?'ok':'')+'">'+name+' '+(ok?'✓':guided?'!':'+'+sim.stress[i])+'</span>';
     }).join('');
     $('undo').disabled=history.length===0;
     $('replay').disabled=rig.every(k=>!k);
+    if(guided){
+      const slot=locationNames()[target];
+      $('chapter').textContent=t('改裝機車','Fix the scooter');
+      $('tips').textContent=selected?
+        t('點「'+slot+'」裝上'+names[selected][0]+'。'+hint[selected][0]+'。','Tap '+slot+' for the '+names[selected][1].toLowerCase()+'. '+hint[selected][1]+'.'):
+        sim.success?t('三項都打勾了！按「再送一次」試車。','Three checks! Tap Deliver to test the fix.'):
+        step?step.key?t('點亮起的「'+names[step.key][0]+'」，再點「'+locationNames()[step.slot]+'」。','Tap the '+names[step.key][1].toLowerCase()+', then tap '+locationNames()[step.slot]+'.'):
+          t('點「'+slot+'」拆下'+names[rig[target]][0]+'，騰出空間。','Tap '+slot+' to remove the '+names[rig[target]][1].toLowerCase()+'.'):
+        t('選零件，再點安裝位置。讓三項都打勾！','Pick a part, then a mount. Get three checks!');
+      $('mission').textContent=sim.success?t('準備出發！','Ready to ride!'):
+        t(['固定披薩盒','別讓盒子前滑','壓低車頭'],['Secure the lid','Stop the slide','Balance the front'])[sim.fault];
+      $('replay').disabled=!sim.success;
+      $('replay').innerHTML=icon('go')+t('再送一次','Deliver');
+      $('hints').textContent=hints?t('關提示','Hints off'):t('看提示','Hints on');
+      return;
+    }
     $('tips').textContent=selected?
       t(...names[selected])+' · '+E.parts[selected].kg+' kg · '+t(...hint[selected])+
       t('。建議裝在',' · Best on the ')+locationNames()[E.parts[selected].mount]+t('。','.') :
@@ -330,7 +415,10 @@
     }
     $('foot').innerHTML=button('undo','undo',t('復原','Undo'))+button('retry','restart',t('重跑','Restart'))+
       button('replay','go',t('重演事故','Replay'),true);
-    $('retry').onclick=()=>modal('restart');
+    if(guided){
+      $('retry').outerHTML='<button id="hints"></button>';
+      $('hints').onclick=()=>{hints=!hints;renderRig();};
+    }else $('retry').onclick=()=>modal('restart');
     $('undo').onclick=()=>{if(history.length){rig=history.pop();selected=null;play('undo');renderRig();}};
     $('replay').onclick=()=>start('replay');
     renderRig();
@@ -340,14 +428,26 @@
     endDrag(false);release(-1);release(1);resetKeys();paused=true;
     audio.scene('pause');
     const mem=kind==='memory',restart=kind==='restart';
-    $('modalTitle').textContent=mem?t('原始事故','Original incident'):restart?t('從昨天重新開始？','Start over?'):live()?t('暫停外送','Paused'):t('披薩特急玩法','How to play');
+    $('modalTitle').textContent=mem?t('原始事故','Original incident'):restart?t('重新開始？','Start over?'):live()?t('暫停外送','Paused'):t('披薩特急玩法','How to play');
     $('details').innerHTML=mem?'<img src="'+firstPhoto+'" alt="">':
       restart?'<p>'+t('這趟的照片、行車紀錄和改裝都會清除。','This clears the photos, both runs and the current build.')+'</p>':
       [t('昨天先試跑。機車會自己前進，按住減速或加速改變車速，也能用鍵盤 ← →。','Yesterday, ride through the square. Hold Slow or Fast, or use ← and →. The scooter drives itself.'),
        t('今天，分身會晚 1.3 秒照原路出發。你的車速會影響披薩怎麼掉。自動拍照會記錄事故，快拍鈕亮起時自己補拍，能解鎖零件提示。','Today your echo sets off 1.3 seconds late. Your speed determines the spill. The camera catches it automatically. Tap Snap when it lights up for a part clue.'),
        t('看事故照找原因。選零件再點安裝點，虛線是建議位置。最多 6 kg，讓三個紅色數字都變成勾，再重演相同車程。','Read the photo. Choose a part and tap a mount. Dashed rings show the best fit. Stay within 6 kg and turn all three red numbers into checks, then replay the ride.')].map(s=>'<p>'+s+'</p>').join('');
+    if(guided&&!mem&&!restart){
+      $('details').innerHTML=[
+        t('選一個速度。紅車是你，藍車是分身。牠會把翹板踩下去，看看披薩怎麼掉！','Pick a speed. You ride the red scooter. Watch what happens when your blue double hits the seesaw.'),
+        t('畫面停住就拍照。這一趟是試送，拍到意外就算完成。','Take a photo when the action freezes. The mishap is part of the test ride.'),
+        t('依照片修車。點零件，再點車上的位置。三項都打勾就再送一次！','Use the photo to fix the scooter. Tap a part and then its mount. Get three checks and deliver again!'),
+        t('再玩時，分身會重播上次的車速。想親自控制兩趟車速，可選「自由騎」。','Next time the blue rider copies your last ride. Choose Free ride to drive both trips yourself.')
+      ].map(s=>'<p>'+s+'</p>').join('');
+    }
     $('modalActions').innerHTML=(restart?button('cancel','undo',t('取消','Cancel')):mode!=='ready'?button('retryModal','restart',t('重跑','Restart')):'')+
       button('resume',restart?'restart':'go',restart?t('確定重跑','Start over'):live()?t('繼續','Resume'):t('回遊戲','Back'),true);
+    if(mode==='ready'&&!restart){
+      $('modalActions').insertAdjacentHTML('afterbegin',button('manual','boost',t('自由騎','Free ride')));
+      $('manual').onclick=()=>{$('dialog').close();paused=false;manualRide();};
+    }
     const close=()=>{$('dialog').close();paused=false;audio.scene(mode==='between'?'ready':mode);if(live())resume();};
     $('dialog').oncancel=e=>{e.preventDefault();close();};
     if($('cancel'))$('cancel').onclick=close;
@@ -367,7 +467,8 @@
     if(e.target.closest('button')&&!quiet&&e.target!==$('sound')){audio.unlock();play('click');}
   },true);
   window.addEventListener('resize',()=>{
-    if((mode==='ready'||mode==='between')&&!paused)scene.paint($view,{mode:'ready'});
+    if(mode==='ready'||mode==='between')scene.paint($view,{mode:'ready',en,hideTags:!guided});
+    else if(frozen)scene.paint($view,route());
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&live())modal('pause');});
   window.addEventListener('blur',()=>{release(-1);release(1);endDrag(false);});
