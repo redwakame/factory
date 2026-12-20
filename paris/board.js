@@ -3,6 +3,7 @@
   'use strict';
   let {board,colors,euro,labels,ownerTags}=window.Paris;
   let egypt=false,japan=false,hasLandmarks=false,revision=0,sprites={};
+  let stations=[],shortcuts=[],stops=[],routeWidth=20,top=-10,bottom=10;
   const banks=new Map();
   const washes=['#ff9c8c','#96ceff','#80dfa9','#d9a7f7'];
   const badge=id=>ownerTags[id][document.documentElement.lang==='en'?1:0];
@@ -78,16 +79,33 @@
     const rules=japan?window.Japan:egypt?window.Egypt:window.Paris;
     hasLandmarks=!!rules.landmarks;
     ({board,colors,euro,labels,ownerTags}=rules);
+    stations=rules.stations;
+    shortcuts=rules.shortcuts;
+    stops=stations.concat(shortcuts.flat());
+    routeWidth=board[20].x;
+    top=Math.min(...board.map(t=>t.y));
+    bottom=Math.max(...board.map(t=>t.y));
+    lots=hasLandmarks?outerLots():parisLots;
     decks=board.filter(isDeck);
     sprites=Object.assign({},...bundles);
   }
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   // Set lots back along the outside normal. The lower two streets need
   // additional clearance so even the tallest roof doesn't hide a road sign.
-  const lots=board.filter(t=>t.kind==='plot').map(t=>{
+  const parisLots=board.filter(t=>t.kind==='plot').map(t=>{
     const back=t.y<0, offset=t.i===1?1.78:back?1.30:1.90;
     return {x:t.x+(t.x<10?-offset:offset),y:t.y+(back?-offset:offset),i:t.i};
   });
+  let lots=parisLots;
+  function outerLots(){
+    // Offset away from each street. The southern lots need extra space
+    // for a three-storey roof plus crown between the lot and the road.
+    return board.filter(t=>t.kind==='plot').map(t=>{
+      const side=japan?Math.sign(t.x-(t.x<routeWidth/2?board[5].x:board[15].x)):Math.sign(t.x-routeWidth/2);
+      if(egypt&&Math.abs(t.i-30)===1)return {i:t.i,x:t.x-side*.31,y:board[28].y+4.09};
+      return {i:t.i,x:t.x+side*.63,y:t.y+(t.y<0?-2.54:4.09)};
+    });
+  }
   const decor=[
     ['tower0',-2.78,-3.86,2.36],['tree',.76,-6.05,1.25],
     ['tree',-2.45,2.9,1.54],['tree0',-3.17,3.2,.88],
@@ -101,58 +119,53 @@
   for(let k=0;k<440;k++){
     const x=rand()*36-8,y=rand()*32-12;
     if(near(x,y,21.45,0)<1.65||decor.some(([,a,b,w])=>near(x,y,a,b)<.76+w/2))continue;
-    if([...board,...lots].some(t=>near(x,y,t.x,t.y)<1.76)) continue;
+    if([...board,...parisLots].some(t=>near(x,y,t.x,t.y)<1.76)) continue;
     decor.push([k%6?'tree'+k%3:'tree',x,y,.62+rand()*.65]);
   }
+  // Landmarks sit behind the playfield. The eastern gate always stays
+  // clear for the jail. The two gardens follow the centres of the petals.
   const egyptDecor=[
     ['pyramids',-2.58,-3.91,3.33],['tree1',-4.35,-2.9,1.28],
     ['tree0',-2.45,3.3,1.67],['tree1',-1.65,3.8,1.08],
-    ['pyramids',11.6,1.4,4.12],['sphinx',14.6,1.52,1.86],
-    ['obelisk',5.15,.92,1.94],['tree1',4.61,1.65,.87],
-    ['tree0',4.85,-2.5,1.16],['tree2',8.1,.2,1.4],
-    ['tree1',8.63,1.47,.89],['tree0',12.15,-4.72,1.18],
-    ['sphinx',16,-12.5,2.5],['obelisk',4,-11,1.85],
-    ['tree1',21,-6.2,1.73],['temple',23.73,6,3.21],
-    ['obelisk',24.04,.75,2.83],['temple',5.9,15,3.32],['tree2',13.3,14,1.67]
+    ['pyramids',12.9,1.7,5.18],['sphinx',15.35,1.72,2.06],
+    ['obelisk',5.75,1.87,2.41],['tree1',4.8,1.8,1.34],['tree2',6.6,2.1,1.39],
+    ['tree2',9.85,1.5,1.82],['tree1',10.8,1.8,1.11],
+    ['tree0',15.82,-2.58,1.48],['temple',17.85,-3.63,2.89],
+    ['tree2',19.14,-2.76,1.24],['tree0',17.31,-2.9,1.46],
+    ['sphinx',21.38,1.12,2.21],['tree2',22.43,1.41,1.29],
+    ['obelisk',12.88,-16.92,2.63],['tree2',11,-16.7,1.57],['tree1',14.73,-16.57,1.52],
+    ['temple',3,-10.48,2.89],['tree0',1.64,-10.4,1.34],['sphinx',23.43,-11,2.72],
+    ['tree1',27.3,-5.44,1.72],['temple',29.12,7,3.08],['obelisk',30,1.43,2.66],
+    ['temple',13,13.8,2.12],['tree2',12.27,14.36,1.17],['tree0',13.74,14.43,1.12],
+    ['sphinx',2.62,13.34,2.4],['tree0',4,13.84,1.33],['tree1',23,14.07,1.94]
   ];
-  for(const [type,x,y,size] of decor){
-    if(!type.startsWith('tree'))continue;
-    if(egyptDecor.some(([,a,b,s])=>near(x,y,a,b)<.71+s/2))continue;
-    egyptDecor.push([type==='tree'?'tree1':type,x,y,.84*size]);
-  }
-  // Bring different views into the scrolling viewport along each street.
-  // Keep decorative houses outside the ring of purchasable lots.
   const japanDecor=[
     ['fuji',-2.64,-3.88,3.40],['tree0',-4.01,-2.96,1.52],
-    ['tree1',-1.33,-3.68,1.28],['tree0',.33,-5.84,1.12],
+    ['tree1',-1.33,-3.68,1.28],['tree0',.33,-6.54,1.12],
     ['torii',-2.94,4.98,2.28],['tree1',-4.53,4.73,1.81],['tree0',-1.58,5.62,1.40],
     ['lantern',-1.73,6.31,1.24],['lantern',-4.25,5.97,1.24],
-    ['tree2',4.84,-1.3,1.29],['tree0',5.65,1.4,1.79],['tree1',6.6,1.74,1.23],
-    ['pagoda',6.8,-1.35,2.84],['tree1',7.7,-1.05,1.28],['tree0',8.78,-2.29,1.51],
-    ['tree1',12.36,-2.44,1.43],['tree0',12.96,-2.23,1.83],['tree2',14.51,-.82,1.72],
-    ['torii',14.45,1.74,1.87],['lantern',13.29,1.84,1.28],
-    ['bridge',10.28,1.47,2.84],['lantern',8.46,2,1.16],['lantern',11.96,2,1.16],
-    ['tree1',7.36,3.13,1.15],['tree0',12.47,3.59,1.44],
-    ['tree0',6.25,-11.72,1.5],['house2',7.51,-12.81,1.75],
-    ['tree1',2.08,-8.12,1.62],['tree0',1.15,-7.69,1.35],['lantern',2.96,-8.67,1.6],
-    ['cottage5',3.81,-10.07,1.76],['tree0',4.97,-10.53,1.18],
-    ['tree1',16.45,-9.64,1.72],['lantern',15.4,-10.11,1.24],['hotel3',17.6,-8.64,2.06],
-    ['tree0',18.6,-7.7,1.43],['lantern',19.35,-6.52,1.38],
-    ['tree1',8.66,-13.3,1.36],['torii',10,-13.09,2.19],['lantern',11.34,-12.48,1.27],
-    ['tree0',12.3,-12.42,1.91],['tree1',13.84,-11.98,1.63],
-    ['pagoda',20.38,-5.42,2.74],['tree1',21.35,-4.38,1.54],['tree0',19.74,-4.69,1.34],
-    ['lantern',23.51,-.91,1.59],['tree1',23.5,1.41,1.69],['tree0',22.3,3.76,1.32],
-    ['tree1',20.64,5,1.51],['bridge',19.44,9.81,2.39],['tree0',17.32,9.7,1.73],
-    ['tree0',5.1,11.13,1.45],['tree1',6.41,12.3,1.29],['lantern',7.54,13.72,1.26],
-    ['house4',8.88,14.14,1.74],['hotel1',10.64,14.49,1.92],['tree0',12.46,13.36,1.63],
-    ['tree0',-.72,8.37,1.71],['lantern',.66,8.83,1.38],['house1',1.81,9.21,1.52]
+    ['pagoda',13.8,-6.74,2.95],['tree0',12.6,-6.48,1.55],['tree1',14.6,-7.51,1.62],
+    ['lantern',12.53,-8.38,1.24],['lantern',15.24,-6.51,1.26],
+    ['torii',13.8,10.02,2.71],['tree1',12.53,9.7,1.5],['tree0',15.34,10.14,1.87],
+    ['lantern',12.24,11.37,1.36],['lantern',15.25,11.37,1.36],
+    ['tree0',11.91,.34,1.2],['tree1',15.7,.53,1.14],
+    ['tree2',27.94,-8.47,1.75],['tree0',28.3,-7.02,1.63],
+    ['tree1',28.4,6.77,1.42],['pagoda',29.9,7.11,2.8],
+    ['tree0',30.83,7.38,1.68],['lantern',27.58,4.41,1.21]
   ];
-  for(const [type,x,y,size] of decor){
-    if(!type.startsWith('tree')||near(x,y,10.2,.5)<4.4||near(x,y,19.44,9.12)<2.7)continue;
-    if(japanDecor.some(([,a,b,s])=>near(x,y,a,b)<.60+s/2))continue;
-    japanDecor.push([type==='tree'?'tree1':type,x,y,size]);
+  for(const x of [6.4,21.2]){
+    japanDecor.push(['bridge',x,1.24,2.51],['pagoda',x-2.46,-.37,2.03],
+      ['tree0',x-2.47,.65,1.28],['tree1',x+2.45,-.21,1.55],['tree2',x+1.79,-1.8,1.07],
+      ['tree1',x-1.55,-2.1,1.19],['tree0',x+1.83,2.4,1.41],
+      ['lantern',x+1.44,1.18,.8],['lantern',x-1.48,1.43,.87],
+      ['tree0',x-3,-12.72,1.76],['tree1',x-1.73,-13.39,1.59],
+      ['house2',x-.31,-13.12,1.68],['hotel4',x+1.31,-13.3,1.96],
+      ['tree0',x+2.31,-12.87,1.63],['lantern',x+3.21,-11.89,1.44],
+      ['tree2',x-2.92,15.31,1.61],['tree0',x-2.15,15.8,1.43],
+      ['house1',x-.73,16.41,1.99],['house3',x+.86,16.52,1.81],
+      ['tree0',x+2.24,15.28,1.57],['lantern',x+3.33,14.59,1.21]);
   }
-  japanDecor.sort((a,b)=>a[2]-b[2]);
+  for(const list of [japanDecor,egyptDecor])list.sort((a,b)=>a[2]-b[2]);
   const tileStyles={
     start:['#ffe98f','★'],chance:['#ffb416','chance'],fate:['#bc7aff','fate'],
     shop:['#7ec8be','bag'],jail:['#91a4bd','jail']
@@ -225,20 +238,26 @@
     const {c,w,h}=surface(canvas);
     // Small phones may hide the mini-map entirely during a resize.
     if(w<=13||h<=11)return;
-    const cell=Math.min((w-13)/22,(h-11)/14);
-    const x=t=>w/2+(t.x-10)*cell,y=t=>h/2+t.y*cell*.64;
+    const cell=Math.min((w-13)/(routeWidth+2),(h-11)/((bottom-top)*.64+1.2));
+    const x=t=>w/2+(t.x-routeWidth*.5)*cell,y=t=>h/2+(t.y-(top+bottom)*.5)*cell*.64;
     c.fillStyle=japan?'#c4dfb4':egypt?'#f3c57b':'#b5d69a';c.fillRect(0,0,w,h);
     if(japan){
-      c.beginPath();c.ellipse(w/2,h/2,cell*3.6,cell*1.85,0,0,Math.PI*2);
-      c.fillStyle='#77c6c9';c.fill();
-      if(!big)image(c,'bridge',w/2,h/2+cell,cell*2.9);
+      for(const i of [5,15]){
+        const cx=x(board[i]);
+        c.beginPath();c.ellipse(cx,h/2,cell*3.4,cell*1.76,0,0,Math.PI*2);
+        c.fillStyle='#77c6c9';c.fill();
+        image(c,'bridge',cx,h/2+cell,cell*2.9);
+      }
     }else if(!egypt){
       c.fillStyle='#84c7df';c.fillRect(0,0,w,Math.max(3,y({y:-11.5})));
     }
-    c.lineJoin='round';c.beginPath();
+    c.lineJoin='round';
+    if(egypt)image(c,'pyramids',w/2,y({y:1.82}),cell*5.66);
+    c.beginPath();
     board.forEach(t=>c.lineTo(x(t),y(t)));c.closePath();
     c.strokeStyle='#817350';c.lineWidth=cell*1.24+1;c.stroke();
     c.strokeStyle='#fff6d8';c.lineWidth=cell*1.18;c.stroke();
+    if(egypt)sandLanes(c,x,y,cell,true);
     for(const t of board){
       const owner=g.estate[t.i].owner;
       const bg=colors[owner]||(tileStyles[t.kind]||['#ffefd1'])[0];
@@ -249,7 +268,7 @@
         c.strokeStyle=owner===0?'#ffdc4a':'white';c.lineWidth=owner===0?2:1;
         c.strokeRect(x(t)-d/2,y(t)-d/2,d,d);
       }
-      if(big&&cell>12){
+      if(big&&cell>12&&!(hasLandmarks&&decks.includes(t))){
         c.fillStyle=owner<0?'#2f3552':'white'; c.font='bold 10px sans-serif';
         c.textAlign='center'; c.textBaseline='middle';
         c.fillText(owner<0?t.i+1:g.estate[t.i].landmark?'★':badge(owner)[0],x(t),y(t));
@@ -263,24 +282,35 @@
     // Use the actual tile location, rather than placing the two decks at
     // the centre of the mini-map. Tiny maps still get contrasting markers.
     for(const t of decks){
+      if(hasLandmarks){
+        const size=clamp(cell*1.12,8,24);
+        image(c,t.kind,x(t),y(t)+size*.5,size);
+        continue;
+      }
       const size=clamp(cell*1.65,9,28);
-      const dx=t.x<10?1:-1,dy=t.y<0?1:-1;
+      const dx=t.x<routeWidth/2?1:-1,dy=t.y<0?1:-1;
       const cx=x(t)+dx*size*.8,cy=y(t)+dy*size*.35;
-      if(big&&cell>=8){
+      if(big&&cell>=8&&!hasLandmarks){
         deckSign(c,t,w/2,h/2-dy*clamp(cell,10,17),clamp(cell*.90,10,15),true);
       }
       image(c,t.kind,cx,cy+size*.5,size);
     }
+    const special=stops.map(i=>{
+      const t=board[i],size=clamp(cell*1.75,big?14:10,25);
+      const [a,b]=stopPoint(t,x(t),y(t),cell,true);
+      routeSign(c,a,b,size);
+      return {i,x:a,y:b};
+    });
     const markers=[];
     for(const [i,kind] of mapPins(g)){
       const t=board[i],size=clamp(cell*2.35,big?18:10,34);
-      const a=x(t),b=y(t),dx=Math.sign(t.x-10),dy=Math.sign(t.y);
+      const a=x(t),b=y(t),dx=Math.sign(t.x-routeWidth/2),dy=Math.sign(t.y);
       // Keep adjacent pins spread out, including those around a corner.
       let px,py;
       for(const [ox,oy] of [[.51,.68],[1.36,.55],[.1,1.6],[2.25,.75],[-.65,1.7],[-.65,-.85]]){
         px=clamp(a+dx*size*ox,size*.54,w-size*.54);
         py=clamp(b+dy*size*oy,size*.54,h-size*.54);
-        if(markers.every(m=>Math.hypot(m.x-px,m.y-py)>size))break;
+        if([...markers,...special].every(m=>Math.hypot(m.x-px,m.y-py)>size))break;
       }
       c.beginPath();c.moveTo(a,b);c.lineTo(px,py);
       c.lineWidth=1.8;c.strokeStyle=pinEdge[kind];c.stroke();
@@ -295,9 +325,9 @@
       canvas.onclick=e=>{
         const rect=canvas.getBoundingClientRect();
         const distance=m=>Math.hypot(e.clientX-rect.left-m.x,e.clientY-rect.top-m.y);
-        const hit=markers.sort((a,b)=>distance(a)-distance(b))[0];
-        if(hit&&distance(hit)<=22)
-          canvas.parentElement.querySelector('[data-go="tile-'+hit.i+'"]')?.click();
+        const targets=board.map(t=>({i:t.i,x:x(t),y:y(t)}));
+        const hit=[...markers,...special,...targets].sort((a,b)=>distance(a)-distance(b))[0];
+        if(distance(hit)<=22)canvas.parentElement.querySelector('[data-go="tile-'+hit.i+'"]')?.click();
       };
     }
     for(const p of g.players.filter(p=>!p.out).sort((a,b)=>(a.id===g.turn)-(b.id===g.turn))){
@@ -471,6 +501,97 @@
     c.fillStyle='#ee5650';c.fillRect(-43,-22,83,4);
     c.restore();
   }
+  // Directional references are taken from the route itself. In particular
+  // the Japanese loop has two north and south bends on each street.
+  function inward(t){
+    const prev=board[(t.i+board.length-1)%board.length],next=board[(t.i+1)%board.length];
+    const x=(prev.y-next.y)*.5,y=next.x-prev.x;
+    const r=Math.hypot(x,y);
+    return [x/r,y/r];
+  }
+  function trail(c,X,Y,u){
+    c.save();c.lineJoin='round';c.lineCap='round';
+    c.beginPath();
+    for(const t of board)c.lineTo(X(t.x),Y(t.y));
+    c.closePath();
+    for(const [scale,color] of japan?
+      [[.69,'#705654'],[.60,'#a27658'],[.43,'#ffe6b8'],[.35,'#735a5e'],[.27,'#efb793']]:
+      [[.69,'#af6834'],[.60,'#ffecac'],[.49,'#dc9755'],[.42,'#f7c684']]){
+      c.strokeStyle=color;c.lineWidth=u*scale;c.stroke();
+    }
+    if(japan){
+      c.setLineDash([u*.045,u*.17]);
+      c.lineWidth=u*.27;c.strokeStyle='#7e5448';c.stroke();
+      c.setLineDash([]);
+    }
+    if(egypt)sandLanes(c,t=>X(t.x),t=>Y(t.y),u,false);
+    c.restore();
+  }
+  const laneBend=2.36;
+  function interpolate(a,b,t){
+    const x=a.x+(b.x-a.x)*t;
+    let y=a.y+(b.y-a.y)*t;
+    if(shortcuts.some(([i,j])=>a.i===i&&b.i===j||a.i===j&&b.i===i)){
+      // The board projects y at half scale. Convert the control point
+      // displacement to board units, then apply the quadratic basis.
+      y-=Math.sign(a.y)*laneBend*4*t*(1-t);
+    }
+    return {x,y};
+  }
+  function sandLanes(c,x,y,unit,tiny){
+    c.save();c.lineCap='round';
+    for(const [a,b] of shortcuts){
+      const p=board[a],q=board[b];
+      // Bend into unowned desert, away from the terrace lots.
+      const cx=(x(p)+x(q))/2,cy=(y(p)+y(q))/2-Math.sign(p.y)*unit*laneBend;
+      c.beginPath();c.moveTo(x(p),y(p));c.quadraticCurveTo(cx,cy,x(q),y(q));
+      for(const [scale,color] of [[.57,'#895016'],[.48,'#fff5c6'],[.40,'#f8b323']]){
+        c.strokeStyle=color;c.lineWidth=Math.max(1.5,scale*unit);c.stroke();
+      }
+      c.setLineDash([unit*.23,unit*.24]);
+      c.lineWidth=Math.max(1.2,unit*.12);
+      c.strokeStyle=tiny?'#974100':'#aa5b0c';c.stroke();
+      c.setLineDash([]);
+    }
+    c.restore();
+  }
+  // The same vermilion tram and amber fork are used from the tiny radar
+  // through to the zoomed-in board. Never replace the plot or its owner.
+  function routeSign(c,x,y,size){
+    c.save();c.translate(x,y);c.scale(size/40,size/40);
+    c.lineJoin='round';c.lineCap='round';
+    c.beginPath();c.arc(0,0,18.9,0,Math.PI*2);
+    c.fillStyle=japan?'#fffbed':'#ffe069';c.fill();
+    c.lineWidth=2.6;c.strokeStyle=japan?'#871e30':'#803c0d';c.stroke();
+    if(japan){
+      c.fillStyle='#da2e35';c.beginPath();c.roundRect(-12,-12,24,23,5);c.fill();
+      c.strokeStyle='#892135';c.lineWidth=1.5;c.stroke();
+      c.fillStyle='#fff5dc';c.fillRect(-5,-11,10,2);c.fillRect(-10,-7,20,9);
+      c.fillStyle='#306281';c.fillRect(-9,-6,8,7);c.fillRect(1,-6,8,7);
+      c.fillStyle='#fff2a3';c.fillRect(-9,5,4,3);c.fillRect(5,5,4,3);
+      c.strokeStyle='#492337';c.lineWidth=2.7;c.beginPath();
+      c.moveTo(-8,14);c.lineTo(-5,10);c.lineTo(5,10);c.lineTo(8,14);
+      c.moveTo(-8,-14);c.lineTo(8,-14);c.stroke();
+    }else{
+      c.beginPath();c.arc(0,0,15.75,0,2*Math.PI);
+      c.strokeStyle='#fff7ba';c.lineWidth=2.3;c.stroke();
+      c.strokeStyle='#75340c';c.lineWidth=4;c.beginPath();
+      c.moveTo(0,12);c.lineTo(0,2);c.lineTo(-8,-6);
+      c.moveTo(0,2);c.lineTo(8,-6);c.stroke();
+      for(const side of [-1,1])poly(c,[[side*11,-9],[side*10,0],[side*2,-8]],'#75340c','#75340c',1.6);
+    }
+    c.restore();
+  }
+  // Place each fork on the quadratic curve itself. The mini-map has
+  // a steeper projection and needs wider spacing for its route markers.
+  function stopPoint(t,x,y,u,tiny=false){
+    const dir=-Math.sign(t.y);
+    if(japan)return [x,y+u*dir*(tiny?1.32:.87)];
+    const pair=shortcuts.find(ends=>ends.includes(t.i));
+    const to=board[pair.find(i=>i!==t.i)],v=tiny?.235:.18;
+    return [x+(to.x-t.x)*u*v,
+      y+((to.y-t.y)*(tiny?.64:.5)+dir*laneBend*2*(1-v))*v*u];
+  }
   function pathTile(c,t,x,y,u,owner,token,blockOwner,backwards){
     const [bg,mark]=tileStyles[t.kind]||[japan?'#ffede5':egypt?'#fff4d5':'#ffefd9',''];
     const deck=t.kind==='chance'||t.kind==='fate';
@@ -514,8 +635,9 @@
       c.fillStyle=t.kind==='start'?'#bc6c18':'white';c.fillText(mark,x,y);
     }else{
       const b=board[(t.i+(backwards?board.length-1:1))%board.length];
-      c.save();c.translate(x,y);c.scale(u*(b.x-t.x),u*(b.y-t.y)*.5);
-      poly(c,[[.14,-.18],[.44,.44],[-.18,.14],[.1,.1]],backwards?'#9f4a30':japan?'#bb7786':egypt?'#61968e':'#c5a988');
+      c.save();c.translate(x,y);
+      c.rotate(Math.atan2((b.y-t.y)*.5,b.x-t.x));c.scale(u,u);
+      poly(c,[[-.16,-.19],[.32,0],[-.16,.19],[-.06,0]],backwards?'#a12d24':japan?'#ac566b':egypt?'#287872':'#bc9a73');
       c.restore();
     }
   }
@@ -524,7 +646,8 @@
     const mid=x+dx*u*.5,base=y+dy*u*.25;
     // A small matching doorstep marks the shared edge of the land and its tile.
     const step=(a,b)=>[mid+u*(dx*a+dy*b),base+u*.5*(dy*a-dx*b)];
-    const length=.5-.38/Math.abs(dx),width=.21/Math.abs(dx);
+    const span=Math.abs(dx)+Math.abs(dy);
+    const length=.5-.76/span,width=.42/span;
     poly(c,[step(-length,-width),step(-length,width),step(length,width),step(length,-width)],
       colors[owner]||'#e7cb9e',owner<0?'#ac875c':'#fff6da',1.1);
   }
@@ -532,6 +655,15 @@
   // A pin points from the park to the tile. Keep the roadblock, owner
   // and house visible, including both sides of a sharp corner.
   function pinLayout(t,x,y,u){
+    if(hasLandmarks){
+      const [nx,ny]=inward(t);
+      // The southern bend curves against the street normal. Move the pin
+      // sideways there so it cannot cover the fork on the neighbouring lot.
+      const nearFork=egypt&&(t.i===5||t.i===8);
+      const shift=stops.includes(t.i)?2.32:nearFork?2.12:1.06;
+      const dx=egypt&&t.i===28?.87:0;
+      return {px:x+(nx*shift+dx)*u,py:y+ny*u*shift,size:clamp(u*.84,24,90)};
+    }
     const corner=Math.abs(t.y)===1;
     const size=clamp(u*(corner?.82:.96),26,96);
     const side=Math.sign(10-t.x),dir=-Math.sign(t.y);
@@ -619,7 +751,7 @@
         if(this.drag>6)this.moved=true;
         if(prev>0)this.changeZoom(this.zoom*dist()/prev);
         else if(pts.size===1&&this.moved){
-          this.focus={x:clamp(this.focus.x-dx/this.u,-3,23),y:clamp(this.focus.y-2*dy/this.u,-13,14)};
+          this.focus={x:clamp(this.focus.x-dx/this.u,-3,routeWidth+3),y:clamp(this.focus.y-2*dy/this.u,top-4,bottom+5)};
           this.draw();
         }
       };
@@ -628,7 +760,10 @@
         if(!pts.delete(e.pointerId)||this.moved)return;
         const rect=el.getBoundingClientRect();
         const x=e.clientX-rect.left,y=e.clientY-rect.top;
-        const target=this.hits.find(t=>t.bounds?
+        // On small screens the padded hit area of a nearby spirit can
+        // reach across the road. Reserve the centre of each tile for it.
+        const core=this.hits.find(t=>!t.bounds&&Math.abs(x-t.x)+Math.abs(y-t.y)*2<this.u*.4);
+        const target=core||this.hits.find(t=>t.bounds?
           x>=t.bounds[0]&&y>=t.bounds[1]&&x<=t.bounds[2]&&y<=t.bounds[3]:
           Math.abs(x-t.x)+Math.abs(y-t.y)*2<this.u*1.02);
         if(target)this.onTile(target.i);
@@ -650,13 +785,13 @@
       if(japan&&!this.springPattern)this.springPattern=c.createPattern(spring(),'repeat');
       c.fillStyle=japan?this.springPattern:egypt?this.sandPattern:this.pattern;c.fillRect(0,0,w,h);
       const visible=(x,y)=>x>-2*u&&x<w+2*u&&y>-u&&y<h+3*u;
-      if(japan){
-        for(const [a,b,r,s] of [[10.2,.55,3.45,2.84],[19.44,9.12,2.07,2.39]]){
+      if(hasLandmarks){
+        if(japan)for(const [a,b,r,s] of [[6.4,.5,2.62,2.51],[21.2,.5,2.62,2.51]]){
           const x=X(a),y=Y(b);
           if(x>-r*u*1.1&&x<w+r*u*1.1&&y>-2*u&&y<h+2*u)koiGarden(c,x,y,u*r,u*s);
         }
         // All scenery sits behind prices, road signs and purchasable sites.
-        for(const [key,a,b,size] of japanDecor){
+        for(const [key,a,b,size] of (japan?japanDecor:egyptDecor)){
           const x=X(a),y=Y(b),s=u*size;
           if(visible(x,y))image(c,key,x,y+s*(key.startsWith('tree')?.12:.25),s);
         }
@@ -682,7 +817,8 @@
           }
         }
       }
-      if(!japan&&!egypt){gardens(c,X,Y,u);river(c,w,Y,X,u);}
+      if(hasLandmarks)trail(c,X,Y,u);
+      else{gardens(c,X,Y,u);river(c,w,Y,X,u);}
       // Keep the glow behind every facade. The landlord's spirit determines
       // the current effect, regardless of whose turn it is.
       const effects=new Map();
@@ -707,7 +843,7 @@
         }
         this.hits.push({i:t.i,x,y});
       }
-      const objects=japan?[]:(egypt?egyptDecor:decor).slice(),plates=[];
+      const objects=hasLandmarks?[]:decor.slice(),plates=[];
       for(const a of lots){
         const x=X(a.x),y=Y(a.y);
         if(!visible(x,y))continue;
@@ -756,7 +892,7 @@
         c.fillRect(0,0,w,h);
         for(const {i,x,y,owner} of plates){
           const t=board[i];
-          pathTile(c,t,X(t.x),Y(t.y),u,owner,null);
+          pathTile(c,t,X(t.x),Y(t.y),u,owner,null,null,g.backwards);
           diamond(c,x,y,u*.98,washes[owner],colors[owner],3);
         }
       }
@@ -773,7 +909,7 @@
           // On the lower streets, put the crown on the outside of the roof.
           // Stacking it straight up would cover the next road space.
           const lower=hasLandmarks&&board[i].y>0;
-          const cx=lower?x+Math.sign(board[i].x-10)*.45*u:x;
+          const cx=lower?x+Math.sign(board[i].x-routeWidth/2)*.36*u:x;
           const width=clamp(u*(lower?.61:.70),18,62),top=y-(lower?1.25:hasLandmarks?1.49:1.18)*u;
           crown(c,cx,top,width);
           this.hits.unshift({i,bounds:[cx-width*.5,top-width*.38,cx+width*.5,top+width*.36]});
@@ -797,6 +933,18 @@
         this.hits.unshift({i,bounds:[x-half,cy-size*.68,x+half,cy+size*.68]});
       }
       const pins=mapPins(g);
+      const signs=[];
+      for(const i of stops){
+        const t=board[i],x=X(t.x),y=Y(t.y);
+        if(!visible(x,y))continue;
+        const [px,py]=stopPoint(t,x,y,u),size=clamp(u*.79,20,68);
+        c.beginPath();c.moveTo(x+(px-x)*.42,y+(py-y)*.42);c.lineTo(px,py);
+        c.lineWidth=3;c.strokeStyle=japan?'#871e30':'#803c0d';c.stroke();
+        routeSign(c,px,py,size);
+        signs.push({px,py,size});
+        const half=Math.max(11,size*.5);
+        this.hits.unshift({i,bounds:[px-half,py-half,px+half,py+half]});
+      }
       for(const t of decks){
         const x=X(t.x),y=Y(t.y);
         if(!visible(x,y))continue;
@@ -804,13 +952,19 @@
         // Check both sides of the start / jail corner, including the reverse route.
         const size=clamp(u*.27,12,21);
         const markers=pins.map(([i])=>pinLayout(board[i],X(board[i].x),Y(board[i].y),u));
+        markers.push(...signs);
         const offsets=[[dir<0&&occupied?1.6:.8,1.02],[1.7,1.02],[2.7,1.02],[2.1,1.2],[2.65,.82],[3.65,1.02],
           [2.7,1.6],[3.65,1.6],[1.6,2.15],[3.8,2.2]];
+        if(hasLandmarks){
+          // The deck badges belong inside the loop, not across the next lot.
+          const [nx,ny]=inward(t);
+          offsets.unshift(...[1.32,1.8,2.3].map(d=>[dir*nx*d,dir*ny*d]));
+        }
         const open=([a,b])=>markers.every(({px,py,size:r})=>
           Math.abs(x+dir*a*u-px)>size*4.1+r*.5+2||Math.abs(y+dir*b*u-py)>size*.81+r*.5+u*.05+2
         );
         let offset;
-        if(japan&&x>0&&x<w){
+        if(hasLandmarks&&x>0&&x<w){
           // A companion can push the sign past the edge on narrow screens.
           // Try a second row before falling back to an off-screen label.
           c.font='bold '+size+'px system-ui, sans-serif';
@@ -889,5 +1043,5 @@
       }
     }
   }
-  window.ParisMap={prepare,MapView,mini};
+  window.ParisMap={prepare,MapView,mini,interpolate};
 })();

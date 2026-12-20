@@ -738,3 +738,46 @@ html[data-map=egypt] .podium{background:radial-gradient(ellipse at 50% 110%,#ffe
     100%{transform:translate(16vw,-33vh)}
   }
 }
+
+/* A pocket-sized version of the selected route. */
+#routePreview {
+  grid-column:1/-1; justify-self:center;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  max-width:100%; padding:3px 15px 3px 10px;
+  background:#121834eb; border:1px solid #ffc97799; border-radius:16px;
+  font-size:16px; line-height:1.22; text-align:left; color:#fff8ee;
+  box-shadow:0 2px 6px #1218374f;
+}
+#routePreview svg{width:54px;height:36px;flex:none}
+#routePreview b{color:#ffdb86;margin-right:.35em}
+@media(max-width:560px){
+  #routePreview{font-size:15px;padding:4px 12px;gap:8px}
+  #routePreview b{display:block;letter-spacing:.035em}
+}
+@media(max-height:650px){
+  #routePreview{padding:2px 8px;gap:5px;font-size:14px}
+  #routePreview svg{height:30px;width:42px}
+}
+@media(max-height:465px){
+  #routePreview{padding-block:1px}
+  #routePreview svg{height:21px}
+}
+.trip-dice{display:flex;align-items:center;gap:4px;line-height:1.45}
+.trip-dice svg{width:31px;flex:none}
+.trip-dice span{margin-left:6px}
+.trip-choices{display:grid;gap:12px}
+.trip-choices button{
+  display:grid;gap:4px;padding:12px 14px;text-align:left;justify-content:stretch;
+  grid-template-columns:minmax(0,1fr);font-weight:600;line-height:1.3;overflow-wrap:anywhere;
+  border:2px solid #28645c;background:linear-gradient(#fbfffc,#dcf4e6);
+  box-shadow:0 3px #164c46;color:#133c38;border-radius:13px;
+}
+.trip-choices b{font-size:19px;display:flex;justify-content:space-between;align-items:center}
+.trip-choices b::after{content:'➜';font-size:20px}
+.trip-choices small{font-size:16px}
+.trip-choices [data-go="route-alt"]{background:linear-gradient(#fff7d8,#ffe2a0);color:#653409;border-color:#a9651e;box-shadow:0 3px #754114}
+html[data-map=japan] .trip-choices [data-go="route-alt"]{background:linear-gradient(#fff5f6,#ffd6e5);color:#6f1a44;border-color:#ac4267;box-shadow:0 3px #7c2049}
+.trip-choices button:active{transform:translateY(2px)}
+.trip-choices button:enabled:hover{filter:brightness(1.04)}
+.choices button>span{min-width:0;overflow-wrap:anywhere}
+.choices .alt-target{flex:none;color:#852850;margin-left:auto;font-size:15px;font-weight:700}

@@ -5,6 +5,10 @@
 const assert = require('node:assert/strict');
 const {Paris, Egypt, Japan} = require('./engine.js');
 const chapters=[Paris,Egypt,Japan];
+const routes=require('./routes.js');
+const priceList=rules=>rules.board.map(t=>t.price).sort((a,b)=>a-b);
+const geometry=rules=>rules.board.map(({x,y})=>({x,y}));
+assert.equal(new Set(chapters.map(r=>JSON.stringify(geometry(r)))).size,3);
 assert.deepEqual(chapters.map(r=>r.chapter),['paris','egypt','japan']);
 assert.deepEqual(Egypt.districts.map(d=>d[1]),['Cairo','Giza','Luxor','Aswan']);
 assert.equal(Egypt.euro(1800),'E£1,800');
@@ -37,13 +41,13 @@ for(const deck of ['chance','fate']){
 }
 // A landmark changes the visual and the two rents, never the book value.
 for(const rules of [Egypt,Japan]){
-  assert.deepEqual(rules.board.map(t=>t.price),Paris.board.map(t=>t.price));
+  assert.deepEqual(priceList(rules),priceList(Paris));
   for(const tile of rules.board){
     assert.deepEqual(tile.landmark,tile.kind==='plot'?rules.landmarks[tile.district]:null);
     for(const l of [0,1])assert.ok(tile.label[l].includes(rules.districts[tile.district][l]));
   }
   for(const d of [0,1,2,3]){
-    const g=new rules.Game(()=>0),i=10*d+4;
+    const g=new rules.Game(()=>0),i=10*d+6;
     g.road.clear();g.walkers.clear();g.pickup=null;
     g.estate[i]={owner:0,level:3,kind:'hotel'};
     const before=g.worth(g.active),rent=g.rent(i);
@@ -85,7 +89,7 @@ for(const rules of chapters){
   verify(rules);
 }
 
-function verify({Game,board,districts,types,labels,prices,events,ownerTags,luckLevel}) {
+function verify({chapter,Game,board,districts,types,labels,prices,events,ownerTags,luckLevel}) {
 const N=board.length;
 const tiles=kind=>board.filter(t=>t.kind===kind);
 const plot=tiles('plot').find(t=>t.i>3).i;
@@ -193,20 +197,23 @@ test('board indexing, bilingual labels, jail and distinct owner tags',()=>{
   for(const k of Object.keys(types))bilingual(types[k].name);
   assert.equal(new Set(board.map(t=>t.x+','+t.y)).size,40);
   assert.equal(tiles('plot').length,34);
-  for(const i of [5,15,25,35])assert.equal(board[i].kind,'plot');
-  assert.deepEqual(tiles('chance').map(t=>t.i),[2]);
-  assert.deepEqual(tiles('fate').map(t=>t.i),[22]);
+  const [chance,fate]={paris:[2,22],egypt:[7,25],japan:[13,34]}[chapter];
+  assert.deepEqual(tiles('chance').map(t=>t.i),[chance]);
+  assert.deepEqual(tiles('fate').map(t=>t.i),[fate]);
+  for(const i of [5,15,25,35])assert.equal(board[i].kind,i===fate?'fate':'plot');
+  assert.deepEqual(geometry({board}),routes[chapter]);
   assert.equal(districts.length,4);
   for(let d=0;d<4;d++){
-    assert.equal(tiles('plot').filter(t=>t.district===d).length,[8,9,8,9][d]);
+    assert.equal(tiles('plot').filter(t=>t.district===d).length,9-[chance,fate].filter(i=>Math.floor(i/10)===d).length);
     bilingual(districts[d]);
   }
   assert.deepEqual([0,10,20,30].map(i=>board[i].kind),['start','shop','jail','shop']);
   assert.equal(board[20].kind,'jail');
   for(const [i,t] of board.entries()){
     assert.equal(t.i,i);
-    assert.equal(Math.abs(t.x-board[wrap(i+1)].x),1);
-    assert.equal(Math.abs(t.y-board[wrap(i+1)].y),1);
+    const next=board[wrap(i+1)], dx=Math.abs(t.x-next.x), dy=Math.abs(t.y-next.y);
+    if(chapter==='paris')assert.deepEqual([dx,dy],[1,1]);
+    else assert.ok(Math.hypot(dx,dy)>0&&Math.hypot(dx,dy)<3,'invalid street edge '+i);
     bilingual(t.label);
     bilingual(labels[t.kind]);
     assert.ok(districts[t.district]);
@@ -215,6 +222,199 @@ test('board indexing, bilingual labels, jail and distinct owner tags',()=>{
   assert.equal(ownerTags.length,4);
   ownerTags.forEach(bilingual);
   for(const lang of [0,1])assert.equal(new Set(ownerTags.map(x=>x[lang])).size,4);
+});
+
+// Derive expected paths from the map rules, independently of Game.route().
+test('all origins, directions and dice totals offer only legal alternatives and retain the main route by default',()=>{
+  for(let origin=0;origin<N;origin++)for(const dir of [1,-1])for(let sum=2;sum<=12;sum++){
+    const main=Array.from({length:sum},(_,k)=>wrap(origin+dir*(k+1)));
+    let alternate=null;
+    if(chapter==='egypt'){
+      // The jump replaces exactly one step. Ending on the entrance is too early.
+      const prefix=[origin,...main.slice(0,-1)];
+      const cut=prefix.findIndex(i=>[4,24].includes(i-(dir<0?5:0)));
+      if(cut!==-1){
+        const from=prefix[cut],to=from+dir*5;
+        const path=main.map((i,k)=>k<cut?i:wrap(i+dir*4));
+        alternate={kind:'shortcut',from,to,path};
+      }
+    }else if(chapter==='japan'){
+      const station=main.slice(0,-1).findIndex(i=>i%10===5);
+      if(station!==-1)alternate={kind:'station',from:main.at(-1),to:main[station],path:main.slice(0,station+1)};
+    }
+    for(const take of [false,true]){
+      const g=clean();
+      g.active.pos=origin;
+      if(dir<0)assert.ok(g.use('reverse'));
+      assert.deepEqual(g.roll(sum),main);
+      assert.deepEqual(g.routeOption(),alternate,chapter+' '+origin+' '+dir+' × '+sum);
+      assert.equal(g.chooseRoute('false'),false);
+      assert.equal(g.chooseRoute(take),Boolean(alternate));
+      assert.equal(g.chooseRoute(!take),false);
+      assert.deepEqual(g.path,take&&alternate?alternate.path:main);
+      assert.equal(g.active.pos,origin);
+      assert.equal(g.active.cash,8000);
+      assert.equal(g.active.taxi,1);
+    }
+  }
+});
+
+if(chapter!=='paris'){
+  // Place obstacles on either side of the junction. Bypassed spaces must
+  // not trigger their obstacles, prizes or rent.
+  const station=chapter==='japan';
+  const entry=dir=>station?5:dir===1?4:9;
+  test('alternate paths skip player blocks, retain earlier blocks and recompute road events',()=>{
+    for(const dir of [1,-1]){
+      const from=entry(dir),skipped=from+dir,origin=from-dir*3;
+      const destination=station?from:from+dir*6;
+      const prepare=()=>{
+        const g=clean();
+        g.active.pos=origin;
+        if(dir<0)assert.ok(g.use('reverse'));
+        return g;
+      };
+      const early=prepare();
+      early.blocks.set(from-dir*2,2);
+      assert.deepEqual(early.roll(5),[from-dir*2]);
+      assert.equal(early.routeOption(),null);
+      assert.equal(early.chooseRoute(true),false);
+      assert.ok(early.land());
+      assert.equal(early.active.pos,from-dir*2);
+      const skip=prepare();
+      skip.pickup={i:skipped,kind:'kit'};
+      skip.blocks.set(skipped,1);
+      assert.equal(skip.roll(5).at(-1),skipped);
+      assert.ok(skip.chooseRoute(true));
+      assert.equal(skip.path.at(-1),destination);
+      assert.ok(skip.land());
+      assert.equal(skip.active.pos,destination);
+      assert.equal(skip.blocks.get(skipped),1);
+      assert.equal(skip.pickup.i,skipped);
+      // The road hazard after the turn vanishes from the chosen trip.
+      const hazard=prepare();
+      hazard.road.set(skipped,'redlight');
+      hazard.roll(5);
+      assert.ok(hazard.chooseRoute(true));
+      assert.equal(hazard.roadEvent,null);
+      assert.ok(hazard.land());
+      assert.equal(hazard.road.get(skipped),'redlight');
+      const before=prepare();
+      before.road.set(from-dir*2,'barrier');
+      before.roll(5);
+      assert.ok(before.chooseRoute(true));
+      assert.equal(before.roadEvent.i,from-dir*2);
+      assert.ok(before.chooseRoad('stop'));
+      assert.ok(before.land());
+      assert.equal(before.active.pos,from-dir*2);
+      if(!station){
+        const exit=from+dir*5;
+        for(const obstruction of ['block','road']){
+          const g=prepare();
+          if(obstruction==='block')g.blocks.set(exit,2);
+          else g.road.set(exit,'barrier');
+          g.roll(5);
+          assert.ok(g.chooseRoute(true));
+          if(obstruction==='road'){
+            assert.equal(g.roadEvent.i,exit);
+            assert.ok(g.chooseRoad('stop'));
+          }
+          assert.ok(g.land());
+          assert.equal(g.active.pos,exit);
+          assert.ok(!g.blocks.has(exit)&&!g.road.has(exit));
+        }
+      }
+    }
+  });
+
+  test('half speed, CPU route decisions and road choices use the same remaining distance',()=>{
+    for(const seat of [1,2,3])for(const alternate of [true,false]){
+      const g=clean();
+      g.turn=seat;
+      g.snow=1;
+      g.active.pos=entry(1)-2;
+      const stop=station?5:9;
+      g.estate[alternate?stop:entry(1)+1].owner=seat;
+      g.pickup={i:alternate?stop:entry(1)+1,get kind(){assert.fail('CPU inspected the hidden prize');}};
+      assert.equal(g.roll(5).length,3);
+      assert.equal(g.routeOption().path.at(-1),stop);
+      assert.equal(g.cpuRoute(),alternate);
+      assert.ok(g.chooseRoute(alternate));
+      assert.equal(g.path.length,alternate&&station?2:3);
+    }
+    const g=clean();
+    g.road.set(3,'redlight');
+    g.roll(7);
+    assert.ok(g.routeOption());
+    assert.ok(g.chooseRoad('stop'));
+    assert.equal(g.routeOption(),null);
+    assert.equal(g.chooseRoute(true),false);
+    assert.ok(g.land());
+    assert.equal(g.active.pos,3);
+  });
+
+  test('only traveled landmarks charge rent, including stops at stations and shortcut exits',()=>{
+    for(const dir of [1,-1])for(const take of [true,false]){
+      const g=clean(),p=g.active;
+      const from=entry(dir),skipped=from+dir,destination=station?from:from+dir*5;
+      p.pos=from-dir*2;
+      if(dir<0)assert.ok(g.use('reverse'));
+      g.estate[skipped]={owner:1,level:3,kind:'hotel',landmark:true};
+      g.estate[destination]={owner:2,level:3,kind:'hotel',landmark:true};
+      g.roll(station?4:3);
+      assert.ok(g.chooseRoute(take));
+      assert.ok(g.land());
+      const expected1=take?0:g.rent(skipped,3)*(station?1:3);
+      const expected2=take?g.rent(destination):station?g.rent(destination,3):0;
+      assert.equal(g.players[1].totals.rent,expected1);
+      assert.equal(g.players[2].totals.rent,expected2);
+      assert.equal(p.totals.fees,expected1+expected2);
+      assert.equal(p.cash,8000-expected1-expected2);
+      assert.equal(g.chooseRoute(!take),false);
+      assert.equal(g.land(),false);
+    }
+  });
+
+  test('only actual crossings count for the halfway marker and Start after a route choice',()=>{
+    for(const marker of [0,20])for(const dir of [1,-1])for(const take of [false,true]){
+      const g=clean(),p=g.active;
+      p.lapReady=marker===0;
+      // A station before the marker can cut the route short. The reverse
+      // shortcut, conversely, can reach the marker four steps sooner.
+      p.pos=wrap(marker+(station?-6*dir:dir===1?-1:10));
+      if(dir<0)assert.ok(g.use('reverse'));
+      g.roll(6);
+      assert.ok(g.chooseRoute(take));
+      const crossing=station?!take:dir===1||take;
+      assert.equal(g.path.includes(marker),crossing);
+      assert.ok(g.land());
+      assert.equal(p.lapReady,marker===20?crossing:!crossing);
+      assert.equal(p.totals.lap,marker===0&&crossing?1800:0);
+      assert.equal(p.cash,8000+p.totals.lap);
+    }
+  });
+}
+
+test('quoted tolls, passes and rent agree with actual arrival after a change of spirit',()=>{
+  for(const kind of ['jinx','luck','keeper'])for(const shield of [0,1,2]){
+    const g=clean(),p=g.active;
+    const stop=chapter==='japan'?5:chapter==='egypt'?11:7;
+    p.shield=shield;
+    g.estate[1]={owner:1,level:3,kind:'hotel',landmark:true};
+    g.estate[stop]={owner:2,level:1,kind:'house'};
+    g.walkers.set(stop,kind);
+    g.roll(7);
+    if(chapter!=='paris')assert.ok(g.chooseRoute(true));
+    assert.equal(g.path.at(-1),stop);
+    const estimate=g.quoteRoute(g.path);
+    assert.equal(p.cash,8000);
+    assert.equal(p.shield,shield);
+    assert.equal(g.walkers.get(stop),kind);
+    assert.ok(g.land());
+    assert.equal(p.spirit.kind,kind);
+    assert.equal(8000-p.cash,estimate.rent);
+    assert.equal(shield-p.shield,estimate.passes);
+  }
 });
 
 test('two dice, exact ticket sums 2 to 12, invalid rolls and duplicate input',()=>{
@@ -611,11 +811,11 @@ test('lucky players evade red-light penalties and fate arrests; Jinx has a 65% a
     const g=clean(),p=g.active,old=p.cash;
     g.bless('luck');
     g.decks.fate.push(card);
-    landOn(g,22);
+    landOn(g,tiles('fate')[0].i);
     assert.ok(g.decide(0));
     assert.equal(g.phase,'end');
     assert.equal(p.jail,0);
-    assert.equal(p.pos,22);
+    assert.equal(p.pos,tiles('fate')[0].i);
     assert.equal(p.cash,old);
   }
 });
@@ -764,7 +964,7 @@ test('reverse routes stay consistent through precision dice, flight, obstacles a
   assert.ok(g.land()&&g.decide(false));
   sameSeatAgain(g);
   g.road.clear();
-  assert.deepEqual(g.roll(4),[37,36,35,34]);
+  assert.deepEqual(g.roll(5),[37,36,35,34,33]);
   assert.ok(g.land()&&g.decide(false));
   sameSeatAgain(g);
   g.road.clear();
@@ -900,7 +1100,12 @@ test('two randomized opening spirits, one pickup, roadworks and a red light, wit
     assert.ok(g.pickup);
     assert.ok(gift.i>=3&&gift.i<=9);
     for(const i of old.keys())assert.ok(i>Math.max(6,gift.i)&&i<N-6);
-    assert.equal(old.has(21),false,'the opening flight to Fate should have a clear approach');
+    for(const kind of ['chance','fate']){
+      const tile=tiles(kind)[0];
+      for(let i=tile.district*10+1;i<tile.i;i++){
+        assert.equal(old.has(i),false,'the opening flight to '+kind+' should have a clear approach');
+      }
+    }
     spots.add(gift.i);gifts.add(gift.kind);
     // Repeatedly decline a vacant lot on an unobstructed stretch.
     const destination=tiles('plot').find(({i})=>i>1&&!old.has(i)&&!old.has(i-1)&&!opening.has(i)&&gift.i!==i).i;
@@ -1208,7 +1413,7 @@ test('all seats get one free upgrade per keeper landing, even with zero cash',()
     const p=g.active, stages=['land','house','cafe','hotel'];
     g.estate[plot].owner=p.id;
     p.cash=0;
-    visitWalker(g,'keeper',seat*10+5);
+    visitWalker(g,'keeper',seat*10+8);
     for(let level=1;level<=3;level++){
       sameSeatAgain(g);
       assert.deepEqual(p.spirit,{kind:'keeper',left:4-level});
@@ -1254,7 +1459,7 @@ test('keeper allows one optional paid upgrade, with no refund, double charge or 
     g.estate[plot]={owner:p.id,level:initial,kind:stages[initial]};
     const price=types[stages[initial+2]].cost;
     p.cash=price;
-    visitWalker(g,'keeper',25);
+    visitWalker(g,'keeper',26);
     sameSeatAgain(g);
     landOn(g,plot);
     assert.equal(p.cash,price);
@@ -1676,8 +1881,15 @@ test('spirit scoring and actual payouts agree on halfway eligibility in both dir
   }
 });
 
-test('seed 40 reverse opening can buy the seventh lot after crossing Start on round six',()=>{
-  const g=new Game(seeded(40)),p=g.active;
+test('a reverse opening can buy the seventh lot after crossing Start on round six',()=>{
+  // Follow the main road, with a seed that avoids the different card spaces
+  // in each chapter. All three would be short of cash without the bonus.
+  const {seed,positions,prices:costs,cash}={
+    paris:{seed:40, positions:[28,25,17,11,7,38,33],prices:[1500,1250,1400,900,850,1250,1100],cash:2790},
+    egypt:{seed:476,positions:[32,21,16,9,3,37,31],prices:[1550,1450,1050,1550,1050,900,1200],cash:2495},
+    japan:{seed:320,positions:[32,28,21,12,9,39,36],prices:[1550,1500,1450,1250,1550,800,1350],cash:1900}
+  }[chapter];
+  const g=new Game(seeded(seed)),p=g.active;
   assert.ok(g.use('reverse'));
   const lastTurn=6*g.players.length; // Human turn in round seven.
   for(let turn=0;turn<=lastTurn;turn++){
@@ -1689,18 +1901,19 @@ test('seed 40 reverse opening can buy the seventh lot after crossing Start on ro
       assert.ok(g.land());
       if(player){
         const n=g.round-1;
-        assert.equal(p.pos,[28,25,17,11,7,38,33][n]);
+        assert.equal(p.pos,positions[n]);
         assert.equal(g.offer.kind,'buy');
-        assert.equal(g.offer.price,[1500,1250,1400,900,850,1250,1100][n]);
+        assert.equal(g.offer.price,costs[n]);
         assert.equal(p.totals.lap,n<5?0:1800);
-        if(n===6)assert.equal(p.cash,2790);
+        if(n===6)assert.equal(p.cash,cash);
       }
       while(g.phase==='offer')assert.ok(g.decide(player?true:g.cpuChoice()));
     }
     if(turn<lastTurn)assert.ok(g.next());
   }
   assert.equal(g.plots(p).length,7);
-  assert.equal(p.cash,1690);
+  assert.ok(cash-1800<costs[6]);
+  assert.equal(p.cash,cash-costs[6]);
 });
 
 test('road choices, blocked double input, reactive use and red lights',()=>{
@@ -1802,6 +2015,7 @@ function simulate(seed){
     const target=g.cpuPrepare();
     if(g.phase==='roll'){
       assert.ok(g.roll(target),'roll failed for seed '+seed);
+      if(g.routeOption())assert.ok(g.chooseRoute(g.cpuRoute()));
       if(g.roadEvent)assert.ok(g.chooseRoad(g.cpuRoad()));
       const prior=g.active.spirit;
       assert.ok(g.land());

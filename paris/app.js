@@ -4,6 +4,8 @@
   let {Game,board,euro,types,labels,districts,effectNames,effectText,jailIndex}=Paris;
   const destinations=[
     {
+      route:['經典環線','Classic loop'],
+      tip:['沿街買地，守住必經之路','Build on the main loop'],
       rules:Paris, city:['巴黎','Paris'], theme:['聖誕篇','Christmas'], name:['巴黎聖誕篇','Christmas in Paris'],
       scenery, badge:'tower', symbol:'tree', weather:['大雪','Snow'],
       guide:['戴紅貝雷帽、圍著紅領巾的黃金獵犬就是你！','You’re Goldie in the red beret and scarf!'],
@@ -11,6 +13,8 @@
       musicInfo:['兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.']
     },
     {
+      route:['金字塔沙道','Desert pass'],
+      tip:['抄近路，一步跨過四格','Skip four spaces at a fork'],
       rules:Egypt, city:['埃及','Egypt'], theme:['金字塔篇','Pyramids'], name:['埃及金字塔篇','Pyramids of Egypt'],
       gallery:'Egyptian landmarks', scenery:egyptScenery, badge:'pyramids', symbol:'pyramids', weather:['沙塵暴','Sandstorm'],
       guide:['穿亞麻衫、戴藍金項圈的黃金獵犬就是你！','You’re Goldie in linen with a blue and gold collar!'],
@@ -18,6 +22,8 @@
       musicInfo:['市集裡的手鼓與撥弦聲，接著是沙丘上輕快的六八拍舞曲。','A market tune for plucked strings and hand drums gives way to a lilting desert dance in 6/8.']
     },
     {
+      route:['櫻花電車','Sakura line'],
+      tip:['經過車站，可提早下車','Hop off early at a station'],
       rules:Japan, city:['日本','Japan'], theme:['櫻花篇','Sakura'], name:['日本櫻花篇','Cherry Blossoms in Japan'],
       gallery:'Japanese landmarks', scenery:japanScenery, badge:'fuji', symbol:'sakura', weather:['櫻吹雪','Petal flurry'],
       guide:['穿著靛藍櫻花和服的黃金獵犬就是你！','You’re Goldie in the indigo cherry blossom kimono!'],
@@ -231,16 +237,29 @@
     return p.lapReady?text('已通過第 21 格，走回起點領 '+amount,'Checkpoint reached. Return to Start for '+amount):
       text('先擲骰走到或經過第 21 格，再走回起點領 '+amount+'。順逆向皆可。','Roll to or past #21, then return to Start for '+amount+' in either direction.');
   }
+  function routeGuide(){
+    const {shortcuts,stations}=destination.rules;
+    const list=places=>places.map(i=>'#'+(i+1)).join(' · ');
+    if(shortcuts.length){
+      const gates=shortcuts.map(([a,b])=>'#'+(a+1)+' ↔ #'+(b+1)).join(' ／ ');
+      return text('金色沙道 '+gates+'。岔口還有步數時，能用一步跨過中間四格，剩下的照走。跳過的格子不收費，也不觸發路障或事件。',
+        'Golden passes '+gates+'. With steps left at a fork, take the pass in one step and keep moving. The four spaces you skip cost no tolls and trigger no blocks or events.');
+    }
+    if(stations.length)return text('電車站 '+list(stations)+'。擲骰後可在沿途第一站下車，放棄剩下的步數。下車照常買地、升級或付租。',
+      'Stops at '+list(stations)+'. Get off at the first station on your route and forfeit the remaining steps. Buy, upgrade or pay rent as usual.');
+    return text('巴黎只有一條環線。把地標蓋在對手必經的路上，路過也能收費。','Paris has a single loop. Build landmarks where rivals have to pass to collect tolls.');
+  }
   function rules(){
-    return card(mascot(0,true,'happy'),destination.guide[lang])+
+    const deckNumber=k=>board.findIndex(t=>t.kind===k)+1;
+    return card(mascot(0,true,'happy'),destination.guide[lang])+note(routeGuide())+
       para(text('四人都從出發廣場帶著 '+euro(8000)+' 出發，固定擲雙骰。順逆向都一樣，先擲骰經過或停在第 21 格，再經過或停在起點領 '+euro(destination.rules.lapBonus)+'。每次領完都要再走到第 21 格。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'All four players begin on Start with '+euro(8000)+' and roll two dice. In either direction, roll to or past #21, then pass or land on Start for '+euro(destination.rules.lapBonus)+'. Visit #21 again to qualify each time. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
       para(text('先買空地，每次停回來都能升級。'+levels.slice(1).map(k=>types[k].name[0]).join('、')+'，一級一級蓋。土地守護神在身邊時，買地就送'+types.house.name[0]+'。付不起帳單時，會從低租金的地開始半價賣出。',
         'Buy land, then return to build one level at a time. '+levels.slice(1).map(k=>types[k].name[1]).join(' → ')+'. The Hearthkeeper gives you level 1 when you buy. Unpaid bills force sales at half value, starting with low-rent lots.'))+
       para(text('三級建築下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
        'Land on your level 3 property again to make it a crowned landmark for free. Rivals passing it pay the level 3 rent. Landing there costs triple instead. Other lots only charge for landing.'))+
-      para(text('機會在第 3 格，命運在第 23 格。點棋盤上的定位鈕就能找到。停在神靈腳下，牠會取代你原本的神靈，跟著你接下來的三回合。路過不觸發。',
-       'Find Chance on #3 and Fate on #23. Tap a map shortcut to locate a space. Land on a spirit to take it along for your next three turns, replacing any current companion. Passing by has no effect.'))+
+      para(text('機會在第 '+deckNumber('chance')+' 格，命運在第 '+deckNumber('fate')+' 格。點棋盤上的定位鈕就能找到。停在神靈腳下，牠會取代你原本的神靈，跟著你接下來的三回合。路過不觸發。',
+       'Find Chance on #'+deckNumber('chance')+' and Fate on #'+deckNumber('fate')+'. Tap a map shortcut to locate a space. Land on a spirit to take it along for your next three turns, replacing any current companion. Passing by has no effect.'))+
       para(text('每局神靈隨機出現，路上和已附身的合計最多兩位。每兩輪換位，放路障就能留住牠，先停到的人先接走。',
        'Spirits start in random spots. At most two are in play, including companions. Street spirits move every two rounds. A roadblock holds one in place for whoever lands there first.'))+
       para(text('四人走完算一輪。路上只有一張驚喜卡，停在那格才翻牌，紅包 '+euro(360)+' 或隨機道具一件。沒人領就留在原地，有人領走才在下一輪補一張。',
@@ -434,13 +453,14 @@
       case 'map':
         show(destination.city[lang]+text('全圖 · 40 格',' · 40 spaces'),
           '<div class="map-links">'+landmarkButtons()+'</div><canvas id="fullMap"></canvas><div class="legend">'+g.players.map(q=>ownerBadge(q.id)+g.plots(q).length).join('')+'</div>'+
-          galleryLink()+districts.map((_,d)=>marketInfo(d)).join('')+
+          note(routeGuide())+galleryLink()+districts.map((_,d)=>marketInfo(d)).join('')+
           para(text('方塊是地產，圓點是棋子。點地名查看位置與租金。','Squares mark property, dots mark players. Pick a location to inspect it.'))+
           tiles(board));
         return ParisMap.mini($('fullMap'),g,true);
       case 'tile':{
         const t=board[i],e=g.estate[i],road=g.road.get(i),block=g.blocks.get(i);
         let body=block!=null?card(icon('barrier'),g.players[block].name[lang]+text('設的路障','’s roadblock')):'';
+        if(destination.rules.stations.includes(i)||destination.rules.shortcuts.some(pair=>pair.includes(i)))body+=note(routeGuide());
         const visitor=g.walkers.get(i);
         if(visitor)body+=banner(visitor,labels[visitor][lang])+note(text('停在這格就附身三回合，路過不觸發。','Land here to gain this spirit for three turns. Passing by has no effect.'));
         if(g.pickup?.i===i)body+=banner('mystery',labels.mystery[lang]);
@@ -510,10 +530,12 @@
       const block=taxi?ahead.slice(0,index).find(j=>g.blocks.has(j)):null;
       const target=block??i;
       const sign=g.blocks.has(target)?'barrier':g.road.get(target);
-      const mark=sign?icon(sign):'';
+      const alt=taxi?g.alternativePath(n):null;
+      const mark=(sign?icon(sign):'')+(alt?'<small class="alt-target">'+text('或','or')+' #'+(alt.path.at(-1)+1)+'</small>':'');
       return button((taxi?'taxi-':'apply-barrier-')+(taxi?n:i),'<b>'+n+'</b><span>'+place(target)+'</span>'+mark,taxi||targets.includes(i));
     }).join('');
     show(effectNames[key][lang],para(itemHelp[key][lang])+
+      (taxi&&destination.rules.chapter!=='paris'?note(text('有兩個落點時，選好點數後再決定走法。','If you see two stops, pick the dice first, then choose a route.')):'')+
       (g.backwards?note(text('↶ 依逆時針方向選格','↶ Choose a space counterclockwise')):'')+(taxi&&g.snow?note(destination.weather[lang]+text('中，步數減半後無條件進位。',' · Move half the total, rounded up.')):'')+
       '<div class="list choices">'+options+'</div>'+button('bag',text('返回道具箱','Back to items')));
   }
@@ -524,6 +546,47 @@
       button('free-ticket',text('使用出獄券','Use a pass'),p.bail>0)+
       button('free-bail',text('繳保釋金 '+euro(450),'Pay '+euro(450)+' bail'),p.cash>=450)+
       button('free-wait',text('坐牢，跳過這回合','Serve time and skip this turn')));
+  }
+  // This small rail diagram and the playable board use the same coordinates.
+  function routeBadge(){
+    const {board:spaces,stations,shortcuts}=destination.rules;
+    const point=i=>spaces[i].x+','+spaces[i].y*.63;
+    const w=Math.max(...spaces.map(t=>t.x));
+    const marks=[0,...stations,...shortcuts.flat()];
+    return '<svg viewBox="-2 -11 '+(w+4)+' 22" aria-hidden="true">'+
+      '<polygon points="'+spaces.map(t=>point(t.i)).join(' ')+'" fill="#273458" stroke="#fff5d9" stroke-linejoin="round" stroke-width="1.1"/>'+
+      shortcuts.map(([a,b])=>'<path d="M'+point(a)+' L'+point(b)+'" stroke="#ffc941" stroke-width="1.05"/>').join('')+
+      marks.map(i=>'<circle cx="'+spaces[i].x+'" cy="'+(spaces[i].y*.63)+'" r="1.2" fill="'+(i===0?'#52efb8':stations.length?'#ff7996':'#ffcd50')+'" stroke="#1c2041" stroke-width=".4"/>').join('')+
+      '</svg><span><b>'+destination.route[lang]+'</b> '+destination.tip[lang]+'</span>';
+  }
+  function tripDetails(path){
+    const g=game,i=path.at(-1),t=board[i],e=g.estate[i],details=[];
+    const hazard=path.find(j=>g.road.has(j));
+    if(hazard!=null)details.push('#'+(hazard+1)+' '+roads[g.road.get(hazard)][lang]);
+    if(g.blocks.has(i))details.push(text('路障攔停','Roadblock'));
+    if(t.price&&e.owner<0)details.push(text('地價 ','Lot ')+euro(t.price));
+    if(e.owner===g.turn)details.push(text('自己的地','Your lot'));
+    const {rent,passes}=g.quoteRoute(path);
+    if(rent||passes)details.push(text('預估租費 ','Est. rent ')+euro(rent));
+    if(passes)details.push(text('免租券 × ','Rent passes × ')+passes);
+    if(g.active.lapReady&&path.includes(0))details.push(text('起點 +','Start +')+euro(destination.rules.lapBonus));
+    return details.length?'<small>'+details.join(' · ')+'</small>':'';
+  }
+  let finishRoute;
+  function routePrompt(option){
+    const pass=option.kind==='shortcut';
+    const title=pass?text('要走沙道捷徑嗎？','Take the desert pass?'):text('要在哪裡下車？','Where will you get off?');
+    const hint=pass?
+      text('從第 '+(option.from+1)+' 格直達第 '+(option.to+1)+' 格，只用一步。','Go from #'+(option.from+1)+' to #'+(option.to+1)+' in one step.'):
+      text('提前下車會放棄剩下的步數。','Get off early and give up your remaining steps.');
+    const choice=(key,label,path)=>button('route-'+key,'<b>'+label+'</b><span>'+place(path.at(-1))+'</span>'+tripDetails(path));
+    const main=pass?text('走大路','Main road'):text('繼續搭車','Stay on board');
+    const alt=pass?text('抄近路','Desert pass'):text('這站下車','Get off here');
+    const hazard=[...game.path,...option.path].some(i=>game.road.has(i));
+    show(title,'<div class="trip-dice">'+game.dice.map(die).join('')+'<span>'+hint+'</span></div>'+
+      '<div class="trip-choices">'+choice('main',main,game.path)+choice('alt',alt,option.path)+'</div>'+
+      (hazard?note(text('途中有紅燈或施工，落點和租費可能改變。','A light or roadworks could change the stop and the cost.')):''),true);
+    return new Promise(resolve=>{finishRoute=resolve;});
   }
   let finishRoad,turnMark=0;
   function roadPrompt(){
@@ -562,7 +625,7 @@
       const increase=(purchase?'':euro(g.rent(i))+' → ')+euro(g.rent(i,freeHouse?1:next));
       show(extra?text('要再加蓋一級嗎？','Build one more level?'):caption,
         (extra?'<div class="event keeper">'+card(icon('keeper'),text('免費升級完成','Free upgrade complete'))+receipt()+'</div>':receipt())+
-        card(art(next,i),t.label[lang])+marketInfo(t.district)+
+        card(art(next,i),'#'+(i+1)+' '+t.label[lang])+marketInfo(t.district)+
         note(types[levels[next]].name[lang]+' · '+euro(price)+'<br>'+text('停留租金 ','Rent ')+increase)+
         para(text('現金 ','Cash ')+euro(p.cash)+(price>p.cash?text(' · 還差 ',' · Short by ')+euro(price-p.cash):' → '+euro(p.cash-price)))+
         (t.landmark&&next===3?card(landmarkArt(t),text('下次停回來免費升為','Next visit unlocks ')+t.landmark[lang]):'')+
@@ -629,19 +692,27 @@
     map.escorting=escort;
     if(reduce.matches)await wait(100);
     else{
-      const duration=(escort?1050:Math.min(1160,180+points.length*84))/(g.turn?speed:1);
+      // Give the long desert arc more screen time without adding dice steps.
+      const times=[0];
+      const beat=Math.min(1160,180+points.length*84)/(points.length-1);
+      for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i];
+        const scale=Math.max(1,Math.hypot(a.x-b.x,(a.y-b.y)/2)/1.65);
+        times.push(times.at(-1)+(escort?1050:beat*scale));
+      }
       await new Promise(resolve=>{
         let start,last=-1;
         const frame=now=>{
           start??=now;
-          const step=Math.min(1,(now-start)/duration)*(points.length-1);
-          const j=Math.min(points.length-2,Math.floor(step)),part=step-j;
+          const elapsed=Math.min(times.at(-1),(now-start)*(g.turn?speed:1));
+          const j=times.findIndex((ms,k)=>k>0&&ms>=elapsed)-1;
+          const part=(elapsed-times[j])/(times[j+1]-times[j]);
           if(!escort&&j!==last){sound('step');last=j;}
           const a=points[j],b=points[j+1];
-          map.moving={x:a.x+(b.x-a.x)*part,y:a.y+(b.y-a.y)*part};
+          map.moving=ParisMap.interpolate(a,b,part);
           map.bounce=map.u*(escort?.05:.16)*Math.sin(Math.PI*part);
           map.follow(map.moving);
-          if(step<points.length-1)requestAnimationFrame(frame);else resolve();
+          if(elapsed<times.at(-1))requestAnimationFrame(frame);else resolve();
         };
         requestAnimationFrame(frame);
       });
@@ -666,6 +737,16 @@
     const f=$('flight');
     f.innerHTML=mascot(p.id,true)+g.dice.map(die).join('')+'<span>'+g.dice.reduce((a,b)=>a+b)+'</span>';
     f.hidden=false;map.follow(board[from]);await pause(540);f.hidden=true;
+    const option=g.routeOption();
+    if(option){
+      const alternate=g.turn?g.cpuRoute():await routePrompt(option);
+      g.chooseRoute(alternate);
+      if(alternate){
+        set('status',p.name[lang]+' · '+(option.kind==='shortcut'?text('走沙道捷徑','Desert pass'):text('車站下車','Station stop')));
+        sound('star');
+        await pause(450);
+      }
+    }
     if(g.roadEvent){
       if(g.turn)g.chooseRoad(g.cpuRoad());
       else await roadPrompt();
@@ -771,6 +852,7 @@
       el.querySelector('b').textContent=d.city[lang];
       el.querySelector('small').textContent=d.theme[lang];
     }
+    set('routePreview',routeBadge());
     set('choose',text('2 · 選擇難度','2 · Pick a mode'));
     set('easyLabel',text('新手模式','Beginner'));
     set('hardLabel',text('困難模式','Hard'));
@@ -835,6 +917,9 @@
   $('content').onclick=async e=>{
     const b=e.target.closest('button');if(!b||b.disabled||!$('popup').open)return;
     const [act,num,param,take]=b.dataset.go.split('-'),i=Number(num);
+    if(act==='route'&&finishRoute&&(num==='main'||num==='alt')){
+      const resume=finishRoute;finishRoute=null;close();resume(num==='alt');return;
+    }
     if(act==='road'&&finishRoad&&game.chooseRoad(num)){
       const resume=finishRoad;finishRoad=null;close();resume();return;
     }
