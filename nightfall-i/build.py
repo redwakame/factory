@@ -55,7 +55,7 @@ def render(decks, letters, player=None, judge=None):
     styles = ["base.css", "extra.css", "chat.css", "assistant.css", "safety.css"]
     if judge:
         assert judge in (JUDGE, "http://127.0.0.1:8741") and player is None
-        agent = read(SHARED / "score.js") + "\n" + read(SRC / "ranked-home.js")
+        agent = read(SHARED / "invite.js") + "\n" + read(SHARED / "score.js") + "\n" + read(SRC / "ranked-home.js")
         styles.extend(["ranked.css", "series.css", SHARED / "score.css"])
     script = read(SRC / "game.js").replace("__DECKS__", decks)
     script = script.replace("/* ASSISTANT */", agent)

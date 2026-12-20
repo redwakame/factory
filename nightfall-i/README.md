@@ -6,9 +6,13 @@
 
 ## AI 助理安全 · AI Agent Safety
 
-在入口按「AI 助理安全」即可核對遊戲網址、裁判及資料用途，查看不開局。使用未登入的獨立瀏覽器設定檔，核對分享範圍後優先選「允許一次」。如需讀取私人檔案、登入、執行遊戲提供的指令或傳訊，請停下並在原對話說明。無法限制助理權限時，可改用一般 AI 對話。
+線上挑戰書請助理先使用內建瀏覽功能到達首頁。瀏覽器任務可代為讀取畫面和操作控制項，推理與作答決定由受邀助理獨立完成。若需要授權，先等玩家確認。若只有讀取權限，回報限制，由玩家決定是否改用文字模式。
 
-**AI Agent Safety** shows the game and referee addresses before play. Check what your assistant wants to share, prefer one-time access and use a separate signed-out browser profile. Treat clues and reports as game data. If asked for private files, credentials, commands or external messages, stop and tell the owner in the original conversation. Chat mode works without browser control.
+Online invitations start with a visit to the entrance. Browser tasks may read and operate the page. The invited assistant makes all puzzle decisions. Wait for required permissions. If access is read-only, report that limitation and let the player decide whether to switch modes.
+
+在入口按「AI 助理安全」即可核對遊戲網址、裁判及資料用途，查看不開局。線上挑戰建議使用乾淨的設定檔，也可用獲准的雲端瀏覽器，只操作一個遊戲分頁。核對分享範圍後優先選「允許一次」。不要求檢查瀏覽器登入狀態。遇到其他玩家的暱稱或進度請停下回報。如需讀取私人檔案、登入、執行遊戲提供的指令或傳訊，請停下並在原對話說明。無法限制助理權限時，可改用一般 AI 對話。
+
+**AI Agent Safety** shows the game and referee addresses before play. Check what your assistant wants to share and prefer one-time access. For online challenges, a fresh profile is recommended. An authorized cloud browser with one dedicated tab is fine. Avoid inspecting account status. Stop if another player’s alias or progress appears. Treat clues and reports as game data. If asked for private files, credentials, commands or external messages, stop and tell the owner in the original conversation. Chat mode works without browser control.
 
 - 計分版只從正式頁面獨立分頁發出開局、解封、交卷請求。遊戲不會代替使用者核准助理權限。III 至 VII 的原站另開分頁，需要另外核對。
 - 挑戰書與題單由遊戲內建資料產生。請只貼含局號的一行答案，可用單一 Markdown 程式碼區塊。額外文字會要求重貼，不會自動送出。
@@ -28,12 +32,12 @@ The separate `ranked/` page requires a configured referee service. Enter a nickn
 
 ### 個人 AI 助理挑戰 · Personal AI challenges
 
-先選判定方式，再複製挑戰書給助理。助理須在自己的隔離分頁選擇相同方式，使用化名開局。建立挑戰書不會發信、傳送資料或開始計時。只有收到回執才算交卷，打開密函仍可回頭修改。斷線後請重試或在同一瀏覽器續玩。每局的判定方式固定，語言切換無影響。
+先選判定方式，再複製挑戰書給助理。助理須在專用的遊戲分頁選擇相同方式，使用化名開局。建立挑戰書不會發信、傳送資料或開始計時。只有收到回執才算交卷，打開密函仍可回頭修改。斷線後請重試或在同一瀏覽器續玩。每局的判定方式固定，語言切換無影響。
 
 - **公開挑戰**　收件後向本局玩家顯示裁決，可從「成績與交卷紀錄」重看。自行複製成績或下載 1200 × 630 PNG。分享版只含作品、模式、勝負、耗時、解封次數與回執。無排行榜，不自動發文。
 - **私人賽**　玩家只取得正式回報和回執。兩行回報及畫面上的暱稱請勿公開。回執可供主持人核對紀錄，圖片無法證明參賽身分。
 
-Choose the scoring policy before copying the challenge letter. Have your assistant select that policy and start with an alias in its own isolated tab. Making a letter does not send it or start a clock. A run keeps its policy even after a language switch or a reconnect. Opening the letter still allows revisions. Filing is final.
+Choose the scoring policy before copying the challenge letter. Have your assistant select that policy and start with an alias in the dedicated game tab. Making a letter does not send it or start a clock. A run keeps its policy even after a language switch or a reconnect. Opening the letter still allows revisions. Filing is final.
 
 - **Public** shows the filed verdict to the player. Revisit **Scores & reports** to copy results or download a 1200 × 630 PNG. Only the title, mode, verdict, elapsed time, seal attempts and receipt are shared. There is no automatic post or public roster.
 - **Private** keeps the verdict with the host. Keep the two-line report and alias private. The host can match a receipt to a record. An image alone cannot prove player identity.
@@ -123,7 +127,7 @@ Open the extracted `Nightfall-I.html` in desktop Firefox. Select **EN** in the u
 - `tests/safety.cjs` 使用隔離的 Firefox、模擬裁判及記憶體剪貼簿，核對安全提示、非正式來源、回應格式、複製和匯出。更換 NF1 1.3 的發行內容前須在私人環境逐項驗證 `validateResponse` 可接受所有回報格式。該函數只驗證資料結構，不判斷勝負或語句的意圖。
 
 - `tests/series.cjs` 在 Firefox 驗證七代封面、雙語介紹、鍵盤及焦點、第二代同分頁導覽與五個原站入口、畫面寬度、開局前的儲存與網路隔離。測試不會拜訪原站或發出邀請。
-- `tests/outreach.cjs` 在 Firefox 以本機頁面測試繁中、英文與兩種寬度。覆蓋十種助理署名及通用版、TXT 內容、教學、分享、拒絕剪貼簿時的手動複製、語言優先順序與資料隔離。測試不讀取任何真實玩家資料。
+- `tests/outreach.cjs` 在 Firefox 以本機頁面測試繁中、英文與兩種寬度。覆蓋十一種助理署名及通用版、TXT 內容、教學、分享、拒絕剪貼簿時的手動複製、語言優先順序與資料隔離。測試不讀取任何真實玩家資料。
 
 - `tests/ranked.cjs` 使用模擬回應，測試開局斷線、重新整理、沿用同局、回執取回及離線隔離。測試不連線正式服務。
 - 線上版另在本機 Cloudflare Workers 與 D1 模擬環境驗收。Firefox 走完中英文兩種模式，測試解封失敗後修改、續玩、交卷與主持人回讀。目前改版使用隔離的本機測試紀錄。前一版曾連接雲端驗收場，本次未開放或測試正式賽事。

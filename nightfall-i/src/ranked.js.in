@@ -1,3 +1,5 @@
+// @part SAFETY_ACCESS
+      t('核對網址與授權範圍，優先選「允許一次」。建議用乾淨的獨立設定檔。也可使用獲准的雲端瀏覽器，只操作本遊戲分頁，無須檢查登入狀態。','Check the URL and permissions. Prefer “Allow once” and a fresh profile when available. An authorized cloud browser is fine. Use only this game tab. No sign-in check is needed.'):
 // @part RANDOM
 const apiOrigin=__API_ORIGIN__;
 const nonce=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>v.toString(16).padStart(2,'0')).join('');

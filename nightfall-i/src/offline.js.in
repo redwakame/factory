@@ -1,3 +1,5 @@
+// @part SAFETY_ACCESS
+      t('核對網址與分享範圍，優先選「允許一次」。建議使用未登入的獨立瀏覽器設定檔。','Check the URL and what will be shared. Choose “Allow once” if offered. Use a separate, signed-out browser profile.'):
 // @part RANDOM
 const chars='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const randomID=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>chars[x%32]).join('');

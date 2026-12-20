@@ -45,7 +45,7 @@ def build(api=None):
     js = js.replace('/*CITY_DATA*/null', json.dumps(payload, ensure_ascii=False, separators=(',',':')).replace('<','\\u003c'))
     if online:
         css += (shared/'score.css').read_text()
-        js += (shared/'score.js').read_text()
+        js += (shared/'invite.js').read_text() + (shared/'score.js').read_text()
         adapter = (src/'ranked.js').read_text()
         js = js.replace('/*CITY_JUDGE*/null', '(' + adapter + ')(' + json.dumps(api) + ')')
     assert '</script' not in js.lower() and '</style' not in css.lower()

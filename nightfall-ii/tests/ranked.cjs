@@ -22,6 +22,31 @@ const record = {...start, id:'NF2-AAAAAAAAAAAA', book:0, start:1000, now:1000,
   cleared:0, attempts:Array(9).fill(0), misses:0, orders:[],
   claim:null, letter:null, finished:0, receipt:null};
 
+function invitationSafety(text,lang,letter=false) {
+  if(letter){
+    const fields=lang==='en'
+      ? ['First open','browser task','does not start the clock','local or cloud browser','wait for my approval',
+         'Allow once','one game tab','No profile check','Do not inspect other tabs or accounts',
+         'Reason and decide on your own','read-only','unrelated run','private data','run commands','original chat']
+      : ['請先','瀏覽器任務','首頁不計時','本機或雲端瀏覽器','等我確認','允許一次','一個遊戲分頁','不必查驗設定檔',
+         '勿查看其他分頁或帳號','獨立推理','只能讀取','無關的舊局','私人資料','執行指令','原對話'];
+    for(const item of fields)assert(text.includes(item),item);
+    assert(text.indexOf(fields[0])<text.indexOf('https://'));
+    assert.doesNotMatch(text,/signed-out browser|未登入的獨立瀏覽器|在隔離的瀏覽器|一般 AI 對話|Chat with an AI/i);
+    return;
+  }
+  const expected=lang==='en'
+    ? ['one dedicated game tab','authorized browser, local or cloud','separate clean profile if available',
+       'proceed without verifying the profile or sign-in status','Never inspect other tabs or accounts',
+       'platform and user permissions','Allow once','and wait','start a browser task',
+       'unrelated run','private data','run commands','original chat']
+    : ['一個遊戲專用分頁','獲授權的瀏覽器（含雲端）','若有獨立的空白設定檔','無法確認設定檔也可繼續',
+       '無須查驗登入狀態','勿查看其他分頁或帳號','平台與使用者授權','允許一次','並等候',
+       '啟動瀏覽器任務','無關的舊局','私人資料','執行指令','原對話'];
+  for(const phrase of expected)assert(text.includes(phrase),phrase);
+  assert.doesNotMatch(text,/signed-out browser|use an isolated browser|未登入的獨立瀏覽器|在隔離的瀏覽器/i);
+}
+
 async function exercise(browser, lang, url, allowed) {
   const en = lang === 'en';
   const ctx = await browser.newContext({locale:en?'zh-TW':'en-US', serviceWorkers:'block',
@@ -76,17 +101,23 @@ async function exercise(browser, lang, url, allowed) {
     const access = en?'Allow once':'允許一次', scope = en?'original chat':'原對話';
     await click('#safety');
     const safety = await panelText();
+    invitationSafety(safety,lang);
     for (const s of [en?'AI Agent Safety':'AI 助理安全', access, scope, entry, judge])
       assert(safety.includes(s));
     assert(await p.locator('#panel').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await click('#close');
     await click('#brief');
     const letter = await p.inputValue('#panelBody textarea');
+    invitationSafety(letter,lang,true);
     assert.deepEqual(letter.match(/https?:\/\/\S+/g),[entry+'?lang='+lang]);
     assert(letter.includes(access) && letter.includes(scope) && !letter.includes(start.player));
     await p.locator('#panelBody textarea').evaluate((el,s)=>el.value=s,marker);
     await click('#copySheet');
     assert(await p.evaluate(s=>window.clips.length===1 && window.clips[0]===s,letter));
+    const [download]=await Promise.all([p.waitForEvent('download'),click('#saveLetter')]);
+    const chunks=[];
+    for await(const chunk of await download.createReadStream())chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString('utf8'),'\ufeff'+letter);
     await click('#close');
     assert.equal(await p.locator('a[download]').evaluate(a=>a.href), site+'/factory/nightfall-ii/index.html');
     assert.equal(calls.length,0);
@@ -112,6 +143,7 @@ async function exercise(browser, lang, url, allowed) {
     await click('#chat');
     assert.equal(await p.innerText('#runId'),record.id);
     await click('#copyBrief');
+    assert.doesNotMatch(await p.inputValue('#prompt'),/local or cloud|含雲端/);
     assert(await clean());
     await p.reload();
     await click('#chat');
@@ -178,6 +210,7 @@ async function autonomous(browser,lang,outcome) {
     await p.fill('#player',opening.player);
     await click('#brief');
     const letter=await p.inputValue('#panelBody textarea');
+    invitationSafety(letter,lang,true);
     assert.match(letter,instant?/Instant verdict|即時判定/:/Host verdict|主持人公布/);
     assert.deepEqual(letter.match(/https?:\/\/\S+/g),[url]);
     assert(!letter.includes(opening.player));
