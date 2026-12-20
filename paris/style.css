@@ -264,8 +264,12 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
 #content .row svg{width:42px;height:42px}
 #content .summary svg{width:56px;height:56px}
 .deck{text-align:center;animation:unseal .34s ease-out}
-.deck>svg{width:82px;height:82px;margin:auto;filter:drop-shadow(0 3px 1px #56292130)}
-.deck h3{margin:4px auto;font-size:21px}
+.deck h3 svg{flex:none;width:44px;height:44px;filter:drop-shadow(0 3px 1px #56292130)}
+.deck .sticker{margin-top:10px;color:#203149;text-align:left}
+.deck .sticker p{font-size:16px}
+.sticker svg{flex-shrink:0}
+.deck.fate .sticker{flex-direction:row-reverse}
+.deck h3{margin:0 auto 6px;font-size:21px;display:flex;align-items:center;justify-content:center;gap:8px}
 .deck.chance{background:radial-gradient(circle at 50% 20%,#fffce1,#ffe498);border-color:#c8892b;color:#612f14}
 .deck.fate{background:radial-gradient(circle at 50% 15%,#684691,#2f205a);border-color:#c498e8;color:#fff2ff;box-shadow:inset 0 0 0 2px #301b53}
 .sticker{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:15px;background:#fffbeb;border:2px solid #765330}
@@ -297,7 +301,7 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
   #speech{bottom:4px}
   .sticker{padding:4px 6px}
   .sticker svg{width:62px;height:62px}
-  .deck>svg{width:65px;height:65px}
+  .deck h3 svg{width:36px;height:36px}
   #content .row svg{width:33px;height:33px}
   .row button{padding:4px}
   #weather{font-size:15px}
@@ -370,12 +374,12 @@ html[lang=en] #entryTitle{letter-spacing:-.035em;font-style:italic}
   clip-path:polygon(0 40%,80% 40%,90% 0,100% 50%,90% 100%,80% 60%,0 60%);background:linear-gradient(90deg,transparent,var(--gold))}
 #entryTitle::after,#choose::after{transform:scaleX(-1)}
 .destinations{width:min(100%,720px);display:grid;justify-items:center;gap:clamp(7px,1.4vh,16px)}
-.map-picker{width:min(100%,590px);min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.map-picker{width:min(100%,680px);min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 .map-picker>button{width:44px;border-radius:50%;font-size:28px;background:#061737e8;color:var(--gold);box-shadow:none}
 #mapPrompt{grid-column:1/-1;color:#ffedb9;font-weight:900;font-size:clamp(17px,2.5vh,24px);line-height:1.1;
   text-shadow:0 1px 4px #070d2f,0 1px 12px #080d21;letter-spacing:.04em}
 #chapters{
-  position:relative;grid-column:2;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 14px)/2);gap:14px;
+  position:relative;grid-column:2;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 28px)/3);gap:14px;
   padding:9px 5px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none
 }
 #chapters button{
@@ -384,6 +388,10 @@ html[lang=en] #entryTitle{letter-spacing:-.035em;font-style:italic}
   background:radial-gradient(ellipse at 17% 100%,#4380d4,transparent 60%),linear-gradient(145deg,#20337d,#0c1b4e);
   box-shadow:inset 0 0 0 2px #14255755,0 4px #091635,0 5px 9px #04143e80;
   color:#fff9e7;text-shadow:0 2px 3px #0d173c;text-align:left;line-height:1.05
+}
+#chapters #japan{
+  background:radial-gradient(ellipse at 20% 100%,#eb91ae,transparent 67%),linear-gradient(155deg,#a43967,#672452 70%,#3c2249);
+  text-shadow:0 2px 3px #552542
 }
 #chapters #egypt{
   background:radial-gradient(ellipse at 20% 100%,#ffbe5c,transparent 63%),linear-gradient(155deg,#c96e32,#763324 65%,#522328);
@@ -599,7 +607,7 @@ html[data-map=egypt] .tricolor{
   #entryTitle{font-size:min(5.6vh,10vw)}
   .destinations{width:100%;gap:clamp(8px,1.6vh,19px)}
   .map-picker{max-width:490px}
-  #chapters{padding:8px 5px;gap:10px;grid-auto-columns:calc((100% - 10px)/2)}
+  #chapters{padding:8px 5px;gap:10px;grid-auto-columns:calc((100% - 20px)/3)}
   #chapters button{height:clamp(62px,10vh,90px);gap:4%;padding:4px 10% 4px 0;border-radius:14px}
   #chapters b{font-size:clamp(19px,5.9vw,30px)}
   #chapters small{font-size:clamp(14px,3.9vw,19px)}
@@ -627,7 +635,7 @@ html[data-map=egypt] .tricolor{
   .modes button{padding:4px .8em}
   .modes svg{width:1.5em;height:1.5em}
 }
-/* Four regional models unlock on the next visit to a desert hotel. */
+/* Regional landmarks unlock after level 3. */
 button[data-go=gallery]{color:#064846;border-color:#9c8452;background:linear-gradient(#fff9de,#f5d899);gap:.6em}
 .atlas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .atlas button{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 3px;border-radius:12px;line-height:1.25;
@@ -637,5 +645,96 @@ button[data-go=gallery]{color:#064846;border-color:#9c8452;background:linear-gra
 .atlas b{font-size:16px}
 .atlas small{font-size:13px;margin-top:auto;font-weight:600}
 .site svg{width:68px;height:68px}
-html[data-map=egypt] #flight{max-width:94%;white-space:normal;background:#07424ef7}
-html[data-map=egypt] #flight span{min-width:0}
+html:is([data-map=egypt],[data-map=japan]) #flight{max-width:94%;white-space:normal;background:#07424ef7}
+html:is([data-map=egypt],[data-map=japan]) #flight span{min-width:0}
+
+/* Spring in Japan. Ownership retains its red, blue, green and purple code. */
+html[data-map=japan]{--bar:linear-gradient(#573964,#302442);background:#211838}
+html[data-map=japan] #entry{background:linear-gradient(#242154,#4b406b 47%,#281a39 85%)}
+html[data-map=japan] .backdrop::after{background:linear-gradient(transparent 77%,#281a3970 87%,#281a39 99%)}
+html[data-map=japan] .entry-tools :is(button,a){
+  background:linear-gradient(#5c355ff7,#261d3df7);box-shadow:inset 0 0 0 3px #8f6591,0 2px 5px #31193988;
+}
+html[data-map=japan] #game,html[data-map=japan] #board{background:#f1e8dc}
+html[data-map=japan] #game header button{background:linear-gradient(#834775,#513451);border-color:#2d1937;box-shadow:inset 1px 1px #efb7ce,inset -1px -1px #371f44}
+html[data-map=japan] .tricolor{background:radial-gradient(circle closest-side,#bd123b 60%,#fff 64%)}
+html[data-map=japan] #flight{background:#462448f7}
+html[data-map=japan] :is(.atlas button,button[data-go=gallery]){
+  background:linear-gradient(#fff9ed,#ffdfea);color:#642941;border-color:#aa7173
+}
+html[data-map=japan] .atlas span{color:#833e65}
+.podium{
+  display:flex;align-items:end;justify-content:space-evenly;gap:2px;padding:6px 5% 0;overflow:hidden;
+  border-radius:10px;background:radial-gradient(ellipse at 50% 110%,#cde6ff,#5177aa 60%,#1a3465)
+}
+html[data-map=japan] .podium{background:radial-gradient(ellipse at 50% 110%,#ffeee6,#da9dbf 57%,#6c3f72)}
+html[data-map=egypt] .podium{background:radial-gradient(ellipse at 50% 110%,#ffe2a4,#e69948 57%,#934e33)}
+.place{width:23%;text-align:center;position:relative}
+.place svg{width:100%;height:auto;aspect-ratio:1}
+.place b{display:block;margin-top:-6px;color:white;text-shadow:0 1px 2px #352009;border-radius:5px 5px 0 0;
+  border-top:3px solid #ffdf95;min-height:24px}
+.rank-1 b{height:48px;font-size:22px}
+.rank-2 b{height:36px}
+.rank-3 b{height:30px}
+@media(prefers-reduced-motion:no-preference){
+  .rank-1 svg,.pose-chance svg,.pose-luck svg,.pose-upgrade svg{animation:cheer .55s ease-out}
+  .pose-jinx svg,.pose-fee svg,.pose-fate svg,.pose-fizzle svg,.pose-blocked svg{animation:startle .4s ease-out}
+  @keyframes cheer{40%{transform:translateY(-7%) rotate(6deg)}70%{transform:rotate(-4deg)}}
+  @keyframes startle{20%,60%{transform:translateX(-4%) rotate(-4deg)}40%,80%{transform:translateX(4%) rotate(4deg)}}
+}
+@media(max-aspect-ratio:6/5){
+  html[data-map=japan] .backdrop::after{background:none}
+  .map-picker{max-width:590px}
+  .backdrop img{width:min(101%,128vh);top:50%}
+  html[data-map=egypt] .backdrop img{top:53%}
+}
+@media(max-aspect-ratio:6/5) and (max-width:700px){
+  #chapters button{flex-direction:column;padding:2px;gap:0;text-align:center;height:clamp(72px,12vh,99px)}
+  #chapters button>span:first-child{width:100%;height:46%}
+  #chapters b{font-size:clamp(17px,5.4vw,23px)}
+  #chapters small{font-size:clamp(14px,3.85vw,17px);margin-top:2px}
+  .destinations{gap:6px}
+  #chapters i{font-size:12px}
+}
+@media(max-aspect-ratio:6/5) and (max-height:650px){
+  #chapters small{display:none}
+  #chapters button{height:61px}
+  .destinations{gap:3px}
+  #entryTitle{font-size:28px}
+  #entry{padding-top:max(calc(env(safe-area-inset-top) + 54px),63px)}
+}
+@media(min-aspect-ratio:6/5) and (max-height:580px){
+  #chapters{gap:10px;grid-auto-columns:calc((100% - 20px)/3)}
+  #chapters button{padding:2px 9% 2px 2%;gap:4px}
+  #chapters i{top:3px;right:3px;font-size:12px}
+  #chapters b{font-size:17px}
+  #chapters small{font-size:13px}
+}
+
+/* Keep the top of the sand dune and the skaters clear of the map cards. */
+@media(min-aspect-ratio:6/5){
+  .backdrop img{mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent);
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent)}
+  html[data-map=egypt] .backdrop img{top:7%}
+}
+@media(min-aspect-ratio:6/5) and (max-height:450px){
+  html[data-map=egypt] .backdrop img{top:12%}
+}
+@media(prefers-reduced-motion:no-preference){
+  .backdrop i{position:absolute;top:0;width:5px;height:5px;border-radius:50%;background:#fffbeb;
+    opacity:0;animation:flurry 7s linear infinite}
+  html[data-map=japan] .backdrop i{width:10px;height:7px;border-radius:90% 8%;background:#ffc8da}
+  html[data-map=egypt] .backdrop i{top:78%;width:4px;height:4px;background:#ffeb9e;
+    box-shadow:0 0 8px 1px #ffcf65;animation-name:glint}
+  @keyframes flurry{
+    0%{transform:translate(-4vw,0)}
+    15%,65%{opacity:.78}
+    40%{transform:translate(6vw,36vh) rotate(200deg)}
+    100%{transform:translate(-2vw,89vh) rotate(460deg)}
+  }
+  @keyframes glint{
+    0%{transform:translate(-5vw,0)}
+    25%,50%{opacity:.9}
+    100%{transform:translate(16vw,-33vh)}
+  }
+}

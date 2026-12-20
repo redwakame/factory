@@ -17,6 +17,9 @@
     + line('M12 19v10M23 13v21',slate,1.5)
 
   const art = {
+    sakura: pair([0,72,144,216,288],a=>'<g transform="rotate('+a+' 24 24)">'+
+      path('M24 26Q11 13 19 3L24 7L29 3Q37 12 24 26','#ffc6db','#942852',1.5)+
+      line('M24 24V14','#de567e',2)+dot(24,14,1.5,cream)+'</g>')+dot(24,24,5,brass,'#942852'),
     bag: line('M15 14V8l3-3h12l3 3v6',ink,5)
       + line('M15 14V8l3-3h12l3 3v6','#a4562b',2.2)
       + line('M18 5h12',brass,1.3)

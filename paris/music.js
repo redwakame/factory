@@ -12,7 +12,10 @@
     Am: [45,55,60,64], A7: [45,55,61,64],
     Bm: [35,54,59,62], B7: [35,57,63,66],
     D:  [38,57,62,66], Eb: [39,55,58,63],
-    Gm: [43,55,58,62], Bb: [34,53,58,62]
+    Gm: [43,55,58,62], Bb: [34,53,58,62],
+    // Open koto tunings shared by the two Japanese melodies.
+    jD: [38,50,57,62], jA: [45,52,57,62],
+    jB: [35,50,55,59], jF: [41,53,57,62]
   };
 
   // One row per bar, one slot per eighth note. Zero ties, -1 rests.
@@ -138,6 +141,67 @@
     }
   ];
 
+  const japanScores = [
+    { // Hanami Lane · a skipping four in D yo (D E G A B)
+      beat:60/110, swing:.52,
+      bars:[
+        ['jD',69,0,71,74,0,69,67,0],
+        ['Em',64,0,67,69,71,0,0,-1],
+        ['G', 71,74,76,0,74,0,71,67],
+        ['jA',69,0,0,-1,64,0,67,69],
+        ['jD',74,0,76,79,0,76,74,0],
+        ['jB',71,0,69,67,0,64,62,0],
+        ['G', 67,69,71,0,74,71,69,0],
+        ['jD',62,0,0,0,-1,0,64,67],
+        ['Em',71,0,0,69,67,0,64,0],
+        ['G', 67,0,69,71,74,0,0,-1],
+        ['jD',76,0,74,69,0,67,69,0],
+        ['jA',64,0,0,-1,69,71,74,0],
+        ['jB',79,0,0,76,74,0,71,0],
+        ['Em',76,0,74,71,67,0,0,-1],
+        ['G', 69,71,74,0,71,67,64,0],
+        ['jA',69,0,0,0,-1,0,62,64],
+        ['jD',69,0,71,74,0,69,67,0],
+        ['Em',64,0,67,69,71,0,0,-1],
+        ['G', 71,74,76,0,79,76,74,71],
+        ['jA',69,0,0,-1,0,64,67,69],
+        ['jB',74,0,71,69,0,67,64,0],
+        ['G', 67,69,71,0,74,0,76,0],
+        ['jA',69,0,74,76,0,71,69,0],
+        ['jD',74,0,0,0,-1,0,69,64]
+      ]
+    },
+    { // Moonlit Petals · a rocking six in D hirajoshi (D E F A B-flat)
+      beat:60/120, swing:.5,
+      bars:[
+        ['jD',65,0,64,62,0,69],
+        ['Bb',70,0,0,69,0,-1],
+        ['jF',65,69,74,0,76,74],
+        ['jA',69,0,0,-1,64,65],
+        ['jD',69,0,70,74,0,69],
+        ['jF',65,0,0,64,0,62],
+        ['Bb',58,62,65,69,65,64],
+        ['jD',62,0,0,0,-1,69],
+        ['jF',74,76,77,0,76,74],
+        ['jD',69,0,65,62,0,-1],
+        ['Bb',70,74,77,0,74,70],
+        ['jA',69,0,0,-1,64,69],
+        ['jD',74,0,69,65,69,74],
+        ['jF',77,0,76,74,0,69],
+        ['Bb',70,69,65,0,62,65],
+        ['jA',64,0,0,0,-1,62],
+        ['jD',65,0,64,62,0,69],
+        ['Bb',70,0,0,69,0,-1],
+        ['jF',65,69,74,0,77,76],
+        ['jA',74,0,69,64,0,-1],
+        ['Bb',70,0,74,77,0,74],
+        ['jF',69,0,0,65,0,64],
+        ['jA',69,65,64,0,69,64],
+        ['jD',62,0,0,0,-1,0]
+      ]
+    }
+  ];
+
   let scores=parisScores;
   let ctx, musicFader, music, fx, noise, timer, patterns, next, tick=0, bar=0, song=0;
   let musicLevel=.32, fxLevel=.60, foot=0, lastStep=-1, lastClick=-1;
@@ -153,7 +217,7 @@
     // during a chapter change. Volume and Foley stay on their own faders.
     music=bus(1,musicFader);
     const keys=bus(1,music),echo=ctx.createDelay(.5);
-    echo.delayTime.value=scores===egyptScores ? .221 : .184;
+    echo.delayTime.value=scores===japanScores ? .146 : scores===egyptScores ? .221 : .184;
     keys.connect(echo);
     echo.connect(bus(.14,music));
     patterns.keys=keys;
@@ -171,7 +235,9 @@
       wood:[1,.06,.04,.31], bell:[1,.11,.018,.025,.12,.03,.015,.05],
       reed:[1,.22,.32,.10,.03,.12,.04],
       lute:[1,.68,.27,.17,.24,.10,.042,.035],
-      flute:[1,.13,.067,.029,.012]
+      flute:[1,.13,.067,.029,.012],
+      koto:[1,.52,.16,.04,.19,.11,.03,.07,.013,.02],
+      bamboo:[1,.081,.21,.053,.021,.01]
     })){
       patterns[name]=ctx.createPeriodicWave(new Float32Array(partials.length+1),
         new Float32Array([0,...partials]));
@@ -212,6 +278,61 @@
     voice(src,band,at,length,level,.002);
   }
 
+  function koto(at,key,length,level){
+    // A bright plectrum attack dies away before the open string does.
+    const f=hz(key);
+    tone(patterns.keys,at,f,length+.58,level,'koto',f,.003);
+    tone(patterns.keys,at,f*2.012,.19,level*.31,'triangle',f*2,.002);
+    brush(patterns.keys,at,3050,.052,level*.41);
+  }
+  function bamboo(at,key,length,level){
+    const src=ctx.createOscillator(),env=bus(0,patterns.keys);
+    const f=hz(key),end=at+length;
+    src.setPeriodicWave(patterns.bamboo);
+    src.frequency.setValueAtTime(f*.976,at);
+    src.frequency.exponentialRampToValueAtTime(f,at+.052);
+    // A restrained pitch flutter only on held notes, after the initial breath.
+    for(let t=at+.28,dir=1;t<end-.04;t+=.1,dir=-dir){
+      src.frequency.linearRampToValueAtTime(f*(1+dir*.004),t);
+    }
+    src.frequency.linearRampToValueAtTime(f*.992,end);
+    src.connect(env);
+    env.gain.setValueAtTime(0,at);
+    env.gain.linearRampToValueAtTime(level,at+.048);
+    env.gain.linearRampToValueAtTime(level*.67,end-.073);
+    env.gain.exponentialRampToValueAtTime(.0001,end+.043);
+    brush(patterns.keys,at,1840,.25,.028);
+    src.start(at);
+    src.stop(end+.05);
+  }
+  function japanTick(at,beat,[root,...keys],pitch,length,section){
+    const down=tick===0,mid=tick===(song?3:4);
+    // Trade the melody every eight bars; in the reprise, answer in two-bar pairs.
+    const wind=section===2 ? bar%4>=2 : song!==section;
+    if(pitch>0){
+      if(wind)bamboo(at,pitch,length,down?.093:.078);
+      else koto(at,pitch,length,down?.182:.154);
+    }
+    if(down){
+      tone(music,at,hz(root),beat*2.6,.164,'bass');
+      koto(at+.012,keys[0],beat,.102);
+    }
+    const pluck=(song ? [-1,1,2,-1,0,1] : [-1,1,-1,2,0,-1,1,2])[tick];
+    if(pluck>=0&&(wind||!pitch||tick%2||mid)){
+      koto(at+.015,keys[pluck],beat*.68,wind?.083:.062);
+    }
+    // A muted drum on the strong beats, a higher rim on the offbeat.
+    if(down||mid){
+      tone(music,at,down?205:249,.20,down?.123:.086,'sine',down?102:135);
+      brush(music,at,870,.073,.07);
+    }else if(tick===(song?2:6)||tick===2&&bar%2){
+      tone(music,at,526,.093,.054,'wood',441);
+      brush(music,at,2500,.079,.055);
+    }
+    if(bar%4===3&&tick===(song?5:7)){
+      tone(music,at+beat*.25,314,.115,.073,'sine',190);
+    }
+  }
   function egyptTick(at,beat,[root,...keys],pitch,length,section){
     const down=tick===0;
     if(pitch>0){
@@ -289,7 +410,7 @@
     const width=i=>beat*(i%2?1-swing:swing);
     let length=width(tick);
     for(let i=tick+1;line[i]===0;i++)length+=width(i);
-    const play=scores===egyptScores?egyptTick:parisTick;
+    const play=scores===japanScores?japanTick:scores===egyptScores?egyptTick:parisTick;
     play(next,beat,chords[name],line[tick],length,Math.floor(bar/8));
     next+=width(tick);
     if(++tick===line.length){
@@ -311,7 +432,7 @@
     }
   }
   function setChapter(chapter){
-    const selected=chapter==='egypt'?egyptScores:parisScores;
+    const selected=chapter==='japan'?japanScores:chapter==='egypt'?egyptScores:parisScores;
     if(scores===selected)return;
     scores=selected;
     tick=bar=song=0;

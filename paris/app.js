@@ -3,10 +3,31 @@
   const {colors,levels,prices,luckLevel,luckDiscount}=Paris;
   let {Game,board,euro,types,labels,districts,effectNames,effectText,jailIndex}=Paris;
   const destinations=[
-    {rules:Paris, city:['巴黎','Paris'], theme:['聖誕篇','Christmas'], name:['巴黎聖誕篇','Christmas in Paris'], art:()=>scenery('tower'), symbol:'tree'},
-    {rules:Egypt, city:['埃及','Egypt'], theme:['金字塔篇','Pyramids'], name:['埃及金字塔篇','Pyramids of Egypt'], art:()=>egyptScenery('pyramids'), symbol:'pyramids'}
+    {
+      rules:Paris, city:['巴黎','Paris'], theme:['聖誕篇','Christmas'], name:['巴黎聖誕篇','Christmas in Paris'],
+      scenery, badge:'tower', symbol:'tree', weather:['大雪','Snow'],
+      guide:['戴紅貝雷帽、圍著紅領巾的黃金獵犬就是你！','You’re Goldie in the red beret and scarf!'],
+      music:['巴黎的聖誕夜','Christmas in Paris'],
+      musicInfo:['兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.']
+    },
+    {
+      rules:Egypt, city:['埃及','Egypt'], theme:['金字塔篇','Pyramids'], name:['埃及金字塔篇','Pyramids of Egypt'],
+      gallery:'Egyptian landmarks', scenery:egyptScenery, badge:'pyramids', symbol:'pyramids', weather:['沙塵暴','Sandstorm'],
+      guide:['穿亞麻衫、戴藍金項圈的黃金獵犬就是你！','You’re Goldie in linen with a blue and gold collar!'],
+      music:['星空下的市集','Bazaar Under the Stars'],
+      musicInfo:['市集裡的手鼓與撥弦聲，接著是沙丘上輕快的六八拍舞曲。','A market tune for plucked strings and hand drums gives way to a lilting desert dance in 6/8.']
+    },
+    {
+      rules:Japan, city:['日本','Japan'], theme:['櫻花篇','Sakura'], name:['日本櫻花篇','Cherry Blossoms in Japan'],
+      gallery:'Japanese landmarks', scenery:japanScenery, badge:'fuji', symbol:'sakura', weather:['櫻吹雪','Petal flurry'],
+      guide:['穿著靛藍櫻花和服的黃金獵犬就是你！','You’re Goldie in the indigo cherry blossom kimono!'],
+      music:['花見小路與月下花筏','Hanami Lane & Moonlit Petals'],
+      musicInfo:['跟著撥弦與小鼓逛市集，換首曲子，聽竹笛吹過月下的櫻花。','Follow the plucked strings and drum through the market, then listen for a flute under the moonlit blossoms.']
+    }
   ];
-  let destination=destinations[0],egypt=false,prepareId=0;
+  let destination=destinations[0],prepareId=0;
+  const mascot=(id,portrait,mood,event)=>window.mascot(id,portrait,mood,destination.rules.chapter,event);
+  const galleryTitle=()=>text(destination.city[0]+'地標圖鑑',destination.gallery);
   const $=id=>document.getElementById(id);
   const map=new ParisMap.MapView($('board'),i=>{if(canPlay())panel('tile',i);});
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -44,7 +65,7 @@
   },true);
   const menu=[['bag','道具','Items'],['home','地產','Lots'],['map','地圖','Map'],
     ['coin','帳本','Ledger'],['book','手冊','Guide']];
-  const mood={barrier:'smug',blocked:'shock',taxi:'happy',sweep:'angry',bail:'happy',
+  const mood={chance:'laugh',fate:'shock',barrier:'smug',blocked:'shock',taxi:'happy',sweep:'angry',bail:'happy',
     keeper:'happy',upgrade:'laugh',transfer:'smug',receive:'shock',landmark:'happy',
     swap:'happy',swapped:'smug',steal:'laugh',stolen:'angry',fizzle:'cry',
     shield:'smug',reverse:'laugh',flight:'happy',gift:'happy',luck:'laugh',jinx:'cry',
@@ -60,14 +81,13 @@
     document.documentElement.lang=text('zh-Hant','en');
     document.title=gameTitle();
     set('title',text('環遊世界','World Tour'));
-    set('city',egypt?text('埃及金字塔篇','Egypt'):text('巴黎聖誕篇','Paris Noël'));
+    set('city',text(destination.name[0],destination.city[1]));
     set('lang',text('EN','中'));
     set('audio',icon(muted()?'mute':'sound'));
     set('round',text('第 '+g.round+' / '+g.limit+' 回合','Turn '+g.round+' / '+g.limit));
     for(const [id,zh,en] of [
       ['settings','設定','Settings'],['audio','切換靜音','Toggle mute'],['overview','全景地圖','Entire map'],
-      egypt?['board','埃及棋盤，點地圖按鈕查看各格','Egypt board. Use Map to inspect spaces']:
-        ['board','巴黎棋盤，點地圖按鈕查看各格','Paris board. Use Map to inspect spaces'],
+      ['board',destination.city[0]+'棋盤，點地圖按鈕查看各格',destination.city[1]+' board. Use Map to inspect spaces'],
       ['center','跟隨角色','Follow pawn'],['plus','放大','Zoom in'],['minus','縮小','Zoom out'],
       ['close','關閉','Close'],['lang','Switch to English','切換中文']
     ])$(id).setAttribute('aria-label',text(zh,en));
@@ -100,7 +120,7 @@
     set('status',map.owners?text('地牌金額是停留租金','Signs show rent'):opening?
       difficulty()+text(' · 擲骰出發',' · Roll to start'):status&&!busy&&g.phase!=='over'?status:g.notice[lang]);
     $('weather').hidden=!g.snow&&!g.backwards&&!g.market.some(Boolean);
-    set('weather',(g.snow?(egypt?text('沙塵暴 · 步數減半 ×','Sandstorm · Half speed ×'):text('❄ 步數減半 ×','❄ Half speed ×'))+g.snow+' ':'')+
+    set('weather',(g.snow?destination.weather[lang]+text(' · 步數減半 ×',' · Half speed ×')+g.snow+' ':'')+
       (g.backwards?text('↶ 逆時針 ','↶ Counterclockwise '):'')+
       g.market.map((m,i)=>m?districts[i][lang]+(m.rate>1?' +50%':' −50%'):'').filter(Boolean).join(' · '));
     map.game=g;map.draw();
@@ -159,14 +179,21 @@
       para(text('每回合 +'+euro(220)+'，市集打 75 折，免罰單與入獄。全免時保留免租券。','Gain '+euro(220)+' each turn, 25% off at markets and protection from tickets and jail. Free rent saves your rent pass.'))+
       para(text('好骰、撿道具、市集免單各有 ','Better roll, free item or free shopping. Each has a ')+[25,35,45][level-1]+text('% 機會。','% chance.'))+'</div>';
   }
-  const sticker=(p,k,extra='')=>'<div class="sticker">'+mascot(p.id,false,mood[k]||'happy')+
+  function cardMood(event){
+    if(event.choices.length>1)return event.choices.some(c=>c.effect==='risk')?'smug':'happy';
+    const {effect,amount}=event.choices[0];
+    if(effect==='cash')return amount<0?'cry':'laugh';
+    if(['jinx','jail','snow','slump'].includes(effect))return 'shock';
+    return ['gift','land','luck','boom'].includes(effect)?'laugh':'happy';
+  }
+  const sticker=(p,k,extra='',event=null)=>'<div class="sticker pose-'+k+'">'+mascot(p.id,false,event?cardMood(event):mood[k]||'happy',k)+
     '<div><b style="color:'+colors[p.id]+'">'+p.name[lang]+'</b> '+extra+
-    '<p>'+parisQuip(p.id,k,lang,egypt)+'</p></div></div>';
-  const art=(level,i)=>level===0?icon('home'):(egypt?egyptScenery:scenery)(['','cottage','house','hotel'][level],Math.floor(i/4)%6);
-  const landmarkArt=t=>egyptScenery('landmark',t.district);
-  const galleryLink=()=>egypt?button('gallery',icon('landmark')+text('埃及地標圖鑑','Egyptian landmarks')):'';
+    '<p>'+((p.id===0&&event?.dog?.[lang])||parisQuip(p.id,k,lang,destination.rules.chapter))+'</p></div></div>';
+  const art=(level,i)=>level===0?icon('home'):destination.scenery(['','cottage','house','hotel'][level],Math.floor(i/4)%6);
+  const landmarkArt=t=>destination.scenery('landmark',t.district);
+  const galleryLink=()=>destination.rules.landmarks?button('gallery',icon('landmark')+galleryTitle()):'';
   function gallery(){
-    const cards=Egypt.landmarks.map((name,d)=>{
+    const cards=destination.rules.landmarks.map((name,d)=>{
       const lots=board.filter(t=>t.price&&t.district===d);
       const built=lots.filter(t=>game.estate[t.i].landmark);
       const mine=built.filter(t=>game.estate[t.i].owner===0);
@@ -176,8 +203,8 @@
         '<small>'+text('全區 '+built.length+' 座 · 我的 '+mine.length,'Built '+built.length+' · Mine '+mine.length)+'</small>');
     });
     return '<div class="atlas">'+cards.join('')+'</div>'+
-      para(text('蓋好沙漠飯店，再停回自己的地，就能免費蓋成當地的地標。對手經過收一次三級租金，停留收三倍。',
-        'Return to your desert hotel to turn it into the local landmark for free. Rivals pay hotel rent when passing or triple when landing.'))+
+      para(text('蓋好'+types.hotel.name[0]+'，再停回自己的地，就能免費蓋成當地的地標。對手經過收一次三級租金，停留收三倍。',
+        'Return to your level 3 property to turn it into the local landmark for free. Rivals pay level 3 rent when passing or triple when landing.'))+
       note(text('點一座地標，查看該區的地產與租金。','Tap a landmark to inspect a lot and its rent in that district.'))+
       button('map',text('回到地圖','Back to map'));
   }
@@ -205,15 +232,13 @@
       text('先擲骰走到或經過第 21 格，再走回起點領 '+amount+'。順逆向皆可。','Roll to or past #21, then return to Start for '+amount+' in either direction.');
   }
   function rules(){
-    return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
+    return card(mascot(0,true,'happy'),destination.guide[lang])+
       para(text('四人都從出發廣場帶著 '+euro(8000)+' 出發，固定擲雙骰。順逆向都一樣，先擲骰經過或停在第 21 格，再經過或停在起點領 '+euro(destination.rules.lapBonus)+'。每次領完都要再走到第 21 格。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'All four players begin on Start with '+euro(8000)+' and roll two dice. In either direction, roll to or past #21, then pass or land on Start for '+euro(destination.rules.lapBonus)+'. Visit #21 again to qualify each time. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
-      para(egypt?text('先買空地，再回來蓋泥磚小屋、庭院別墅和沙漠飯店。帶著土地守護神買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
-       'Buy a lot and return to build a mudbrick house, courtyard villa, then a desert hotel. The Hearthkeeper adds a free house when you buy. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'):
-       text('先買空地，再次停回來可蓋小屋、公寓、飯店。土地守護神在身邊時，買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
-       'Buy land and return to build a townhouse, apartments, then a hotel. With the Hearthkeeper, a new purchase includes a free townhouse. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'))+
-      para(text('三級飯店下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
-       'Land on your level 3 hotel again to make it a crowned landmark for free. Rivals passing it pay the level 3 rent. Landing there costs triple instead. Other lots only charge for landing.'))+
+      para(text('先買空地，每次停回來都能升級。'+levels.slice(1).map(k=>types[k].name[0]).join('、')+'，一級一級蓋。土地守護神在身邊時，買地就送'+types.house.name[0]+'。付不起帳單時，會從低租金的地開始半價賣出。',
+        'Buy land, then return to build one level at a time. '+levels.slice(1).map(k=>types[k].name[1]).join(' → ')+'. The Hearthkeeper gives you level 1 when you buy. Unpaid bills force sales at half value, starting with low-rent lots.'))+
+      para(text('三級建築下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
+       'Land on your level 3 property again to make it a crowned landmark for free. Rivals passing it pay the level 3 rent. Landing there costs triple instead. Other lots only charge for landing.'))+
       para(text('機會在第 3 格，命運在第 23 格。點棋盤上的定位鈕就能找到。停在神靈腳下，牠會取代你原本的神靈，跟著你接下來的三回合。路過不觸發。',
        'Find Chance on #3 and Fate on #23. Tap a map shortcut to locate a space. Land on a spirit to take it along for your next three turns, replacing any current companion. Passing by has no effect.'))+
       para(text('每局神靈隨機出現，路上和已附身的合計最多兩位。每兩輪換位，放路障就能留住牠，先停到的人先接走。',
@@ -265,7 +290,7 @@
       '🎲 '+gameTitle(),
       text('第 '+game.round+' 回合','Round '+game.round)+' · '+placement,
       text('總資產 '+worth+' · '+count+' 處房產','Net worth '+worth+' · '+count+(count===1?' lot':' lots')),
-      egypt?text('換你挑戰埃及首富！','Can you take the crown in Egypt?'):text('換你挑戰巴黎首富！','Can you take the crown in Paris?'),
+      text('換你挑戰'+destination.city[0]+'首富！','Can you take the crown in '+destination.city[1]+'?'),
       url.href,
       text('更多遊戲 ','More games ')+lobbyURL,
       text('追蹤 @adarobot666 看新作','Follow @adarobot666 for new games')
@@ -298,6 +323,20 @@
       field.setSelectionRange(0,field.value.length);
     }
   }
+  // The finish photo follows the actual ranking. A tie gets the same place.
+  function podium(sorted){
+    let rank=1;
+    const places=sorted.map((p,i)=>{
+      const ahead=sorted[i-1];
+      if(i&&(p.out||game.worth(p)!==game.worth(ahead)||p.cash!==ahead.cash))rank=i+1;
+      return {p,rank};
+    });
+    return '<div class="podium" aria-hidden="true">'+[2,0,1,3].map(i=>{
+      const {p,rank}=places[i];
+      return '<span class="place rank-'+rank+'">'+mascot(p.id,false,p.out?'cry':['laugh','happy','smug','shock'][rank-1])+
+        '<b style="background:'+colors[p.id]+'">'+(p.out?'×':rank)+'</b></span>';
+    }).join('')+'</div>';
+  }
   function results(){
     const g=game,sorted=g.ranking(),me=g.players[0];
     const same=p=>!p.out&&g.worth(p)===g.worth(me)&&p.cash===me.cash;
@@ -306,11 +345,11 @@
     const placement=me.out?text('破產退場','Bankrupt'):
       text((tied?'並列':'')+'第 '+rank+' 名',(tied?'Tied for ':'')+'#'+rank);
     const winner=!me.out&&rank===1;
-    const headline=winner?(tied?text('並列第一！','Joint winners!'):egypt?text('埃及首富！','Champion of Egypt!'):text('巴黎首富！','Paris champion!')):placement;
+    const headline=winner?(tied?text('並列第一！','Joint winners!'):text(destination.city[0]+'首富！','Champion of '+destination.city[1]+'!')):placement;
     show(text('第 '+g.round+' 回合 · 結算','Round '+g.round+' · Final scores'),
       '<div class="score-heading">'+mascot(me.id,true,winner?'laugh':'cry')+
         '<strong>'+headline+'</strong><span>'+text('總資產','Net worth')+' '+euro(g.worth(me))+'</span></div>'+
-      scorePanel()+
+      podium(sorted)+scorePanel()+
       '<div class="standings">'+sorted.map(p=>'<div class="row">'+mascot(p.id,true)+'<div>'+p.name[lang]+' · '+(p.out?text('破產','Out'):
         text(g.plots(p).length+' 處房產',g.plots(p).length===1?'1 lot':g.plots(p).length+' lots'))+'</div><strong>'+euro(g.worth(p))+'</strong></div>').join('')+
       para(text('總資產含現金與房產原值。','Net worth includes cash and property value.'))+'</div>'+
@@ -358,8 +397,8 @@
           '<input type="range" min="0" max="100" name="'+name+'" value="'+n+'"></label>';
         return show(text('音樂與設定','Audio & settings'),
           actions(button('difficulty',difficulty()+(game.easy?text(' · 切換為困難',' · Switch to Hard'):text(' · 切換為新手',' · Switch to Beginner'))))+
-          card(icon('music'),egypt?text('星空下的市集','Bazaar Under the Stars'):text('巴黎的聖誕夜','Christmas in Paris'))+
-          para(egypt?text('市集裡的手鼓與撥弦聲，接著是沙丘上輕快的六八拍舞曲。','A market tune for plucked strings and hand drums gives way to a lilting desert dance in 6/8.'):text('兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.'))+
+          card(icon('music'),destination.music[lang])+
+          para(destination.musicInfo[lang])+
           slider('music',text('背景音樂','Music'),musicLevel)+slider('fx',text('事件音效','Effects'),fxLevel)+
           actions(button('sound',muted()?text('取消靜音','Unmute'):text('全部靜音','Mute all')),
             button('speed',text('電腦速度 ','CPU speed ')+speed+'×'))+
@@ -388,13 +427,12 @@
           card(mascot(q.id,true,q.jail?'cry':q.spirit?.kind==='luck'?'happy':''),ownerBadge(q.id)+text('總資產 ','Net worth ')+euro(g.worth(q)))+
           activity(q)+para(text('持有 ','Owned ')+owned.length+text(' 塊 · 收租 ',' lots · Rent ')+euro(q.totals.rent))+
           (owned.length?tiles(owned):note(text('尚未購地。','No properties yet.')))+
-          para(egypt?text('空地 → 泥磚小屋 → 庭院別墅 → 沙漠飯店 → 免費地標。停回自己的地可升級，帶著守護神買地還送小屋。','Land → mudbrick house → courtyard villa → desert hotel → free landmark. Return to build. The Hearthkeeper adds a free house when you buy.'):
-            text('空地 → 巴黎小屋 → 精品公寓 → 大飯店 → 免費地標。停回自己的地可升級，帶著守護神買地還送小屋。','Land → townhouse → apartments → grand hotel → free landmark. Return to build. The Hearthkeeper adds a free townhouse when you buy.'))+
+          para(levels.map(k=>types[k].name[lang]).join(' → ')+text(' → 免費地標。停回自己的地可升級，帶著守護神買地還送'+types.house.name[0]+'。',' → Free landmark. Return to build. The Hearthkeeper adds a free first level when you buy.'))+
           galleryLink()+button('look-'+q.pos,text('查看角色位置','Find player')));
       }
-      case 'gallery':return show(text('埃及地標圖鑑','Egyptian landmarks'),gallery());
+      case 'gallery':return show(galleryTitle(),gallery());
       case 'map':
-        show(egypt?text('埃及全圖 · 40 格','Egypt · 40 spaces'):text('巴黎全圖 · 40 格','Paris · 40 spaces'),
+        show(destination.city[lang]+text('全圖 · 40 格',' · 40 spaces'),
           '<div class="map-links">'+landmarkButtons()+'</div><canvas id="fullMap"></canvas><div class="legend">'+g.players.map(q=>ownerBadge(q.id)+g.plots(q).length).join('')+'</div>'+
           galleryLink()+districts.map((_,d)=>marketInfo(d)).join('')+
           para(text('方塊是地產，圓點是棋子。點地名查看位置與租金。','Squares mark property, dots mark players. Pick a location to inspect it.'))+
@@ -416,7 +454,7 @@
             levels.map((k,n)=>'<div class="row">'+art(n,i)+'<div>'+types[k].name[lang]+' · '+euro(n?types[k].cost:t.price)+
               '<br>'+text('租金 ','Rent ')+euro(g.rent(i,n))+'</div>'+(e.owner>=0&&n===e.level?'✓':'')+'</div>').join('');
           if(t.landmark&&!e.landmark)body+='<div class="row site">'+landmarkArt(t)+'<div><b>'+t.landmark[lang]+'</b><br>'+
-            text('蓋好飯店再停回來，免費升級。','Free on your next visit after building the hotel.')+'</div></div>';
+            text('蓋好'+types.hotel.name[0]+'再停回來，免費升級。','Free on your next visit after reaching level 3.')+'</div></div>';
           if(t.landmark)body+=galleryLink();
           if(e.landmark)body+=card(icon('landmark'),text('經過 ','Pass ')+euro(g.rent(i,3))+text(' · 停留 ',' · Stay ')+euro(g.rent(i)));
           else if(e.level===3&&!t.landmark)body+=note(text('地主再次停在這裡就會免費升為地標。','The owner’s next stay turns this into a landmark for free.'));
@@ -427,7 +465,7 @@
             (luckLevel(p)?text('過路費減免 ','Rent discount ')+luckDiscount(p)+'% · ':'')+
             (e.landmark?text('經過 ','Pass ')+euro(g.fee(i,true))+text(' · 停留 ',' · Stay '):text('附身後應付 ','Rent with spirit '))+euro(g.fee(i)));
         }
-        else body+=card(icon(t.kind==='shop'?'bag':t.kind==='start'?(egypt?'pyramids':'tree'):t.kind),{
+        else body+=card(icon(t.kind==='shop'?'bag':t.kind==='start'?destination.symbol:t.kind),{
           shop:text('可買一件道具','Buy one item'),start:bonusStatus(p),
           chance:text('選其中一個機會','Choose one of two offers'),fate:text('直接揭曉命運','Fate decides'),
           jail:text('走到這格只算探監','Landing here is just a visit')
@@ -476,7 +514,7 @@
       return button((taxi?'taxi-':'apply-barrier-')+(taxi?n:i),'<b>'+n+'</b><span>'+place(target)+'</span>'+mark,taxi||targets.includes(i));
     }).join('');
     show(effectNames[key][lang],para(itemHelp[key][lang])+
-      (g.backwards?note(text('↶ 依逆時針方向選格','↶ Choose a space counterclockwise')):'')+(taxi&&g.snow?note(egypt?text('沙塵暴中，步數減半後無條件進位。','Sandstorms halve the total, rounded up.'):text('大雪中，步數減半後無條件進位。','Snow halves the total, rounded up.')):'')+
+      (g.backwards?note(text('↶ 依逆時針方向選格','↶ Choose a space counterclockwise')):'')+(taxi&&g.snow?note(destination.weather[lang]+text('中，步數減半後無條件進位。',' · Move half the total, rounded up.')):'')+
       '<div class="list choices">'+options+'</div>'+button('bag',text('返回道具箱','Back to items')));
   }
   function jail(){
@@ -506,7 +544,8 @@
     if(kind==='card'){
       const deck=labels[t.kind][lang];
       sound(t.kind);
-      const story='<section class="event deck '+t.kind+'">'+icon(t.kind)+'<h3>'+event.title[lang]+'</h3>'+para(event.story[lang])+'</section>';
+      const story='<section class="event deck '+t.kind+'"><h3>'+icon(t.kind)+event.title[lang]+'</h3>'+
+        para(event.story[lang])+sticker(p,t.kind,'',event)+'</section>';
       show(deck,receipt()+story+'<div class="options">'+event.choices.map((c,n)=>button('card-'+n,
         '<span><b>'+c.label[lang]+'</b><br>'+(['luck','jinx'].includes(c.effect)&&!g.canBless(c.effect)?text('目前無法附身，維持現況','Spirit unavailable · no change'):effectText(c,lang))+'</span>')).join('')+'</div>',true);
     }else if(kind==='shop'){
@@ -526,7 +565,7 @@
         card(art(next,i),t.label[lang])+marketInfo(t.district)+
         note(types[levels[next]].name[lang]+' · '+euro(price)+'<br>'+text('停留租金 ','Rent ')+increase)+
         para(text('現金 ','Cash ')+euro(p.cash)+(price>p.cash?text(' · 還差 ',' · Short by ')+euro(price-p.cash):' → '+euro(p.cash-price)))+
-        (egypt&&next===3?card(landmarkArt(t),text('下次停回來免費升為','Next visit unlocks ')+t.landmark[lang]):'')+
+        (t.landmark&&next===3?card(landmarkArt(t),text('下次停回來免費升為','Next visit unlocks ')+t.landmark[lang]):'')+
         (freeHouse?card(icon('keeper'),text('土地守護神送你一級'+types.house.name[0]+'，可再自費加蓋。','The Hearthkeeper adds a free '+types.house.name[1].toLowerCase()+'. You can then pay to upgrade.')):
           purchase?para(text('下次停到這裡，才能蓋'+types.house.name[0]+'。','Land here again to build a '+types.house.name[1].toLowerCase()+'.')):'')+
         actions(button('pass',extra?text('保留現況','Keep as is'):text('略過','Pass')),
@@ -655,7 +694,13 @@
       if(g.turn){
         if(draw){
           sound(board[i].kind);
-          set('status',labels[board[i].kind][lang]+' · '+draw.title[lang]);await pause(530);
+          const deck=board[i].kind;
+          set('status',labels[deck][lang]+' · '+draw.title[lang]);
+          $('speech').className='say-'+deck;
+          set('speech',sticker(p,deck,'<small>'+draw.title[lang]+'</small>',draw));
+          $('speech').hidden=false;
+          await pause(1150);
+          $('speech').hidden=true;
         }
         g.decide(g.cpuChoice());
       }else await offer();
@@ -672,7 +717,7 @@
     }
     if(!g.turn){
       const t=board[p.pos];
-      const last=recent(turnMark).filter(e=>e.id===0&&mood[e.category]).at(-1);
+      const last=recent(turnMark).filter(e=>e.id===0&&mood[e.category]&&!['chance','fate'].includes(e.category)).at(-1);
       const react=last?.category==='landmark'&&t.landmark?
         card(landmarkArt(t),'★ '+t.landmark[lang]):last?sticker(p,last.category):'';
       const title=street(t.i);
@@ -748,7 +793,7 @@
     busy=false;map.game=game;map.owners=false;
     // Frame both opening routes on phones without moving the starting tile.
     map.zoom=Math.min(1,$('board').clientWidth/435);
-    map.follow({x:!egypt&&$('board').clientWidth<590?2.12:1.1,y:1});refresh();
+    map.follow({x:!destination.rules.landmarks&&$('board').clientWidth<590?2.12:1.1,y:1});refresh();
     $('roll').focus({preventScroll:true});
   }
   function toggleSound(){
@@ -883,12 +928,16 @@
     ready=false;
     $('beginner').disabled=$('hard').disabled=true;
     $('entryError').hidden=true;
-    egypt=id==='egypt';
     ({Game,board,euro,types,labels,districts,effectNames,effectText,jailIndex}=selected.rules);
     document.documentElement.dataset.map=id;
-    // Keep the selected card in view when a third destination is added.
+    // Bring the selected chapter into view when the rail overflows.
     const rail=$('chapters'),card=$(id);
     rail.scrollLeft=card.offsetLeft-(rail.clientWidth-card.offsetWidth)/2;
+    $('cover').onload=()=>{
+      if(current===prepareId&&!reduce.matches&&$('cover').animate){
+        $('cover').animate([{opacity:0.25},{opacity:1}],{duration:280});
+      }
+    };
     $('cover').src=id+'-cover.webp';
     audio.setChapter(id);
     set('sun',icon(selected.symbol));
@@ -903,14 +952,23 @@
       $('entryError').hidden=false;console.error(err);
     }
   }
+  // A few lightweight snowflakes, sand glints or petals on the map picker.
+  const sky=document.querySelector('.backdrop');
+  for(let i=0;i<16;i++){
+    const flake=document.createElement('i');
+    flake.style.left=(i*37%99)+'%';
+    flake.style.animationDelay=-(i*2.37)+'s';
+    flake.style.animationDuration=(6+i%5)+'s';
+    sky.append(flake);
+  }
   for(const d of destinations){
     const el=document.createElement('button');
     el.id=d.rules.chapter;
-    el.innerHTML='<span aria-hidden="true">'+d.art()+'</span><span><b></b><small></small></span><i aria-hidden="true">✓</i>';
+    el.innerHTML='<span aria-hidden="true">'+d.scenery(d.badge)+'</span><span><b></b><small></small></span><i aria-hidden="true">✓</i>';
     el.onclick=()=>selectMap(el.id);
     $('chapters').append(el);
   }
-  if(destinations.length>2){
+  if(destinations.length>3){
     for(const [id,step] of [['prevMap',-1],['nextMap',1]]){
       $(id).hidden=false;
       $(id).onclick=()=>selectMap(destinations[(destinations.indexOf(destination)+step+destinations.length)%destinations.length].rules.chapter);
