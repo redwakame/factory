@@ -28,8 +28,8 @@ function dispatch(){
   const field=el('div',null,'agentField');
   field.append(label,select);
   const instructions=el('p',t(
-    '下載遊戲檔，連同挑戰書交給同一位助理。它必須能開啟本機 HTML 並操作瀏覽器。名稱僅供署名，不會連線或代寄。',
-    'Give the file and letter to an assistant that can open local HTML and control a browser. The name is a label only. Nothing is sent automatically.'));
+    '只把新下載的遊戲檔和挑戰書交給能在隔離分頁離線開啟 HTML 的助理。無須提供帳號或其他檔案。名稱僅供署名，遊戲不會代寄。',
+    'Give only the new game file and letter to an assistant that can open local HTML offline in an isolated tab. No accounts or other files are needed. Names are labels only. Nothing is sent automatically.'));
   const get=button('',exportAgent,'primary');
   get.id='downloadAgent';
   const note=el('p',null,'deliveryNote');
@@ -37,22 +37,22 @@ function dispatch(){
   title.htmlFor='invitation';
   const area=el('textarea');
   area.id='invitation';area.readOnly=true;area.spellcheck=false;
-  const copyBtn=button('',()=>copy(area.value,copyBtn));
+  const copyBtn=button('',()=>copy(challengeText(),copyBtn));
   copyBtn.id='copyInvite';
-  const save=button('',()=>saveFile(filename().replace('.html','.txt'),area.value));
+  const save=button('',()=>saveFile(filename().replace('.html','.txt'),challengeText()));
   save.id='saveInvite';
   const actions=el('div',null,'pair');
   actions.append(copyBtn,save);
   const foot=el('p',t(
-    '建立檔案不計時。助理按下「AI 自主挑戰」才開始。若助理只能聊天，請回首頁選「一般 AI 對話」。',
-    'Timing starts at Autonomous AI. For text-only assistants, use AI chat on the home screen.'),'deliveryNote');
+    '按「AI 自主挑戰」才開始計時。請助理只在原對話回報。無法隔離開檔時，請回首頁選「一般 AI 對話」。',
+    'Timing starts at Autonomous AI. Ask for the report only in the original chat. If isolated play is unavailable, use AI chat on the home screen.'),'deliveryNote');
   box.append(field,instructions,get,note,title,area,actions,foot);
   modal(t('給 AI 助理的挑戰書','Invite your AI'),box);
   setButton('#copyInvite','copy',t('複製挑戰書','Copy letter'));
   setButton('#saveInvite','download',t('下載 TXT','Save TXT'));
   setButton('#downloadAgent','download',t('下載專屬遊戲檔','Download game'));
   function refresh(){
-    selectedAgent=select.value;
+    selectedAgent=Object.hasOwn(roster,select.value)?select.value:'generic';
     area.value=challengeText();area.scrollTop=0;
     note.textContent=filename();
   }

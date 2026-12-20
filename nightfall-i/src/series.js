@@ -86,7 +86,7 @@
       link.href = 'https://fortress.muse-ai.cv/' + game.path + '/';
       link.target = '_blank';
       set('nf-open-text', t('查看原版入口','Visit original site'));
-      set('nf-requires', t('原版為繁體中文，需連網及邀請。','Traditional Chinese only. Play online by invitation.'));
+      set('nf-requires', t('將另開 fortress.muse-ai.cv。繁體中文原版需邀請，請另行確認權限。','Opens fortress.muse-ai.cv in a new tab. Traditional Chinese only, by invitation. Check permissions separately.'));
     } else if (game.enhanced) {
       link.href = game.enhanced + '?lang=' + t('zh','en');
       link.removeAttribute('target');

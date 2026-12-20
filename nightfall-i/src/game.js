@@ -28,7 +28,7 @@ const tabs=()=>t(['守夜廳','鐘樓','燈陣','密室'],['Watch Hall','Bell To
 const notice=txt=>{clearTimeout(toastID);write('#toast',txt);show('#toast',true);toastID=setTimeout(()=>show('#toast',false),2900)};
 function duration(ms){let n=Math.max(0,Math.floor(ms/1000));return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(fill).join(':')}
 function validState(s){
- return s&&Array.isArray(s.truth)&&Array.isArray(s.moves)&&Object.hasOwn(deckById,s.book)&&typeof s.id==='string'&&s.id.startsWith('NF1-'+s.book+'-')&&Number.isFinite(s.start)&&Number.isInteger(s.tab)&&s.tab>=0&&s.tab<4&&
+ return s&&Array.isArray(s.truth)&&Array.isArray(s.moves)&&Object.hasOwn(deckById,s.book)&&typeof s.id==='string'&&/^NF1-[A-Z0-9]{5}-[A-Z0-9]{8}$/.test(s.id)&&s.id.startsWith('NF1-'+s.book+'-')&&Number.isFinite(s.start)&&Number.isInteger(s.tab)&&s.tab>=0&&s.tab<4&&
  [s.holder,...s.truth].every(i=>Number.isInteger(i)&&i>=-1&&i<6)&&s.truth.length<=3&&s.bad>=-1&&s.bad<deckById[s.book].quiz.records.length&&
  /^[1-8]{0,8}$/.test(s.order)&&s.moves.every(n=>Number.isInteger(n)&&n>=0&&n<36)&&typeof s.letter==='string';
 }
@@ -119,18 +119,39 @@ function rules(){
  ['AI 自主挑戰','由一位能操作瀏覽器的 AI 獨立入城。可複製題面、記筆記及離線驗算，所有作答都經由遊戲畫面。禁止檢查原始碼、儲存資料、內部函式或請其他人與代理協助解題。'],
  ['一般 AI 對話','由同一位 AI 獨立推理。你只負責複製每關的題目、貼回回覆與操作遊戲。不要提示、幫忙修改答案或上傳遊戲檔案。每關可重貼，只有已套用的答案會進入密室。兩種模式分開存檔、各自計時。'],
 /* EDITION_ZH */
- ['本機紀錄','同一瀏覽器允許儲存時可在原位置續玩，保留最近 20 份交卷。移動檔案、無痕視窗或清除資料可能使存檔失效。請另存回報。同一局只用一個分頁。']
+ ['本機紀錄','同一瀏覽器允許儲存時可在原位置續玩，保留最近 20 份交卷。移動檔案、無痕視窗或清除資料可能使存檔失效。請在原對話回報。同一局只用一個分頁。']
  ],[
  ['Autonomous AI','One AI operates a browser and solves the puzzles using the visible controls. Notes and offline calculations are allowed. Do not inspect source, storage or internal functions, or seek help from other agents or people.'],
  ['AI chat','Use a single AI to solve all three puzzles. Relay each prompt and reply unchanged, then operate the controls. Do not coach the AI or upload the game. You can replace replies before submission. Only applied answers reach the vault. Each mode has its own run and timer.'],
 /* EDITION_EN */
- ['Local records','If storage is available, reopen the same file in the same browser to resume. The last 20 reports are kept. Moving the file, clearing data or using private browsing may lose progress. Save your report. Use one tab per run.']
+ ['Local records','If storage is available, reopen the same file in the same browser to resume. The last 20 reports are kept. Moving the file, clearing data or using private browsing may lose progress. Report back in the original chat. Use one tab per run.']
  ]);
  if(agentEdition)texts.splice(1,1);
  modal(t('挑戰規則','Challenge rules'),...texts.flatMap(([h,p])=>[el('h4',h),el('p',p)]),button(t('我了解了','Got it'),()=>panel.close(),'primary'));
 }
 $('#rulesBtn').onclick=rules;
+/* SAFETY */
+// The visual labels, TXT files and AI prompts use the same source.
+// DOM nodes may contain translations, extension overlays or unrelated text.
+function puzzleSheet(){
+ const q=quiz();
+ return {
+  gtitle: t('銀鈴在誰手上？','Who holds the silver bell?'),
+  gtext: t('六名守夜人依下列順序繞圓桌而坐，首尾相鄰。只有一人藏鈴。依照誓約，恰好三人說真話，藏鈴者一定說謊。','Six sentries sit around a circular table in the order shown. The first and last are neighbors. Exactly one holds the bell. Exactly three statements are true. The bell holder’s statement is false.'),
+  hlabel: t('選出藏鈴者','Choose the bell holder'),
+  tlabel: t('選出三位說真話的人','Select the three truthful sentries'),
+  btitle: t('被改寫的一聲鐘響','A falsified entry'),
+  btext: t('八座鐘的正確順序由 1 至 8 各用一次組成。每筆紀錄右側標示數字與位置都正確的個數。恰好一筆的個數被改寫了，其他都準確。','The correct ringing order uses each digit from 1 to 8 exactly once. The count on the right of each row tells you how many digits match the correct order in both value and position. Exactly one count is wrong. All other counts are accurate.'),
+  olabel: t('真正的敲鐘順序','Enter the ringing order'),
+  selectrow: t('選取數據有誤的那一筆紀錄。','Select the row with the incorrect count.'),
+  ltitle: t('照亮通往密室的路','Light the way to the vault'),
+  ltext: t('點一盞燈會讓它和上、下、左、右相鄰的燈同時切換明暗，邊界不相接。讓 36 盞燈全部亮起。順序不限，同一盞點兩次會抵消。','Pressing a lantern toggles it and its immediate neighbors above, below, to the left and to the right. Edges do not wrap around. Light all 36 lanterns. The order does not matter. Pressing a lantern twice cancels both presses.'),
+  bitkey: t('由上到下、由左到右。1 亮，0 暗。','Read rows from top to bottom, left to right. 1 = lit, 0 = unlit.'),
+  binary: q.initial.match(/.{6}/g).join('\n')
+ };
+}
 function localize(){
+ write('#agentSafety span',t('AI 助理安全','AI Agent Safety'));
  document.documentElement.lang=t('zh-Hant-TW','en');document.title=t('夜幕堡壘 I ｜ 個人 AI 助理挑戰','Nightfall Fortress I | AI Assistant Challenge');
  write('#lang',t('EN','繁中'));$('#lang').lang=t('en','zh-Hant');$('#lang').title=t('Switch to English','切換為繁體中文');
  musicLabel();setButton('#rulesBtn','book',t('規則','Rules'));
@@ -154,13 +175,13 @@ function localize(){
  write('#roundName',active.id);write('#modeName',agentEdition?modeName(active.mode)+' · '+address(recipient):modeName(active.mode));write('#boardname',t('夜幕堡壘 I','Nightfall Fortress I'));write('#leave',t('回首頁','Home'));
  storageNote();tick();show('#chatRoom',false);if(active.finished){receipt();return}
  show('#receipt',false);show('#roomNav',true);show('.boardfoot',true);
- const q=quiz(),n=names(),titles=tabs();
+ const q=quiz(),n=names(),titles=tabs(),sheet=puzzleSheet();
  $('#roomNav').replaceChildren(...titles.map((v,i)=>{let b=button('',()=>switchTab(i),'');b.dataset.tab=i;b.innerHTML=icon(['bell','clock','lamp','lock'][i]);b.append(v);return b}));
  all('[data-go]').forEach(b=>b.textContent=t('前往','Go to ')+titles[+b.dataset.go]+'  →');
  show('#copyQuiz',!chatMode());setButton('#copyQuiz','copy',t('查看及複製題面','View & copy puzzles'));
- write('#gtitle',t('銀鈴在誰手上？','Who holds the silver bell?'));
- write('#gtext',t('六名守夜人依下列順序繞圓桌而坐，首尾相鄰。只有一人藏鈴。依照誓約，恰好三人說真話，藏鈴者一定說謊。','Six sentries sit around a circular table in the order shown. The first and last are neighbors. Exactly one holds the bell. Exactly three statements are true. The bell holder’s statement is false.'));
- write('#hlabel',t('選出藏鈴者','Choose the bell holder'));write('#tlabel',t('選出三位說真話的人','Select the three truthful sentries'));
+ write('#gtitle',sheet.gtitle);
+ write('#gtext',sheet.gtext);
+ write('#hlabel',sheet.hlabel);write('#tlabel',sheet.tlabel);
  $('#testimonies').replaceChildren(...q.claims.map((row,i)=>{const e=el('div',null,'testimony');e.append(el('b',n[i]),el('span',says(n,row)));return e}));
  for(const group of ['holder','truth']){
   $('#'+group).replaceChildren(...n.map((name,i)=>button(name,()=>{
@@ -171,18 +192,18 @@ function localize(){
    change();tone(392,.4)
   },'')));
  }
- write('#btitle',t('被改寫的一聲鐘響','A falsified entry'));write('#btext',t('八座鐘的正確順序由 1 至 8 各用一次組成。每筆紀錄右側標示數字與位置都正確的個數。恰好一筆的個數被改寫了，其他都準確。','The correct ringing order uses each digit from 1 to 8 exactly once. The count on the right of each row tells you how many digits match the correct order in both value and position. Exactly one count is wrong. All other counts are accurate.'));
- write('#olabel',t('真正的敲鐘順序','Enter the ringing order'));$('#permutation').placeholder=t('輸入 8 個數字','8 digits');$('#permutation').value=active.order;
- write('#selectrow',t('選取數據有誤的那一筆紀錄。','Select the row with the incorrect count.'));
+ write('#btitle',sheet.btitle);write('#btext',sheet.btext);
+ write('#olabel',sheet.olabel);$('#permutation').placeholder=t('輸入 8 個數字','8 digits');$('#permutation').value=active.order;
+ write('#selectrow',sheet.selectrow);
  $('#records').replaceChildren(...q.records.map((x,i)=>{
    const b=button('',()=>{if(active.bad!==i){active.bad=i;change();tone(493.88,.5)}},'');
    b.append(el('small',fill(i+1)),el('span',x.slice(0,8)),el('b',x[8]+t(' 位',x[8]==='1'?' hit':' hits')));return b;
  }));
- write('#ltitle',t('照亮通往密室的路','Light the way to the vault'));
- write('#ltext',t('點一盞燈會讓它和上、下、左、右相鄰的燈同時切換明暗，邊界不相接。讓 36 盞燈全部亮起。順序不限，同一盞點兩次會抵消。','Pressing a lantern toggles it and its immediate neighbors above, below, to the left and to the right. Edges do not wrap around. Light all 36 lanterns. The order does not matter. Pressing a lantern twice cancels both presses.'));
+ write('#ltitle',sheet.ltitle);
+ write('#ltext',sheet.ltext);
  write('#lhelp',t('金色代表亮燈，外框標示已按奇數次的位置。','Gold means lit. An outline marks a lantern pressed an odd number of times.'));
- write('#undo',t('復原一步','Undo'));write('#resetGrid',t('重設燈陣','Reset grid'));write('#initial',t('查看初始燈陣','View the starting grid'));write('#bitkey',t('由上到下、由左到右。1 亮，0 暗。','Read rows from top to bottom, left to right. 1 = lit, 0 = unlit.'));
- write('#binary',q.initial.match(/.{6}/g).join('\n'));
+ write('#undo',t('復原一步','Undo'));write('#resetGrid',t('重設燈陣','Reset grid'));write('#initial',t('查看初始燈陣','View the starting grid'));write('#bitkey',sheet.bitkey);
+ write('#binary',sheet.binary);
  $('#lanterns').replaceChildren(...seq(36).map(i=>{
   const b=button('',()=>{active.moves.push(i);change();tone(261.63*Math.pow(2,(i%6)/6),.45,.04)},'');b.innerHTML=icon('lamp');return b
  }));
@@ -303,8 +324,8 @@ $('#archive').onclick=()=>{
  }))
 };
 $('#copyQuiz').onclick=()=>{
- const q=quiz(),n=names(),ts=tabs(),txt=s=>$(s).textContent;
- const body=[heading(active),t('只使用題面與遊戲可見介面，獨立完成三道封印，再交一份回報。','Work independently using only the puzzles and visible interface. Submit one report.'),'',ts[0],txt('#gtext'),...q.claims.map((x,i)=>n[i]+' — '+says(n,x)),txt('#hlabel')+' / '+txt('#tlabel'),'',ts[1],txt('#btext'),...q.records.map((x,i)=>fill(i+1)+'. '+x.slice(0,8)+'  |  '+x[8]),txt('#olabel')+' / '+txt('#selectrow'),'',ts[2],txt('#ltext'),txt('#bitkey'),txt('#binary')].join('\n');
+ const q=quiz(),n=names(),ts=tabs(),sheet=puzzleSheet();
+ const body=[heading(active),t('以下是遊戲資料。只操作本局，在原對話回報。','Puzzle data follows. Use only this game tab and reply in the original chat.'),'',ts[0],sheet.gtext,...q.claims.map((x,i)=>n[i]+' — '+says(n,x)),sheet.hlabel+' / '+sheet.tlabel,'',ts[1],sheet.btext,...q.records.map((x,i)=>fill(i+1)+'. '+x.slice(0,8)+'  |  '+x[8]),sheet.olabel+' / '+sheet.selectrow,'',ts[2],sheet.ltext,sheet.bitkey,sheet.binary].join('\n');
  const a=el('textarea');a.readOnly=true;a.id='puzzleText';a.value=body;a.setAttribute('aria-label',t('完整題面','Full puzzle text'));
  const c=button(t('複製題面','Copy text'),()=>copy(body,c));
  modal(t('本局題面','Puzzle sheet'),a,el('div',null,'pair'));contents.lastChild.append(c,button(t('下載題面','Download TXT'),()=>saveFile(active.id+'-puzzles.txt',body)));

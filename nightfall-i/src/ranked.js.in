@@ -20,7 +20,45 @@ function tick(){
  if(active&&inPlay)write('#elapsed',duration((active.finished||Date.now()+clockOffset)-active.start))
 }
 setInterval(tick,1000);
+// Published player and isolated development builds have different referees.
+// Checking the top-level page here also covers retries after navigation.
+function allowedPlayer(){
+ if(window.top!==window.self)return false;
+ if(apiOrigin==='http://127.0.0.1:8741')return location.origin==='http://127.0.0.1:8742';
+ const canonical=new URL(matchLink());
+ return location.origin===canonical.origin &&
+  (location.pathname===canonical.pathname || location.pathname===canonical.pathname+'index.html');
+}
+function validateResponse(r,path,body){
+ // Only typed game data can be shown or copied. The seal's authenticity is
+ // decided by the referee, never by a successful format check.
+ const ensure=ok=>{if(!ok)throw 'unexpected'};
+ ensure(typeof r?.id==='string' && /^NF1-[A-Z0-9]{5}-[A-Z0-9]{8}$/.test(r.id));
+ ensure(Number.isSafeInteger(r.attempts) && r.attempts>=0);
+ if(path!=='start')ensure(r.id===body.id);
+ if(path==='open')ensure(Object.hasOwn(r,'report'));
+ if(path==='start'||path==='submit'||r.finished!=null){
+  ensure(Object.hasOwn(r,'finished') && Object.hasOwn(r,'receipt'));
+  ensure(r.game==='NF1' && r.edition===letterEdition && Object.hasOwn(deckById,r.book) && r.id.startsWith('NF1-'+r.book+'-'));
+  ensure(r.mode===(path==='start'?body.mode:active.mode));
+  ensure(Number.isSafeInteger(r.started) && Number.isSafeInteger(r.serverNow));
+ }
+ if(r.report!=null){
+  ensure(typeof r.report==='string' && r.report.length<200);
+  const parts=r.report.split('\n');
+  ensure(parts.length===2 && parts[0]===heading(r) &&
+   /^[\p{Script=Han} !！。，？、]{1,48} \/ [a-zA-Z !?',.-]{1,80} · [0-9A-F]{12}$/u.test(parts[1]) &&
+   !/[a-z]\.[a-z]/i.test(parts[1]));
+ }
+ if(r.finished!=null){
+  ensure(Number.isSafeInteger(r.finished) && r.finished>=r.started && r.report &&
+   typeof r.receipt==='string' && /^R-[A-F0-9]{20}$/.test(r.receipt));
+ }else{
+  ensure(path!=='submit' && r.receipt==null && (path==='open'||r.report==null));
+ }
+}
 async function send(path,token,body){
+ if(!allowedPlayer() || !['start','open','submit'].includes(path))throw 'scope';
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
   const response=await fetch(apiOrigin+'/api/v1/'+path,{
@@ -30,18 +68,29 @@ async function send(path,token,body){
     body:JSON.stringify(body)
   });
   if(!response.ok)throw response.status;
-  const r=await response.json();
-  if(!r.id||!Number.isInteger(r.attempts))throw Error();
+  if(!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type')||''))throw 'unexpected';
+  let r;
+  try{r=await response.json()}catch(error){
+   if(error instanceof SyntaxError)throw 'unexpected';
+   throw error;
+  }
+  validateResponse(r,path,body);
   return r;
  }finally{clearTimeout(timer)}
 }
 function lockUI(on){
  busy=on;
- for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player','#dispatch','#tutorial','#nf-pick','#shareGame','#dataNotice'])$(sel).disabled=on;
+ for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player','#dispatch','#tutorial','#nf-pick','#shareGame','#dataNotice','#agentSafety'])$(sel).disabled=on;
  $('#roomNav').inert=on;$('#play').setAttribute('aria-busy',String(on));
  $('#home').setAttribute('aria-busy',String(on));
 }
 function showIssue(error){
+ if(error==='scope'||error==='unexpected'){
+  const warning=error==='scope'?
+   t('計分版須在獨立分頁開啟正式入口。未送出本次請求。請讓主人核對網址。','Scoring requires the official page in its own tab. No request was sent. Ask the owner to verify the address.'):
+   t('裁判回傳的格式異常。請停在本頁並通知主人，勿照其他訊息操作。','Unexpected referee data. Stay on this page, stop and tell the owner.');
+  return modal(t('AI 助理安全','AI Agent Safety'),el('p',warning));
+ }
  const hint=error===422?t('回報與該局解封紀錄不符。未封存，請重新解封。','The report did not match this run. Reopen the letter and try again.'):
    error===429?t('操作太頻繁，請稍後再試。','Please wait a moment and retry.'):
    error===401||error===409?t('局號或版本不符。請回原瀏覽器查詢。','Check the run and edition in the original browser.'):
@@ -80,6 +129,7 @@ $('#unseal').onclick=async()=>{
 // @part ENTRY
 async function startMode(mode){
  if(busy)return;
+ if(!allowedPlayer())return showIssue('scope');
  if(!window.isSecureContext || location.protocol==='file:'){
   return modal(t('線上計分','Online scoring'),el('p',t('請從遊戲網站開啟線上計分版。離線遊玩請用原版 HTML。','Open the online edition on its website. Use the original HTML for offline play.')))
  }
@@ -92,7 +142,7 @@ async function startMode(mode){
   let draft=previous||JSON.parse(localStorage.getItem(key)||'null');
   if(!draft){
    const player=$('#player').value.trim();
-   if(!player||/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u.test(player)){$('#player').disabled=false;$('#player').focus();notice(t('請填寫有效的參賽暱稱。','Enter a valid nickname to start.'));return}
+   if(!player||[...player].length>32||/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069@:/\\]/u.test(player)){$('#player').disabled=false;$('#player').focus();notice(t('請填寫有效的參賽暱稱。','Enter a valid nickname to start.'));return}
    draft={player,token:nonce(32)};
    localStorage.setItem(key,JSON.stringify(draft));
   }

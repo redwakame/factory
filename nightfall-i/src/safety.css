@@ -1,0 +1,19 @@
+#agentSafety{color:#f9e4c2;gap:6px;font-size:.92rem;letter-spacing:.01em;min-height:42px;padding:5px 4px}
+#agentSafety svg{width:18px;height:18px;flex:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#agentSafety:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+#panel:has(.safetyCard){width:min(620px,95vw)}
+.safetyCard{font-size:.98rem;line-height:1.55;overflow-wrap:anywhere}
+.safetyCard b{font-weight:600;color:var(--gold)}
+#panel .safetyCard p{color:#e1e9fb;margin:0;line-height:1.6;font-size:inherit}
+.safetyChannel{padding:15px 18px;margin:17px 0 4px;background:#070f238c;border:1px solid #d1b17555;border-radius:10px}
+.safetyChannel code{display:block;font:.91rem/1.6 ui-monospace,monospace;color:#a9e5dd;user-select:all}
+.safetyChannel code:first-of-type{margin-bottom:9px}
+.safetyRow{display:grid;grid-template-columns:6em 1fr;gap:15px;padding:14px 2px 11px}
+.safetyRow+.safetyRow{border-top:1px solid var(--line)}
+.safetyRow:last-child{padding-bottom:0}
+@media(max-width:520px){
+ .safetyRow{display:block;padding-top:10px}
+ .safetyChannel{padding:12px}
+ .safetyCard{font-size:.92rem}
+ .safetyChannel code{font-size:.85rem}
+}

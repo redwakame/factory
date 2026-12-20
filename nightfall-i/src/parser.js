@@ -5,10 +5,15 @@ function parseReply(raw, runId, room, rowCount) {
   }
 
   if (typeof raw !== 'string' || raw.length > 8192) fail('length');
-  const lines = raw.normalize('NFKC').toUpperCase().split(/[\r\n\u2028\u2029]/)
-    .filter(line => line.includes('NF1-') && line.includes('|'));
-  if (lines.length > 1) fail('multiple');
-  if (!lines.length) fail('format');
+  // Permit a single answer, optionally wrapped in a Markdown code block.
+  // Never silently pick an answer out of a transcript or extra instructions.
+  const lines = raw.normalize('NFKC').toUpperCase().trim().split(/\r\n?|\n|\u2028|\u2029/);
+  if (lines.length===3 && /^[\x60]{3}(?:TXT|TEXT|PLAINTEXT)? *$/.test(lines[0]) && lines[2].trim()==='\x60\x60\x60') {
+    lines.shift();
+    lines.pop();
+  }
+  if (lines.length!==1) fail('multiple');
+  if (!lines[0].includes('NF1-') || !lines[0].includes('|')) fail('format');
   const fields = lines[0].trim().replace(/^(`{1,3})(.+)\1$/, '$2')
     .split('|').map(field => field.trim());
   const [id, stage, value, extra] = fields;

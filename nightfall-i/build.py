@@ -51,13 +51,14 @@ def render(decks, letters, player=None, judge=None):
         )
         template = '<script type="application/octet-stream" id="playerTemplate">' + b64(player) + '</script>'
     agent = read(SRC / "assistant.js").replace("/* HOST_DISPATCH */", dispatch)
-    styles = ["base.css", "extra.css", "chat.css", "assistant.css"]
+    styles = ["base.css", "extra.css", "chat.css", "assistant.css", "safety.css"]
     if judge:
         assert judge in (JUDGE, "http://127.0.0.1:8741") and player is None
         agent = read(SRC / "ranked-home.js")
         styles.extend(["ranked.css", "series.css"])
     script = read(SRC / "game.js").replace("__DECKS__", decks)
     script = script.replace("/* ASSISTANT */", agent)
+    script = script.replace("/* SAFETY */", read(SRC / "safety.js"))
     script = script.replace("/* REPLY_PARSER */", read(SRC / "parser.js"))
     script = script.replace("/* CHAT_MODE */", read(SRC / "chat.js"))
     script = parts(script, "ranked" if judge else "offline")

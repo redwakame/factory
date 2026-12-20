@@ -105,3 +105,13 @@ html:lang(en) #home .intro .lede{max-width:360px;line-height:1.48}
  #shareText{height:12.4em}
  .handout .pair{grid-template-columns:1fr}
 }
+
+/* One row, including the agent safety control, even on narrow views. */
+.matchTools .toolLinks{justify-content:space-evenly;gap:2px;container-type:inline-size}
+.matchTools .toolLinks button{font-size:.9rem;letter-spacing:0;gap:5px;padding-inline:3px}
+@container (max-width:400px){
+ html:lang(en) .toolLinks button,html:lang(en) .toolLinks #agentSafety{flex-direction:column;gap:4px;font-size:.82rem}
+}
+@container (max-width:325px){
+ .toolLinks button,.toolLinks #agentSafety{flex-direction:column;gap:4px;font-size:.82rem;flex:1}
+}

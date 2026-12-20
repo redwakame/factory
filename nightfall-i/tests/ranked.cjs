@@ -47,8 +47,8 @@ async function test(){
       if(calls===1){saved=auth;return route.abort()}
       assert.ok(saved===auth,'Lost start response created another capability');
       const data={...run};
-      if(calls===3)Object.assign(data,{attempts:1,receipt:'R-TEST',finished:Date.now(),
-        report:'Nightfall I | '+run.id+'\nSynthetic test letter'});
+      if(calls===3)Object.assign(data,{attempts:1,receipt:'R-1234567890ABCDEF0123',finished:Date.now(),
+        report:'Nightfall I | '+run.id+'\n測試用 / Synthetic test letter · 123456789ABC'});
       return route.fulfill({headers,json:data});
     });
     await p.goto(pageURL);
@@ -65,7 +65,7 @@ async function test(){
     await p.reload();
     await p.click('#enter');
     await p.waitForSelector('#stamp');
-    assert.ok((await p.innerText('#stamp')).includes('R-TEST'));
+    assert.ok((await p.innerText('#stamp')).includes('R-1234567890ABCDEF0123'));
     assert.equal(calls,3);
     assert.equal(unexpected+errors,0);
     console.log('PASS offline isolation, scored entry, retry and interrupted delivery recovery');
