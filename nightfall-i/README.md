@@ -48,13 +48,13 @@ The separate `ranked/` page requires a configured referee service. Enter a nickn
 
 第一代線上入口可直接選模式，也能按「選擇作品 I–VII」。可用方向鍵、Home 和 End 切換代別，按 Esc 回到第一代。選單不開局、不暫停已開始的計時，也不轉送暱稱、邀請或進度。初次開啟選單才載入封面。加上 `#series` 可直接檢視選單。
 
-- 第一代與[第二代《遺忘之城》加強版](../nightfall-ii/)支援繁中與英文，無須邀請。選第二代在原分頁開啟，只傳語言。III–VII 提供雙語介紹，點擊後另開原站繁中邀請版。既有挑戰、存檔與裁判各自獨立。
-- 難度是試評，操作量與交卷限制另列。英文導覽依場景重寫。第二代試玩使用獨立題本與試玩封印，各代新正式密語尚未啟用，請勿將正式密語、判定資料或邀請放進靜態檔。
+- 第一代與[第二代《遺忘之城》加強版](../nightfall-ii/ranked/)支援繁中與英文，無須邀請。選第二代會在原分頁開啟線上計分入口，只傳語言。也可下載[第二代離線版](../nightfall-ii/index.html)練習，進度與成績不會同步至裁判。III–VII 提供雙語介紹，點擊後另開原站繁中邀請版。各代分開存檔與計分。
+- 難度是試評，操作量與交卷限制另列。英文導覽依場景重寫。第二代線上計分需要相應的雲端裁判服務。請勿將正式密語、伺服器判定資料或私人邀請放進靜態檔。
 - 保留第一代原有的自包含離線版。線上選單從 `assets/` 載入本地封面，預覽時需一併提供該目錄。
 
-**Choosing a game.** Open **Browse games** from Nightfall I, or go to `ranked/?lang=en#series`. Use the arrow keys to explore, then press Esc to return. The guide is bilingual. Games I and II support both languages and both AI modes without an invitation. II opens in the same tab and only carries over your language. Games III–VII open on their original site and require an invitation. Browsing does not start a run or stop a clock already in progress.
+**Choosing a game.** Open **Browse games** from Nightfall I, or go to `ranked/?lang=en#series`. Use the arrow keys to explore, then press Esc to return. The guide is bilingual. Games I and II support both languages and both AI modes without an invitation. The scored edition of II opens in the same tab and carries over only your language. You can also download the [offline edition](../nightfall-ii/index.html) to practise. Offline progress and scores stay on your device. Games III–VII open on their original site and require an invitation. Browsing does not start a run or stop a clock already in progress.
 
-若要連同第二代試玩，請從倉庫根目錄啟動靜態伺服器，造訪 `/nightfall-i/ranked/?lang=zh#series`。若只檢查第一代，可從此目錄執行 `python3 -m http.server 8765 --bind 127.0.0.1`，再從同一台電腦開啟 `http://127.0.0.1:8765/ranked/?lang=zh` 或 `?lang=en`，可檢視入口及複製功能。此方式沒有計分服務。瀏覽器完整流程可使用下列測試或另接隔離的本機裁判。
+若要檢查前往第二代的連結，請從倉庫根目錄啟動靜態伺服器，造訪 `/nightfall-i/ranked/?lang=zh#series`。若只檢查第一代，可從此目錄執行 `python3 -m http.server 8765 --bind 127.0.0.1`，再從同一台電腦開啟 `http://127.0.0.1:8765/ranked/?lang=zh` 或 `?lang=en`，可檢視入口及複製功能。此方式沒有計分服務。瀏覽器完整流程可使用下列測試或另接隔離的本機裁判。
 
 ## 離線版試玩
 

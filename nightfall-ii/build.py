@@ -1,4 +1,4 @@
-"""Build one reproducible HTML file with local art and no third-party resources."""
+"""Build the offline and server-scored editions with local art and no third-party resources."""
 import argparse, base64, hashlib, json
 from pathlib import Path
 
@@ -15,7 +15,8 @@ def load(name):
     return json.loads((src / (name+'.json')).read_text())
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--review', type=Path, help='Also write a private judge client to this directory.')
+parser.add_argument('--review', type=Path, help='Build a separate localhost site for isolated tests.')
+judge = 'https://nightfall-judge.redwakame616.workers.dev'
 args = parser.parse_args()
 
 rooms = load('east') + load('west')
@@ -27,11 +28,15 @@ art = b64((assets/'series/city.webp').read_bytes())
 crest = b64((assets/'crest.svg').read_bytes())
 svg = (root/'assets/engravings.svg').read_text()
 css = (src/'style.css').read_text().replace('CITY_WEBP',art).replace('CREST_SVG',crest)
-def build(online):
+def build(api=None):
+    online = api is not None
     payload = {k:v for k,v in data.items() if k != 'checks' or not online}
     js = (src/'game.js').read_text()
     js = js.replace('/*CITY_DATA*/null', json.dumps(payload, ensure_ascii=False, separators=(',',':')).replace('<','\\u003c'))
-    connections = "'self'" if online else "'none'"
+    if online:
+        adapter = (src/'ranked.js').read_text()
+        js = js.replace('/*CITY_JUDGE*/null', '(' + adapter + ')(' + json.dumps(api) + ')')
+    connections = api if online else "'none'"
     return f'''<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {digest(css)}; script-src {digest(js)}; img-src data:; connect-src {connections}; base-uri 'none'; form-action 'none'; object-src 'none'">
@@ -48,10 +53,10 @@ def build(online):
 <noscript>請開啟 JavaScript。 Please enable JavaScript to play.</noscript>
 <script>{js}</script></body></html>
 '''
-(root/'index.html').write_text(build(False), encoding='utf-8')
-if args.review:
-    if args.review.resolve() == root:
-        parser.error('Choose a separate directory for private review.')
-    args.review.mkdir(parents=True, exist_ok=True)
-    (args.review/'index.html').write_text(build(True), encoding='utf-8')
-    (args.review/'offline.html').write_text(build(False), encoding='utf-8')
+out = args.review.resolve() if args.review else root
+if args.review and (out == root or root in out.parents):
+    parser.error('Use a separate directory for local testing.')
+(out/'ranked').mkdir(parents=True, exist_ok=True)
+(out/'index.html').write_text(build(), encoding='utf-8')
+api = 'http://127.0.0.1:8741' if args.review else judge
+(out/'ranked/index.html').write_text(build(api), encoding='utf-8')
