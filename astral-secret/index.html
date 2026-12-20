@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070f26">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="默選一幅星圖，四輪裡可以騙我一次。Can I find your constellation even if you lie once?">
+  <title>星圖讀心術 · Astral Secret</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/star.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./sky.js" defer></script>
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <canvas></canvas>
+    <div class="glimmers"></div>
+  </div>
+  <header>
+    <a class="lobby" href="https://play.muse-ai.cv/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      <span data-label="lobby">遊戲大廳</span>
+    </a>
+    <nav aria-label="遊戲選單">
+      <button type="button" id="help" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.55 2.55 0 1 1 4 2.1c-1.1.8-1.5 1.1-1.5 2.4M12 16.4v.1"/>
+        </svg>
+        <span data-label="help">玩法</span>
+      </button>
+      <button type="button" id="language" lang="en">English</button>
+    </nav>
+  </header>
+  <main id="astral-secret">
+    <h1 class="sr-only">星圖讀心術</h1>
+    <div class="mast">
+      <div class="ornament" aria-hidden="true"><span>ASTRAL SECRET</span></div>
+      <h2 tabindex="-1">星圖讀心術</h2>
+      <p id="hint"></p>
+    </div>
+    <div class="field"></div>
+    <div class="actions"></div>
+    <div role="status" aria-live="polite" class="sr-only"></div>
+    <noscript>請啟用 JavaScript 後再玩。 Please enable JavaScript to play.</noscript>
+  </main>
+  <dialog id="rules" aria-labelledby="rule-title">
+    <div class="ornament" aria-hidden="true"><span>ASTRAL SECRET</span></div>
+    <h2 id="rule-title" data-label="help">玩法</h2>
+    <ol id="steps"></ol>
+    <p data-label="privacy"></p>
+    <form method="dialog"><button type="submit" class="primary" data-label="close" autofocus>知道了</button></form>
+  </dialog>
+</body>
+</html>
