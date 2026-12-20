@@ -558,7 +558,6 @@
       case 'shield':note(0,560,.41,.135,'sine',1750);chime([76,83],.09,'bell',.56);break;
       case 'taxi':chime([62,66],.016,'reed',.32,.17);note(.185,hz(69),.21,.17,'reed');break;
       case 'reverse':note(0,810,.18,.17,'triangle',260);note(.139,260,.285,.21,'triangle',810);break;
-      case 'flight':hit(0,1680,.52,.34);note(0,210,.65,.17,'triangle',1220);break;
       case 'gift':hit(0,4800,.13,.18);chime([72,79,88],.09,'piano',.44);break;
       case 'redlight':chime([71,71],.145,'reed',.155,.155);break;
       case 'star':chime([86,93,98],.048,'bell',.44,.132);break;

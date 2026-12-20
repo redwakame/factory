@@ -95,11 +95,11 @@
       },
       {
         title: ['會開花的牆', 'A Wall in Bloom'],
-        story: ['你在老街的土牆上畫滿九重葛，鄰居天天來澆花。有人提議辦畫展，外地畫廊也寄來邀請。', 'Your painted bougainvillea looks so real that neighbors keep watering the wall. The street wants an art fair, and a gallery invites you abroad.'],
+        story: ['你在老街的土牆上畫滿九重葛，鄰居天天來澆花。街坊想辦畫展，孩子們則捧來遙控雙骰，想請你畫一條跳格子的小路。', 'Neighbors keep watering the bougainvillea you painted on a wall. The locals want an art fair. The kids bring you precision dice and ask for a hopscotch course.'],
         dog: ['難怪這些花聞起來像顏料！', 'No wonder those flowers smell like paint!'],
         choices: [
           {label: ['在老街辦畫展', 'Host a street show'], effect: 'boom', amount: 3},
-          {label: ['飛去參展', 'Fly to the gallery'], effect: 'flight', amount: 1}
+          {label: ['畫跳格子小路', 'Paint a hopscotch course'], effect: 'taxi', amount: 1}
         ]
       },
       {
@@ -167,11 +167,11 @@
       },
       {
         title: ['鸛鳥的旅行照', 'A Stork’s Eye View'],
-        story: ['一隻白鸛叼走你的迷你相機，落在路克索機場。航空公司想買下這趟空拍的照片。', 'A stork takes your tiny camera on a flight to Luxor Airport. An airline wants to buy the aerial shots.'],
+        story: ['一隻白鸛叼走你的迷你相機，沿著路克索拍了一圈。旅遊雜誌想刊登這組空拍照，開出授權費或交換卡讓你挑。', 'A stork borrows your tiny camera and snaps a bird’s-eye view of Luxor. A travel magazine offers you cash or an item swap card for the photos.'],
         dog: ['白鸛拍照會喊看鏡頭嗎？', 'Does the stork tell everyone to smile?'],
         choices: [
           {label: ['收照片授權費', 'License the photos'], effect: 'cash', amount: 530},
-          {label: ['換一張機票', 'Trade for a ticket'], effect: 'flight', amount: 1}
+          {label: ['用照片換交換卡', 'Trade the shots for a swap card'], effect: 'swap', amount: 1}
         ]
       },
       {
@@ -194,10 +194,10 @@
       },
       {
         title: ['日出後的熱氣球', 'Up with the Sun'],
-        story: ['清晨，熱氣球飛越路克索的田野。你抓準神殿石柱染上金光的瞬間按下快門，才想起忘了裝底片。', 'Your balloon drifts over the fields of Luxor at dawn. You catch the temple columns in perfect golden light, then remember you forgot the film.'],
+        story: ['熱氣球飛過路克索，神殿石柱剛染上金光，你卻忘了裝底片。你可以請地勤用路障圍出降落區，或先折返拿底片。', 'Sunlight spills over the temple columns below your balloon in Luxor. You forgot the film! Ask the crew to cordon off a landing site or turn back for the film.'],
         dog: ['底片沒裝，眼睛有拍到！', 'My eyes got the shot, at least!'],
         choices: [
-          {label: ['繼續往前飛', 'Fly on'], effect: 'flight', amount: 1},
+          {label: ['圍出降落區', 'Mark out a landing site'], effect: 'barrier', amount: 1},
           {label: ['折返補拍', 'Go back for the shot'], effect: 'reverse', amount: 2}
         ]
       },
@@ -211,11 +211,11 @@
         ]
       },
       {
-        title: ['空運芒果', 'Mangoes on the Move'],
-        story: ['芒果大豐收，果園想把最甜的一批送到外地。飛機等著出發，兩個禮籃還沒裝好。', 'A bumper mango crop needs shipping. The orchard has a spare seat on a cargo flight and two gift baskets left to fill.'],
-        dog: ['芒果坐飛機也要繫安全帶嗎？', 'Do mangoes need seat belts too?'],
+        title: ['芒果專車', 'Mangoes on the Move'],
+        story: ['芒果大豐收，果農拿出一組遙控雙骰，請你幫貨車安排沿路送貨的站點。旁邊還有兩個禮籃等著裝滿。', 'It’s a bumper mango harvest. The grower hands you precision dice to plan the truck’s stops. Two gift baskets still need filling, too.'],
+        dog: ['貨車聞起來像一大杯芒果汁！', 'That truck smells like a giant smoothie!'],
         choices: [
-          {label: ['搭機護送芒果', 'Escort the shipment'], effect: 'flight', amount: 1},
+          {label: ['安排送貨站點', 'Plan the delivery stops'], effect: 'taxi', amount: 1},
           {label: ['留下來裝果籃', 'Pack two baskets'], effect: 'gift', amount: 2}
         ]
       },
@@ -397,9 +397,9 @@
       },
       {
         title: ['路克索的第一道光', 'First Light in Luxor'],
-        story: ['清晨你幫熱氣球隊拉住繫繩。最後一顆氣球升空前，駕駛把一張飛行券遞給你。', 'At dawn you hold a tether for a Luxor balloon crew. Just before liftoff the pilot hands you a flight ticket.'],
-        dog: ['剛剛拉氣球，現在換牠載我！', 'That balloon owes me a ride!'],
-        choices: [{label: ['收下飛行券', 'Take the ticket'], effect: 'flight', amount: 1}]
+        story: ['你幫路克索的熱氣球隊解開打結的繫繩。駕駛送你一張指定轉移卡：「下次倒楣鬼來纏你，就換牠去纏別人！」', 'You untangle a balloon crew’s ropes in Luxor. The pilot hands you a Pass the Jinx card. “Next time Jinx tags along, send him to someone else!”'],
+        dog: ['繩結解開了，霉運也能解？', 'Does that work on bad luck, too?'],
+        choices: [{label: ['收下指定轉移卡', 'Pocket the card'], effect: 'transfer', amount: 1}]
       },
       {
         title: ['比鬧鐘更準時', 'The Dawn Patrol'],

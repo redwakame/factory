@@ -669,12 +669,6 @@
       ['這叫戰術性回頭。','A tactical U-turn.'],
       ['回頭找剛剛那家甜點。','Back to that pastry shop.']
     ],
-    flight: [
-      ['耳朵張開，準備起飛！','Ears out for takeoff!'],
-      ['巴黎的屋頂歸我了。','I call dibs on the rooftops.'],
-      ['地圖上的直線最好走。','I prefer a straight line.'],
-      ['機上餐幾點送？','When’s the in-flight meal?']
-    ],
     gift: [
       ['我聞得出來，有驚喜！','I smell a surprise!'],
       ['禮物給你，盒子歸我。','Keep it. I want the box.'],
@@ -876,12 +870,6 @@
       ['商隊掉頭，換條商路。','Turn the caravan around!'],
       ['剛才聞到烤餅，回頭！','I smelled flatbread. Turn back!']
     ],
-    flight: [
-      ['耳朵張開，飛越金字塔！','Ears out! Over the pyramids!'],
-      ['老城的屋頂都歸我了。','I call dibs on the old city’s rooftops.'],
-      ['走空路，沙丘不擋路。','No dunes to dodge up here.'],
-      ['從空中看沙丘像麵包耶。','The dunes look like buns from here.']
-    ],
     gift: [
       ['寶箱就在沙子底下！','Treasure under the sand!'],
       ['寶物給你，金盒子歸我。','Keep the treasure. I want the gold box.'],
@@ -1070,12 +1058,6 @@
       ['剛才的暖簾還沒鑽過。','I missed a shop curtain to sneak under.'],
       ['改搭反方向的環狀線。','Switching to the other loop train.'],
       ['回去買剛才那盒車站便當。','Back for that station bento.']
-    ],
-    flight: [
-      ['追著櫻花飛，耳朵借我當翅膀！','Ears up! Flying with the petals!'],
-      ['飛過京都的屋瓦，真美。','Kyoto’s tiled roofs look lovely below.'],
-      ['這趟航班連新幹線也追不上。','Even the bullet train can’t catch this flight!'],
-      ['睡醒就能到，這張票真好。','A ticket straight to nap time.']
     ],
     gift: [
       ['這包是奈良的鹿仙貝嗎？','Deer crackers from Nara?'],

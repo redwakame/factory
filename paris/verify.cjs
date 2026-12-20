@@ -69,7 +69,7 @@ for(const rules of [Egypt,Japan]){
 const actors={};
 require('node:vm').runInNewContext(require('node:fs').readFileSync(
   require('node:path').join(__dirname,'mascots.js'),'utf8'),{window:actors});
-const reactions='chance fate barrier blocked taxi sweep bail keeper upgrade transfer receive summon summoned landmark swap swapped steal stolen fizzle shield reverse flight gift luck jinx jail rent fee build buy release redlight'.split(' ');
+const reactions='chance fate barrier blocked taxi sweep bail keeper upgrade transfer receive summon summoned landmark swap swapped steal stolen fizzle shield reverse gift luck jinx jail rent fee build buy release redlight'.split(' ');
 for(let id=0;id<4;id++){
   const outfits=new Set();
   for(const {chapter} of chapters){
@@ -693,7 +693,7 @@ test('declining an upgrade and insufficient cash leave the property unchanged',(
 });
 
 test('shop purchases charge once, reject invalid items and require exact funds',()=>{
-  assert.equal(Object.keys(prices).length,11);
+  assert.equal(Object.keys(prices).length,10);
   assert.ok(prices.transfer>0);
   for(const [key,price] of Object.entries(prices)){
     const g=clean(), p=g.active;
@@ -876,22 +876,24 @@ test('lucky players evade red-light penalties and fate arrests; Jinx has a 65% a
 });
 
 test('Jinx fizzles eligible actions below 20% only after validation, preserving the item',()=>{
-  const moves=[['barrier',1],['reverse'],['flight',1],['gift'],['swap',1,'gift','taxi'],['steal',1,null,'gift']];
+  const moves=[['barrier',1],['reverse'],['gift'],['swap',1,'gift','taxi'],['steal',1,null,'gift']];
   for(const move of moves)for(const roll of [.199,.2]){
     const g=clean();
     g.bless('jinx');
     g.rng=()=>roll;
     const snapshot=JSON.stringify(g.players);
-    assert.equal(g.use('barrier',0),false);
+    assert.equal(g.use('barrier',13),false);
     assert.equal(g.use('swap',1,'swap','gift'),false);
     assert.equal(g.use('steal',0,null,'gift'),false);
-    assert.equal(g.use('flight',0),false);
     assert.equal(g.used,false);
     assert.ok(g.use(...move));
     assert.ok(g.used);
     assert.ok(g.canUse('sweep'));
     assert.equal(g.logs[0].category==='fizzle',roll<.2);
     if(roll<.2){
+      const [zh,en]=g.logs[0].text;
+      assert.match(zh,/倒楣鬼.*20%.*沒扣.*下回合/);
+      assert.match(en,/Jinx.*20%.*kept.*next turn/);
       assert.equal(JSON.stringify(g.players),snapshot);
       assert.equal(g.blocks.size,0);
       assert.equal(g.backwards,false);
@@ -995,7 +997,7 @@ test('each seat keeps its own direction until a second Reverse, including wraps 
     g.road.clear();
     assert.ok(g.backwards);
     assert.ok(g.players.every(q=>q.backwards===(q===p)));
-    assert.equal(g.targets()[0],38);
+    assert.equal(g.targets()[0],39);
     assert.ok(g.use('barrier',38));
     assert.deepEqual(g.roll(),[38]);
     assert.ok(g.land()&&g.decide(false));
@@ -1012,7 +1014,7 @@ test('each seat keeps its own direction until a second Reverse, including wraps 
   }
 });
 
-test('reverse routes stay consistent through precision dice, flight, obstacles and jail',()=>{
+test('reverse routes stay consistent through precision dice, obstacles and jail',()=>{
   const g=clean(),p=g.active;
   assert.ok(g.use('reverse'));
   assert.deepEqual(g.roll(),[39,38]);
@@ -1023,17 +1025,11 @@ test('reverse routes stay consistent through precision dice, flight, obstacles a
   assert.ok(g.land()&&g.decide(false));
   sameSeatAgain(g);
   g.road.clear();
-  assert.ok(g.use('flight',1));
-  assert.deepEqual(g.roll(),[9,8]);
-  assert.ok(g.land()&&g.decide(false));
-  sameSeatAgain(g);
-  g.road.clear();
-  g.blocks.set(9,2);
-  g.blocks.set(6,3);
+  g.blocks.set(34,2);
+  g.blocks.set(31,3);
   assert.ok(g.use('sweep'));
-  assert.deepEqual([...g.blocks.keys()],[9]);
-  g.blocks.delete(9); // Keep the clockwise route to the market clear for the other seats.
-  assert.deepEqual(g.roll(),[7,6]);
+  assert.deepEqual([...g.blocks.keys()],[34]);
+  assert.deepEqual(g.roll(),[32,31]);
   assert.ok(g.land()&&g.decide(false));
   sameSeatAgain(g);
   g.arrest();
@@ -1058,10 +1054,57 @@ test('a CPU already moving counterclockwise can turn clockwise to avoid a hotel'
   assert.deepEqual(g.ahead(2),[1,2]);
 });
 
+test('blocks underfoot let all occupants leave and stop only the next arrival',()=>{
+  for(const seat of [0,1,2,3])for(const dir of [-1,1])for(const tile of board){
+    const g=clean();
+    g.turn=seat;
+    const p=g.active,here=tile.i;
+    for(const q of g.players){q.pos=here;q.backwards=dir<0;}
+    assert.ok(g.targets().includes(here));
+    assert.ok(g.use('barrier',here));
+    assert.equal(g.blocks.get(here),seat);
+    assert.equal(p.barrier,1);
+    assert.equal(g.targets().includes(here),false);
+    assert.equal(g.use('barrier',here),false);
+    assert.equal(p.barrier,1);
+    assert.equal(p.cash,8000);
+    assert.equal(g.phase,'roll');
+    assert.deepEqual(g.roll(),[wrap(here+dir),wrap(here+2*dir)]);
+    assert.equal(g.blocks.get(here),seat);
+    // Everyone sharing the square can leave, even at the four-player start.
+    g.finish();
+    g.next();
+    assert.deepEqual(g.route(2),[wrap(here+dir),wrap(here+2*dir)]);
+    g.active.pos=wrap(here-dir);
+    assert.deepEqual(g.roll(),[here]);
+    assert.ok(g.land());
+    assert.equal(g.blocks.has(here),false);
+    assert.equal(g.logs.filter(e=>e.category==='blocked').length,1);
+    assert.equal(g.route(2).length,2);
+  }
+});
+
+test('CPUs use a block underfoot on their own property, like the human player',()=>{
+  for(const easy of [true,false])for(const seat of [1,2,3]){
+    const g=clean(36,easy);
+    g.turn=seat;
+    const p=g.active;
+    p.pos=plot;
+    p.taxi=p.gift=0;
+    g.rng=()=>.5;
+    g.estate[plot].owner=seat;
+    assert.equal(g.cpuPrepare(),0);
+    assert.equal(g.blocks.get(plot),seat);
+    assert.equal(p.barrier,1);
+    assert.equal(g.roll().length,8);
+    assert.ok(g.blocks.has(plot));
+  }
+});
+
 test('player blocks stop even the placer, settle the destination once and expire',()=>{
   const g=clean(), p=g.active;
   const inventory=p.barrier;
-  for(const i of [0,13,39,-1,40,2.5])assert.equal(g.use('barrier',i),false);
+  for(const i of [13,39,-1,40,2.5])assert.equal(g.use('barrier',i),false);
   g.road.set(1,'barrier');
   assert.equal(g.use('barrier',1),false);
   assert.equal(p.barrier,inventory);
@@ -1091,8 +1134,8 @@ test('jail relocation, release options and one skipped turn',()=>{
     assert.equal(p.pos,20);
     assert.equal(p.jail,1);
     assert.equal(g.roll(),false);
-    assert.equal(g.canUse('flight'),false);
-    assert.equal(g.use('flight',0),false);
+    assert.equal(g.canUse('barrier'),false);
+    assert.equal(g.use('barrier',20),false);
     assert.equal(g.release('ticket'),false);
     p.bail=1;
     p.cash=449;
@@ -1111,19 +1154,46 @@ test('jail relocation, release options and one skipped turn',()=>{
   }
 });
 
-test('flying skips crossings, mystery gift supplies two items, shields stay automatic',()=>{
-  for(const district of [1,2,3]){
-    const g=clean(),p=g.active;
-    const {cash,flight}=p;
-    for(const bad of [0,4,-1,1.5])assert.equal(g.use('flight',bad),false);
-    assert.ok(g.use('flight',district));
-    assert.equal(p.pos,district*10);
-    assert.equal(p.flight,flight-1);
-    assert.equal(p.cash,cash);
-    assert.equal(p.totals.lap,0);
-    assert.ok(g.use('gift'));
-    assert.ok(g.roll(3));
+test('no flights in inventory, market, loot, actions or decks',()=>{
+  for(const easy of [true,false]){
+    const g=clean(36,easy);
+    for(const p of g.players)assert.ok(!Object.hasOwn(p,'flight'));
+    assert.ok(!Object.hasOwn(prices,'flight'));
+    assert.equal(g.canUse('flight'),false);
+    assert.equal(g.use('flight',1),false);
+    landOn(g,shop);
+    assert.equal(g.decide('flight'),false);
   }
+  for(const card of [...events.chance,...events.fate]){
+    for(const c of card.choices)assert.notEqual(c.effect,'flight');
+  }
+});
+
+test('each gift outcome gives a pair, including Spirit Calls only for the Beginner player',()=>{
+  for(const easy of [true,false])for(const seat of [0,1,2,3]){
+    const pool=Object.keys(prices).filter(k=>k!=='gift');
+    if(easy&&seat===0)pool.push('summon');
+    assert.equal(pool.length,(easy&&seat===0)?10:9);
+    const seen=new Set();
+    for(let i=0;i<pool.length;i++){
+      const g=clean(36,easy);
+      g.turn=seat;
+      const p=g.active,before={...p};
+      g.rng=()=>(i+.5)/pool.length;
+      assert.ok(g.use('gift'));
+      const reward=pool.find(k=>p[k]===before[k]+2);
+      assert.ok(reward);
+      seen.add(reward);
+      for(const k of ['summon',...Object.keys(prices)])assert.equal(p[k],before[k]+(k===reward?2:k==='gift'?-1:0));
+      assert.equal(p.cash,before.cash);
+      assert.equal(g.logs[0].category,'gift');
+      assert.ok(g.logs[0].text.every(t=>t.includes('× 2')));
+    }
+    assert.deepEqual(seen,new Set(pool));
+  }
+});
+
+test('mystery gift supplies two items, shields stay automatic',()=>{
   const g=clean(), p=g.active;
   const inventory=()=>Object.keys(prices).reduce((n,key)=>n+p[key],0);
   p.shield=1;
@@ -1158,7 +1228,7 @@ test('two randomized opening spirits, one pickup, roadworks and a red light, wit
     for(const kind of ['chance','fate']){
       const tile=tiles(kind)[0];
       for(let i=tile.district*10+1;i<tile.i;i++){
-        assert.equal(old.has(i),false,'the opening flight to '+kind+' should have a clear approach');
+        assert.equal(old.has(i),false,'the opening approach to '+kind+' should be clear');
       }
     }
     spots.add(gift.i);gifts.add(gift.kind);
@@ -1576,8 +1646,8 @@ test('one beginner decision covers all hostile cards, including fallback roadblo
   }
 });
 
-test('beginner odds cover gifts, precision dice, defensive sweeps, reversing and flight',()=>{
-  for(const seat of [1,2,3])for(const action of ['gift','taxi','sweep','reverse','flight'])for(const roll of [.2499,.25]){
+test('beginner odds cover gifts, precision dice, defensive sweeps and reversing',()=>{
+  for(const seat of [1,2,3])for(const action of ['gift','taxi','sweep','reverse'])for(const roll of [.2499,.25]){
     const g=clean(36,true);
     g.turn=seat;
     const p=g.active;
@@ -1587,7 +1657,6 @@ test('beginner odds cover gifts, precision dice, defensive sweeps, reversing and
     if(action==='taxi')g.estate[plot]={owner:seat,level:3,kind:'hotel'};
     else g.estate[plot]={owner:0,level:3,kind:'hotel'};
     if(action==='sweep')g.blocks.set(plot,0);
-    if(action==='flight')p.reverse=0;
     let draws=0;
     g.rng=()=>draws++===0?roll:.99;
     const act=roll>=.25;
@@ -1892,29 +1961,16 @@ test('roadblocks before the halfway point or Start cannot count spaces beyond th
   }
 });
 
-test('flying or being sent to jail never substitutes for walking to a checkpoint',()=>{
-  for(const how of ['flight','arrest']){
-    const g=clean(),p=g.active;
-    if(how==='flight')assert.ok(g.use('flight',2));
-    else{
-      g.arrest();
-      assert.ok(g.release('wait'));
-    }
-    assert.equal(p.pos,20);
-    assert.equal(p.lapReady,false);
-    travel(g,10,30);
-    travel(g,10,0);
-    assert.equal(p.cash,8000);
-    assert.equal(p.totals.lap,0);
-  }
+test('being sent to jail never substitutes for walking to a checkpoint',()=>{
   const g=clean(),p=g.active;
-  travel(g,10,10);
-  travel(g,10,20);
-  sameSeatAgain(g);
-  assert.ok(g.use('flight',0));
+  g.arrest();
+  assert.ok(g.release('wait'));
+  assert.equal(p.pos,20);
+  assert.equal(p.lapReady,false);
+  travel(g,10,30);
+  travel(g,10,0);
   assert.equal(p.cash,8000);
   assert.equal(p.totals.lap,0);
-  assert.ok(p.lapReady);
 });
 
 test('spirit scoring and actual payouts agree on halfway eligibility in both directions',()=>{
@@ -1940,9 +1996,9 @@ test('a reverse opening can buy the seventh lot after crossing Start on round si
   // Follow the main road, with a seed that avoids the different card spaces
   // in each chapter. All three would be short of cash without the bonus.
   const {seed,positions,prices:costs,cash}={
-    paris:{seed:40, positions:[28,25,17,11,7,38,33],prices:[1500,1250,1400,900,850,1250,1100],cash:2790},
-    egypt:{seed:476,positions:[32,21,16,9,3,37,31],prices:[1550,1450,1050,1550,1050,900,1200],cash:2495},
-    japan:{seed:320,positions:[32,28,21,12,9,39,36],prices:[1550,1500,1450,1250,1550,800,1350],cash:1900}
+    paris:{seed:413,positions:[34,25,19,11,6,36,32],prices:[1450,1250,1300,900,1300,1350,1550],cash:2450},
+    egypt:{seed:525,positions:[31,27,21,13,9,39,32],prices:[1200,1150,1450,800,1550,800,1550],cash:2850},
+    japan:{seed:455,positions:[29,21,15,6,5,38,37],prices:[1050,1450,1500,1300,950,1250,900],cash:2400}
   }[chapter];
   const g=new Game(seeded(seed)),p=g.active;
   assert.ok(g.use('reverse'));
@@ -2052,6 +2108,37 @@ test('both card decks and every option, invalid/repeated choice and sold-out lan
           default:assert.equal(p[effect],old+amount);
         }
       }
+    }
+  }
+});
+
+test('one payment pairs both ledger entries with the correct tile, payer and owner',()=>{
+  const g=clean();
+  g.turn=2;
+  const payer=g.players[2],me=g.players[0],other=g.players[1];
+  const toll=24,stay=26;
+  Object.assign(g.estate[toll],{owner:0,level:3,landmark:true,kind:'hotel'});
+  Object.assign(g.estate[stay],{owner:1,level:2,kind:'cafe'});
+  const before=g.players.map(p=>p.cash);
+  const a=g.rent(toll,3),b=g.rent(stay);
+  g.charge(stay,true);
+  assert.equal(g.logs.length,0);
+  g.charge(toll,true);
+  g.charge(stay);
+  assert.equal(me.cash,before[0]+a);
+  assert.equal(other.cash,before[1]+b);
+  assert.equal(payer.cash,before[2]-a-b);
+  const receipts=g.logs.filter(e=>e.category==='rent').reverse();
+  assert.equal(receipts.length,2);
+  for (const [index,i,owner,amount,kind] of [[0,toll,0,a,'Crown toll'],[1,stay,1,b,'Landing rent']]) {
+    const receipt=receipts[index],t=receipt.transfer;
+    assert.deepEqual([t.payer,t.owner,t.i,t.amount,t.kind[1]],[2,owner,i,amount,kind]);
+    const debit=g.logs.find(e=>e.category==='fee'&&e.transfer===t);
+    assert.equal(receipt.delta,amount);
+    assert.equal(debit.delta,-amount);
+    for(const lang of [0,1])for(const entry of [debit,receipt]){
+      const text=entry.text[lang];
+      for(const label of ['#'+(i+1),payer.name[lang],g.players[owner].name[lang],t.kind[lang],t.site[lang]])assert.ok(text.includes(label),text);
     }
   }
 });
