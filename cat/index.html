@@ -41,6 +41,13 @@
   </header>
 
   <main>
+    <button id="sound" type="button" aria-pressed="true" aria-label="遊戲音效" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+        <path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+        <path class="muted" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+    </button>
     <div class="scene" aria-hidden="true">
       <svg id="kitten" viewBox="0 0 520 308" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -264,23 +271,20 @@
           </label>
           <label>
             <input type="radio" name="invite" value="friend" id="inviteFriend">
-            <span data-en="Invite a friend">邀朋友抽牌</span>
+            <span data-en="Invite only">只邀朋友抽牌</span>
           </label>
         </div>
         <p id="destination" aria-live="polite"></p>
         <div class="share">
           <button id="nativeShare" hidden>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg>
-            <span data-en="Share">分享</span>
+            <span data-en="Share…">系統分享</span>
           </button>
-          <button id="copy">
-            <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 4q0-1-2-1H5q-2 0-2 2v9q0 2 2 2"/></svg>
-            <span data-en="Copy">複製文字</span>
-          </button>
+          <a id="line" target="_blank" rel="noopener noreferrer" data-en="LINE">LINE</a>
+          <a id="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
           <a id="post" target="_blank" rel="noopener noreferrer" data-en="Post on X">分享到 X</a>
         </div>
-        <p id="copyStatus" role="status"></p>
-        <pre id="shareText" hidden></pre>
+        <p id="shareStatus" role="status"></p>
         <a id="follow" href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3h5.9l5.5 7.3L19.8 3H22l-7.6 8.6L22 22h-5.9l-6-7.9L3.3 22H1l8-9.3L2 3Zm3.2 1.6L17 20.4h1.9L7 4.6H5.2Z"/></svg>
           <span data-en="Follow @adarobot666">追蹤 @adarobot666</span>

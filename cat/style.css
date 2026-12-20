@@ -94,9 +94,21 @@ header {
   border-radius: 2px;
   background: currentColor;
 }
+#sound {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  z-index: 2;
+  border: 1px solid #ffdd9b61;
+  border-radius: 50%;
+  color: var(--gold);
+  background: #221f46df;
+}
+#sound[aria-pressed="false"] { color: var(--secondary); }
+#sound[aria-pressed="false"] .waves, #sound[aria-pressed="true"] .muted { display: none; }
 #help { margin-right: -6px; }
 #help svg { width: 24px; }
-main { width: var(--size); margin-block: auto; text-align: center; padding: 16px 0; }
+main { position: relative; width: var(--size); margin-block: auto; text-align: center; padding: 16px 0; }
 .scene { width: min(100%, 460px); margin: 0 auto; }
 #kitten { width: 100%; height: auto; display: block; }
 .head, .tail, .left-paw, .right-paw, .orb-star, .eyes { transform-box: fill-box; transform-origin: center bottom; }
@@ -341,18 +353,9 @@ h1::after { transform: scaleX(-1); }
 .invite-options input:checked + span::before { background: currentColor; box-shadow: 0 0 6px #efae6f; }
 .invite-options input:focus-visible + span { outline: 2px solid white; outline-offset: 2px; }
 #destination { color: var(--secondary); font-size: 15px; margin: 10px 0; text-wrap: balance; }
-.share { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
 .share > * { background: #393266; border: 1px solid #b99be37a; font-size: 15px; font-weight: 600; }
-#shareText {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: 16px/1.55 system-ui, sans-serif;
-  text-align: left;
-  user-select: text;
-  -webkit-user-select: text;
-  margin: 0;
-}
-#copyStatus:not(:empty), #dailyNotice:not(:empty), #storageNotice { color: var(--gold); margin: 10px 0; font-size: 14px; }
+#nativeShare[hidden] ~ #post { grid-column: 1 / -1; }
+#shareStatus:not(:empty), #dailyNotice:not(:empty), #storageNotice { color: var(--gold); margin: 10px 0; font-size: 14px; }
 #follow { color: var(--gold); margin-top: 6px; font-weight: 650; }
 #follow svg { width: 17px; }
 .paint-invite {
@@ -434,7 +437,6 @@ dialog li::marker { color: var(--gold); }
   .invite-options span { font-size: 15px; }
   .share > * { gap: 4px; font-size: 15px; }
   .share svg { width: 17px; }
-  #copy svg { display: none; }
   .credit { column-gap: 8px; font-size: 12px; }
 }
 @media (min-width: 640px) {
@@ -448,6 +450,7 @@ dialog li::marker { color: var(--gold); }
   header { padding-block: 2px; }
   main { display: grid; width: min(100%, 900px); grid-template-columns: 34% minmax(0, 1fr); align-items: center; gap: 8px 18px; padding-block: 8px; }
   .scene { grid-row: span 3; }
+  #sound { left: 0; right: auto; top: 0; }
   .heading, [data-state="result"] .heading { margin: 0; }
   h1 { font-size: 25px; gap: 8px; }
   h1::before, h1::after { width: 24px; }
