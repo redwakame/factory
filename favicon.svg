@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1B2340"/>
-  <circle cx="32" cy="34" r="22" fill="#E9B44C" opacity=".18"/>
-  <rect x="12" y="30" width="40" height="22" rx="3" fill="#7A4A22" stroke="#3E2612" stroke-width="2"/>
-  <path d="M10 31c0-11 10-17 22-17s22 6 22 17z" fill="#A56A33" stroke="#3E2612" stroke-width="2"/>
-  <rect x="20" y="16" width="4" height="36" fill="#E9B44C" opacity=".85"/>
-  <rect x="40" y="16" width="4" height="36" fill="#E9B44C" opacity=".85"/>
-  <rect x="28" y="28" width="8" height="9" rx="2" fill="#E9B44C"/>
+  <defs>
+    <linearGradient id="gold"><stop stop-color="#d17b2e"/><stop offset=".35" stop-color="#fff4a7"/><stop offset="1" stop-color="#eda337"/></linearGradient>
+    <linearGradient id="silk" x2="0" y2="1"><stop stop-color="#ff6042"/><stop offset="1" stop-color="#90172a"/></linearGradient>
+  </defs>
+  <g stroke="url(#gold)" stroke-width="3" fill="url(#silk)">
+    <path d="M5 27q0-15 14-15h26q14 0 14 15v25a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/>
+    <path d="M4 30h56M18 12q-4 4-4 15v28m32-43q4 4 4 15v28" fill="none"/>
+    <circle cx="32" cy="33" r="10" fill="#f4ae42"/>
+  </g>
+  <path fill="#461728" d="M30 34a4 4 0 1 1 4 0l1 5h-6z"/>
+  <path fill="#fff8cb" d="m50 1 2.6 7.4L60 11l-7.4 2.6L50 21l-2.6-7.4L40 11l7.4-2.6z"/>
 </svg>

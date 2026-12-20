@@ -351,6 +351,7 @@
     anim = anim || {};
     const previous = el.options.contains(document.activeElement) ? document.activeElement : null;
     el.options.innerHTML = '';
+    el.options.classList.toggle('kittens', puzzle.bankId === 1 || puzzle.bankId === 2);
     el.options.classList.toggle('two-col', puzzle.options.length === 4);
     const finished = state.finished;
     puzzle.options.forEach(function (opt) {

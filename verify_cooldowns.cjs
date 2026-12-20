@@ -26,7 +26,7 @@ async function verify(browser) {
         '<iframe width="320" height="360" sandbox src="' + url + '"></iframe>'});
     }
     const file = new URL(src).pathname.slice(new URL(url).pathname.length) || 'index.html';
-    if (!src.startsWith(url) || !/^[\w.-]+\.(html|css|js|svg|png|webmanifest)$/.test(file)) {
+    if (!src.startsWith(url) || !/^[\w.-]+\.(html|css|js|svg|png|webp|webmanifest)$/.test(file)) {
       errors.push('非預期請求 ' + src);
       return route.abort();
     }

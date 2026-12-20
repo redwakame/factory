@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>謎匣｜推理闖關</title>
 <meta name="description" content="每關三次機會，循著線索解開謎匣。你能一眼看穿，點亮所有燈籠嗎？">
-<meta name="theme-color" content="#1B2340">
+<meta name="theme-color" content="#0b193b">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://redwakame.github.io/factory/">
@@ -75,31 +75,8 @@
 
   <section class="puzzle" id="puzzleView" hidden>
     <div class="puzzle-head">
-      <svg class="ornaments" viewBox="0 0 600 124" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <radialGradient id="silk"><stop stop-color="#ffce68"/><stop offset=".6" stop-color="#ef6935"/><stop offset="1" stop-color="#a52222"/></radialGradient>
-          <radialGradient id="aura"><stop stop-color="#ffa94e" stop-opacity=".46"/><stop offset="1" stop-color="#f96c3e" stop-opacity="0"/></radialGradient>
-          <g id="lantern">
-            <circle r="64" fill="url(#aura)"/>
-            <path d="M0-100V48m-3-14v12m6-12v12" stroke="#d8ac60" stroke-width="1.6"/>
-            <path d="M-10-23h20v46h-20z" fill="#743322" stroke="#fac766"/>
-            <rect x="-22" y="-20" width="44" height="40" rx="17" fill="url(#silk)" stroke="#ffac62"/>
-            <path d="M-8-20Q-23 0-8 20m16-40Q23 0 8 20M0-20v40M-22 0h44" fill="none" stroke="#8b2820" stroke-opacity=".45"/>
-            <path d="M-13-19h26m-26 38h26" stroke="#ffd674" stroke-width="2"/>
-            <circle cy="29" r="3.5" fill="#f06535"/>
-          </g>
-          <g id="sky">
-            <path d="M0 108 42 83 67 97 132 65 210 113 280 104 322 124H0Z" fill="#333a59"/>
-            <path d="M0 86 30 98 89 73 162 112 188 102 275 124H0Z" fill="#252c49"/>
-            <path d="M0 86 30 98 89 73 162 112 188 102 275 124" stroke="#dcaa59" stroke-opacity=".38" fill="none"/>
-            <path d="M25 52q-7-6-13 0h-15m141 33h50q13 0 12-8t-14-2q-8-11-18 2h-19" fill="none" stroke="#ebc889" stroke-opacity=".45"/>
-            <path d="m114 29 2 5 5 2-5 2-2 5-2-5-5-2 5-2zm66-17 1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#f3c16a"/>
-          </g>
-        </defs>
-        <use href="#sky"/><use href="#sky" transform="translate(600 0) scale(-1 1)"/>
-      </svg>
-      <svg class="pendant left" viewBox="-64 -55 128 120" aria-hidden="true"><use href="#lantern"/></svg>
-      <svg class="pendant right" viewBox="-64 -55 128 120" aria-hidden="true"><use href="#lantern"/></svg>
+      <img class="detectives" src="./detectives.webp" alt="" width="840" height="560" fetchpriority="high">
+      <div class="sparkles" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="top-n" id="topN"></div>
       <h1 class="puzzle-title" id="puzzleTitle" tabindex="-1"></h1>
       <div class="difficulty" id="difficulty" role="img"></div>
@@ -139,23 +116,31 @@
       </div>
     </section>
 
-    <article class="card scene-card">
-      <p class="scene" id="scene"></p>
-      <p class="question" id="question"></p>
-    </article>
-
-    <section class="scroll" aria-labelledby="cluesTitle">
-      <h2 class="section-title" id="cluesTitle"><span aria-hidden="true">📜</span> <span data-en="Clues">初始線索</span></h2>
-      <ol class="clues" id="clues"></ol>
-      <div class="bonus-list" id="bonusList"></div>
-    </section>
+    <div class="casebook">
+      <article class="scene-card">
+        <h2 class="section-title">
+          <svg class="emblem" aria-hidden="true" viewBox="0 0 28 28"><path d="M3 6.5a2 2 0 0 1 2-2h6l3 3h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#e89b38"/><path d="M3 11h22v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#ffcf71"/><path d="M9 15h10m-10 4h6"/></svg>
+          <span data-en="Case file">案情紀錄</span>
+        </h2>
+        <p class="scene" id="scene"></p>
+        <p class="question" id="question"></p>
+      </article>
+      <section class="scroll" aria-labelledby="cluesTitle">
+        <h2 class="section-title" id="cluesTitle">
+          <svg class="emblem" aria-hidden="true" viewBox="0 0 28 28"><path d="m16 17 7 8 3-3-8-7" fill="#cd6535"/><circle cx="11" cy="10.5" r="9" fill="#efaa4e"/><circle cx="11" cy="10.5" r="6.2" fill="#c8e7e7"/><path d="M8 10q.5-2 3-3" stroke="#fff"/></svg>
+          <span data-en="Clues">初始線索</span>
+        </h2>
+        <ol class="clues" id="clues"></ol>
+        <div class="bonus-list" id="bonusList"></div>
+      </section>
+    </div>
 
     <section class="answer-zone" aria-labelledby="answerTitle">
       <div class="answer-head">
         <h2 class="section-title light" id="answerTitle" data-en="Your deduction">你的推理</h2>
         <div class="chances" id="chances" role="img"></div>
       </div>
-      <p class="note-tip" id="noteTip" data-en="Choose an answer. Tap ✎ or press and hold to cross out a choice.">點選答案。點 ✎ 或長按選項可畫刪除線做筆記。</p>
+      <p class="note-tip" id="noteTip" data-en="Pick an answer. Tap the pencil or hold to cross one out.">點選答案，點筆或長按可劃掉選項。</p>
       <div class="options" id="options" role="group" aria-labelledby="answerTitle"></div>
       <div class="submit-bar" id="submitBar">
         <button type="button" class="btn btn-primary btn-submit" id="btnSubmit" disabled data-en="Submit guess">開匣指認</button>
@@ -169,7 +154,7 @@
       <a href="./color/" data-en="Hue Note">拾色帖</a>
       <a href="./cat/" data-en="Fortune Cat">占卜小貓</a>
       <a href="./personality/starlight-supermarket/" data-en="Starlight Supermarket">星光超市</a>
-      <a href="./paris/" id="parisLink" data-en="World Tour · Christmas in Paris">環遊世界・巴黎聖誕篇</a>
+      <a href="./paris/" id="parisLink" data-en="World Tour">環遊世界</a>
     </nav>
     <a href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer" data-en="Follow @adarobot666 on X">在 X 追蹤 @adarobot666</a>
     <p data-en="Progress stays on this device. No personal data is collected.">進度只存在這台裝置。本遊戲不收集個人資料。</p>
@@ -182,13 +167,16 @@
 <dialog class="modal" id="helpModal" aria-labelledby="helpTitle">
   <div class="modal-body">
     <button type="button" id="helpLanguage" lang="en">English</button>
-    <h2 id="helpTitle" class="modal-title" data-en="How to play">怎麼玩《謎匣》</h2>
-    <ol class="help-steps">
-      <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Read the clues">讀線索</strong><p data-en="Use the clues to pick an answer, then tap Submit guess.">讀完情境和線索，選一個答案，再按「開匣指認」。</p></div></li>
-      <li><span class="step-icon" aria-hidden="true">🏮</span><div><strong data-en="Three guesses per level">每關三次機會</strong><p data-en="Each of your first two misses reveals a hint. After three misses, retry in 3 minutes.">前兩次猜錯各開一條加碼提示。三次都猜錯，等 3 分鐘就能重試。</p></div></li>
-      <li><span class="step-icon" aria-hidden="true">⏳</span><div><strong data-en="First 10 levels in a row">前 10 關連著玩</strong><p data-en="Beat Level 10, then wait 1 hour for Levels 11–15. Repeat every 5 levels. The last set is Levels 106–108.">通過第 10 關後，等 1 小時解鎖第 11～15 關。之後每過 5 關等 1 小時。最後一組是第 106～108 關。</p></div></li>
-    </ol>
-    <p data-en="You can close this tab while you wait. Sharing won’t spoil the answer.">等待時可以關閉分頁。分享燈籠成績不會透露答案。</p>
+    <div class="help-guide" tabindex="0" role="region" aria-labelledby="helpTitle">
+      <div class="help-art" aria-hidden="true"></div>
+      <h2 id="helpTitle" class="modal-title" data-en="How to play">怎麼玩《謎匣》</h2>
+      <ol class="help-steps">
+        <li><span class="step-icon" aria-hidden="true">📜</span><div><strong data-en="Read the clues">讀線索</strong><p data-en="Choose an answer and tap Submit guess.">選一個答案，按「開匣指認」。</p></div></li>
+        <li><span class="step-icon" aria-hidden="true">🏮</span><div><strong data-en="Three guesses per level">每關三次機會</strong><p data-en="Your first two misses each reveal a hint. On the third, wait 3 minutes to retry.">前兩次猜錯各給一條提示。第三次猜錯，等 3 分鐘再試。</p></div></li>
+        <li><span class="step-icon" aria-hidden="true">⏳</span><div><strong data-en="First 10 levels in a row">前 10 關連著玩</strong><p data-en="Wait an hour for Levels 11–15, then an hour between sets of five. The last set is Levels 106–108.">第 10 關後，每組之間等 1 小時。每組 5 關，最後一組是第 106～108 關。</p></div></li>
+      </ol>
+      <p data-en="You can close this tab while you wait. Sharing won’t spoil the answer.">等待時可以關閉分頁。分享燈籠成績不會透露答案。</p>
+    </div>
     <button type="button" class="btn btn-primary btn-block" id="btnHelpClose" data-close data-en="Got it">知道了</button>
   </div>
 </dialog>
