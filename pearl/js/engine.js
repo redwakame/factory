@@ -9,6 +9,22 @@
   const KEY = 'pearlCrack:v1';
   const SITE = 'https://redwakame.github.io/factory/pearl/';
   const prices = Object.freeze({ shallow: 10, coral: 30, deep: 80, daily: 0, relief: 0, gift: 0 });
+  const maxEnergy = 15;
+  const refillMs = 10 * 60 * 1000;
+
+  // Keep the first outstanding deadline. Background tabs and closed browsers
+  // recover whole points and retain the elapsed fraction of the next one.
+  function refreshEnergy(state, now = Date.now()) {
+    if (state.energy === maxEnergy) {
+      state.nextEnergyAt = null;
+    } else if (!Number.isSafeInteger(state.nextEnergyAt) || state.nextEnergyAt <= 0) {
+      state.nextEnergyAt = now + refillMs;
+    } else if (now >= state.nextEnergyAt) {
+      const earned = 1 + Math.floor((now - state.nextEnergyAt) / refillMs);
+      state.energy = Math.min(maxEnergy, state.energy + earned);
+      state.nextEnergyAt = state.energy === maxEnergy ? null : state.nextEnergyAt + earned * refillMs;
+    }
+  }
 
   // IDs are permanent. The album and procedural illustrations use the same order.
   const catalog = [
@@ -114,8 +130,12 @@
 
   const glossFactor = { B: 1, A: 1.15, S: 1.4, SS: 1.8 };
   const tierFactor = { common: 1, rare: 3.2, festive: 4, legend: 10 };
-  function appraise(id, mm, gloss) {
-    return Math.round((4 + mm * 1.65) * glossFactor[gloss] * tierFactor[catalog[id].tier]);
+  // Scale only new, paid appraisals. Do not discount old finds or change
+  // the guaranteed minimum of a rescue, the daily bonus or a shared gift.
+  const market = { shallow: 0.36, coral: 0.64, deep: 1, daily: 1, relief: 1, gift: 1 };
+  function appraise(id, mm, gloss, kind, appraisalVersion) {
+    const rate = appraisalVersion === 2 ? market[kind] : 1;
+    return Math.round((4 + mm * 1.65) * glossFactor[gloss] * tierFactor[catalog[id].tier] * rate);
   }
   function draw(kind, { date = today(), seed } = {}) {
     if (!Object.hasOwn(prices, kind) || !validDay(date)) return null;
@@ -132,11 +152,12 @@
     const mm = min + Math.floor(rng() * (min === 5 ? 51 : 81)) / 10;
     const light = rng();
     const gloss = light < 0.04 ? 'SS' : light < 0.20 ? 'S' : light < 0.55 ? 'A' : 'B';
-    return { id, mm, gloss, value: appraise(id, mm, gloss), sold: false, kind };
+    return { id, mm, gloss, value: appraise(id, mm, gloss, kind, 2), appraisalVersion: 2, sold: false, kind };
   }
 
   function initial() {
-    return { coins: 120, lang: 'zh-TW', muted: false, collection: {}, count: 0, daily: '', last: null };
+    return { coins: 120, energy: maxEnergy, nextEnergyAt: null,
+      lang: 'zh-TW', muted: false, collection: {}, count: 0, daily: '', last: null };
   }
   function restorePearl(item) {
     if (!item || !Number.isInteger(item.id) || !catalog[item.id] ||
@@ -144,7 +165,9 @@
         !Object.hasOwn(glossFactor, item.gloss) || !Object.hasOwn(prices, item.kind) ||
         typeof item.gloss !== 'string' || typeof item.kind !== 'string') return null;
     const { id, mm, gloss, kind } = item;
-    return { id, mm, gloss, kind, sold: item.sold === true, value: appraise(id, mm, gloss) };
+    const appraisalVersion = item.appraisalVersion === 2 ? 2 : 1;
+    return { id, mm, gloss, kind, sold: item.sold === true, appraisalVersion,
+      value: appraise(id, mm, gloss, kind, appraisalVersion) };
   }
   function creditRescue(state, pearl) {
     if (pearl?.kind !== 'relief' || pearl.sold) return;
@@ -159,6 +182,11 @@
     if (validDay(raw.daily)) s.daily = raw.daily;
     for (const key of ['coins', 'count']) {
       if (Number.isSafeInteger(raw[key]) && raw[key] >= 0) s[key] = raw[key];
+    }
+    if (Number.isInteger(raw.energy) && raw.energy >= 0 && raw.energy <= maxEnergy) {
+      s.energy = raw.energy;
+      s.nextEnergyAt = raw.nextEnergyAt;
+      refreshEnergy(s);
     }
     for (const { id } of catalog) {
       const p = restorePearl(raw.collection?.[id]);
@@ -189,8 +217,16 @@
     if (kind === 'relief' && state.coins >= prices.shallow) return null;
     const date = options.date ?? today();
     if (kind === 'daily' && date <= state.daily) return null;
+    const needsEnergy = kind !== 'gift' && kind !== 'daily';
+    const now = Date.now();
+    refreshEnergy(state, now);
+    if (needsEnergy && !state.energy) return null;
     const pearl = draw(kind, { date, seed: options.seed });
     if (!pearl) return null;
+    if (needsEnergy) {
+      state.energy--;
+      state.nextEnergyAt ??= now + refillMs;
+    }
     if (kind === 'daily') state.daily = date;
     state.coins -= prices[kind];
 
@@ -255,6 +291,6 @@
       lang: params.get('lang') === 'en' ? 'en' : 'zh-TW' };
   }
 
-  return Object.freeze({ catalog, prices, odds, today, dailySeed, draw, load, save, open, sell,
+  return Object.freeze({ catalog, prices, maxEnergy, refillMs, refreshEnergy, odds, today, dailySeed, draw, load, save, open, sell,
     limitMessage, newSeed, giftURL, parseGift });
 });
