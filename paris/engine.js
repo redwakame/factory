@@ -78,13 +78,15 @@
   const luckLevel=p=>p.spirit?.kind==='luck'?4-p.spirit.left:0;
   const luckDiscount=p=>[0,50,75,100][luckLevel(p)];
   const empty=()=>({owner:-1,level:0,kind:'land'});
-  const prices={barrier:280,taxi:420,transfer:390,swap:330,steal:510,sweep:160,bail:250,shield:540,reverse:150,flight:320,gift:290};
+  const prices={barrier:280,taxi:420,transfer:390,swap:330,steal:510,sweep:160,bail:250,shield:540,reverse:150,gift:290};
+  const gifts=Object.keys(prices).filter(k=>k!=='gift');
+  const beginnerGifts=[...gifts,'summon'];
   const effectNames={
     summon:['請神卡','Spirit Call'],
     barrier:['路障','Roadblock'],taxi:['遙控雙骰','Precision dice'],transfer:['指定轉移卡','Pass the Jinx'],sweep:['掃帚','Broom'],
     swap:['交換卡','Item swap'],steal:['搶奪卡','Item snatch'],
     bail:['出獄券','Jail pass'],shield:['免租券','Rent pass'],reverse:['轉向卡','Reverse'],
-    flight:['飛行券','Flight'],gift:['禮物盒','Mystery gift'],luck:labels.luck,jinx:labels.jinx
+    gift:['禮物盒','Mystery gift'],luck:labels.luck,jinx:labels.jinx
   };
   const cashText=n=>(n>0?'+':n<0?'−':'')+euro(Math.abs(n));
   function effectText({effect,amount},l,player){
@@ -112,10 +114,10 @@
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
         name,id,cash:8000,pos:0,taxi:2,sweep:1,bail:0,shield:0,summon:0,
-        backwards:false,lapReady:false,reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
+        backwards:false,lapReady:false,reverse:1,barrier:2,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
         totals:{rent:0,fees:0,lap:0}
       }));
-      // Deal once at the start. Spirit Call stays out of shops, loot and trades.
+      // Deal once. Only a Beginner player's mystery gifts can replenish Spirit Calls.
       if(easy){
         for(const item of Object.keys(prices))this.players[0][item]++;
         this.players[0].summon=3;
@@ -256,7 +258,7 @@
       const prior=this.road;
       this.road=new Map();
       this.placePickup();
-      // Keep both opening directions clear, including flights to the two card districts.
+      // Keep the opening approaches to the card spaces clear.
       const pool=['barrier','redlight'];
       const free=board.filter(t=>t.kind==='plot'&&t.i!==this.pickup?.i&&!this.walkers.has(t.i)
         &&(this.round>1||t.i>9&&t.i<34&&!openingApproach(t.i))
@@ -278,7 +280,10 @@
       return Array.from({length:n},(_,i)=>wrap(this.active.pos+(i+1)*dir));
     }
     targets(){
-      return this.ahead(12).filter(i=>!this.blocks.has(i)&&!this.road.has(i)&&!this.players.some(p=>!p.out&&p.pos===i));
+      // Co-located pawns can all leave. Only re-entering a tile triggers a block.
+      const here=this.active.pos;
+      return [here,...this.ahead(12)].filter(i=>!this.blocks.has(i)&&!this.road.has(i)
+        &&(i===here||!this.players.some(p=>!p.out&&p.pos===i)));
     }
     obstacles(){
       return this.ahead(12).filter(i=>this.blocks.has(i)||this.road.get(i)==='barrier');
@@ -308,17 +313,20 @@
       return this.free()&&(this.turn===0||!this.used)&&Object.hasOwn(prices,key)
         &&this.active[key]>0&&!this.misfires.has(key);
     }
+    misfireChance(key){
+      return this.active.spirit?.kind==='jinx'&&['barrier','reverse','gift','swap','steal'].includes(key)?.2:0;
+    }
     use(key,i,give,take){
       const p=this.active;
       if(!this.canUse(key))return false;
       if(key==='barrier'&&!this.targets().includes(i))return false;
-      if(key==='flight'&&(!Number.isInteger(i)||!districts[i]||board[p.pos].district===i))return false;
       if(key==='swap'&&!give)return false;
       if((key==='swap'||key==='steal')&&!this.trades(key,i,give).includes(take))return false;
-      if(p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(key)&&this.rng()<.2){
+      const risk=this.misfireChance(key);
+      if(risk&&this.rng()<risk){
         this.used=true;this.misfires.add(key);
-        this.log('倒楣鬼搗蛋！'+effectNames[key][0]+'失效，保留到下回合',
-          'Jinx blocked your '+effectNames[key][1]+'. You keep it for another turn.',p,0,'fizzle');
+        this.log('倒楣鬼搗蛋！'+effectNames[key][0]+'觸發 '+risk*100+'% 失敗機率。道具沒扣，下回合可再用。',
+          'Jinx foiled your '+effectNames[key][1]+' ('+risk*100+'% chance). You kept the item. Try again next turn.',p,0,'fizzle');
         return true;
       }
       let zh='',en='';
@@ -384,9 +392,13 @@
           }
           break;
         }
-        case 'flight':
-          p.pos=i*10;zh='前往'+districts[i][0];en=' to '+districts[i][1];break;
-        case 'gift':this.receive(pick(this.rng,Object.keys(prices).filter(k=>k!=='gift')),2);break;
+        case 'gift':{
+          const reward=pick(this.rng,this.easy&&p.id===0?beginnerGifts:gifts);
+          this.receive(reward,2);
+          zh=' · '+effectNames[reward][0]+' × 2';
+          en=' · '+effectNames[reward][1]+' × 2';
+          break;
+        }
         default:return false;
       }
       this.used=true;p[key]--;
@@ -557,7 +569,7 @@
       const p=this.active;
       for(const i of this.path){
         p.pos=i;
-        // Only count spaces actually traversed. Flights, jail transfers and
+        // Only count spaces actually traversed. Jail transfers and
         // bouncing across Start with another Reverse do not earn extra laps.
         if(i===halfway)p.lapReady=true;
         if(i===0&&p.lapReady){
@@ -753,14 +765,13 @@
       }
       if(p.barrier){
         const targets=this.targets();
-        const i=ahead.find(i=>targets.includes(i)&&this.estate[i].owner===p.id);
+        const i=[p.pos,...ahead].find(i=>targets.includes(i)&&this.estate[i].owner===p.id);
         if(i!=null&&this.use('barrier',i))return 0;
       }
       if(p.sweep&&this.obstacles().some(i=>this.fee(i)>=400))this.use('sweep');
       const danger=path=>path.reduce((sum,i)=>sum+this.fee(i),0);
       if(danger(ahead)>danger(this.ahead(ahead.length,p.backwards?1:-1))+800){
         if(p.reverse)this.use('reverse');
-        else if(p.flight)this.use('flight',(board[p.pos].district+(p.backwards?3:1))%4);
       }
       return 0;
     }

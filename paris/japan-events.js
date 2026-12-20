@@ -95,11 +95,11 @@
       },
       {
         title: ['飛向春天的紙鶴', 'A Thousand Wings'],
-        story: ['孩子們把你教的紙鶴串成一道粉紅色隧道。商店街想留下它招攬遊客，航空公司想請你飛去教下一班。', 'Your class strings its paper cranes into a pink tunnel. Shops want to keep it to draw tourists. An airline offers to fly you out to teach another class.'],
+        story: ['孩子們把你教的紙鶴串成粉紅隧道。商店街想留下它招攬遊客，孩子們卻拿出遙控雙骰，想把隧道變成一座大棋盤。', 'The class strings its paper cranes into a pink tunnel. The shops want to keep it to draw a crowd. The kids bring out precision dice and propose a giant board game.'],
         dog: ['紙鶴起飛前會排隊嗎？', 'Do paper cranes line up for takeoff?'],
         choices: [
           {label: ['留下隧道招客', 'Draw a crowd here'], effect: 'boom', amount: 3},
-          {label: ['拿飛行券去授課', 'Fly out to teach'], effect: 'flight', amount: 1}
+          {label: ['幫孩子布置棋盤', 'Set up the game'], effect: 'taxi', amount: 1}
         ]
       },
       {
@@ -167,11 +167,11 @@
       },
       {
         title: ['雲端的機翼', 'A Blossom at 30,000 Feet'],
-        story: ['你把櫻花便條紙貼在機窗上，拍出機翼開花的照片。航空公司想用在春季海報，問你想怎麼收費。', 'You stick a paper blossom on the plane window and snap the wing in bloom. The airline wants the photo for a poster. Name your price.'],
+        story: ['你把櫻花便條紙貼在機窗上，拍出機翼開花的照片。航空公司想用在春季海報，酬勞可選授權費或交換卡。', 'You stick a paper blossom on the plane window and snap the wing in bloom. The airline offers cash or an item swap card to use the photo on its spring posters.'],
         dog: ['機翼開花，會結櫻桃嗎？', 'Will that wing grow cherries?'],
         choices: [
           {label: ['收海報授權費', 'License the photo'], effect: 'cash', amount: 530},
-          {label: ['換一張飛行券', 'Take a flight ticket'], effect: 'flight', amount: 1}
+          {label: ['選交換卡', 'Choose the swap card'], effect: 'swap', amount: 1}
         ]
       },
       {
@@ -194,10 +194,10 @@
       },
       {
         title: ['一日站長的謝禮', 'Stationmaster for a Day'],
-        story: ['你替一日站長小柴犬把帽子扶正，牠叼來一疊車票。最上面那張能飛往別區，底下兩張能讓你掉頭。', 'You fix the cap on a Shiba Inu serving as stationmaster. He fetches three tickets. One lets you fly, the other two let you turn around.'],
+        story: ['你替一日站長小柴犬把帽子扶正。牠叼來兩張轉向卡，又推來一座迷你平交道路障，讓你選一份謝禮。', 'You straighten the cap of a Shiba Inu serving as stationmaster for the day. He brings you two Reverse cards and a miniature crossing gate. Take your pick!'],
         dog: ['柴犬站長，我能當副站長嗎？', 'Stationmaster Shiba, need a deputy?'],
         choices: [
-          {label: ['選一張飛行券', 'Take the flight ticket'], effect: 'flight', amount: 1},
+          {label: ['拿平交道路障', 'Take the crossing gate'], effect: 'barrier', amount: 1},
           {label: ['選兩張轉向卡', 'Take both Reverse cards'], effect: 'reverse', amount: 2}
         ]
       },
@@ -212,10 +212,10 @@
       },
       {
         title: ['機場限定口味', 'Only at the Airport'],
-        story: ['你試吃出機場限定夾心餅的祕密配方，竟然是醬油加櫻花！答對的人可選一張飛行券或兩盒神祕伴手禮。', 'You guess the airport cookie’s secret filling. Soy sauce and cherry blossoms! Your prize is a flight ticket or two mystery souvenir boxes.'],
+        story: ['你猜中機場限定夾心餅的祕密配方，竟然是醬油加櫻花！獎品是一組印著櫻花的遙控雙骰，或兩盒神祕伴手禮。', 'You crack the airport cookie’s secret recipe. Soy sauce and cherry blossoms! Choose a pair of blossom-print precision dice or two mystery souvenir boxes.'],
         dog: ['連醬油都瞞不過我的鼻子！', 'No soy sauce fools this nose!'],
         choices: [
-          {label: ['選飛行券', 'Take the ticket'], effect: 'flight', amount: 1},
+          {label: ['挑遙控雙骰', 'Pick the precision dice'], effect: 'taxi', amount: 1},
           {label: ['挑兩盒伴手禮', 'Take both boxes'], effect: 'gift', amount: 2}
         ]
       },
@@ -396,10 +396,10 @@
         choices: [{label: ['收好遙控雙骰', 'Pack the dice'], effect: 'taxi', amount: 1}]
       },
       {
-        title: ['鯉魚旗帶路', 'A Carp Takes Flight'],
-        story: ['你把纏在樹上的鯉魚旗解開。牠在空中甩了甩尾巴，一張飛行券從魚嘴飄了出來。', 'You free a carp windsock tangled in a tree. It flicks its tail in the breeze and a flight ticket flutters out of its mouth.'],
-        dog: ['會飛的魚還會吐機票！', 'That flying fish just spat out a ticket!'],
-        choices: [{label: ['接住飛行券', 'Catch the ticket'], effect: 'flight', amount: 1}]
+        title: ['鯉魚旗帶路', 'A Tailwind for the Carp'],
+        story: ['你把纏在樹上的鯉魚旗解開。牠在風裡甩了甩尾巴，一張指定轉移卡從魚嘴飄了出來。', 'You free a carp windsock tangled in a tree. It flicks its tail in the breeze and a Pass the Jinx card flutters out of its mouth.'],
+        dog: ['鯉魚旗也想甩掉倒楣鬼？', 'Is that carp trying to shake off Jinx, too?'],
+        choices: [{label: ['接住指定轉移卡', 'Catch the card'], effect: 'transfer', amount: 1}]
       },
       {
         title: ['隔壁的安可曲', 'One More Song'],

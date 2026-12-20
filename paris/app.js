@@ -74,7 +74,7 @@
   const mood={chance:'laugh',fate:'shock',barrier:'smug',blocked:'shock',taxi:'happy',sweep:'angry',bail:'happy',
     keeper:'happy',upgrade:'laugh',transfer:'smug',receive:'shock',landmark:'happy',summon:'happy',summoned:'shock',
     swap:'happy',swapped:'smug',steal:'laugh',stolen:'angry',fizzle:'cry',
-    shield:'smug',reverse:'laugh',flight:'happy',gift:'happy',luck:'laugh',jinx:'cry',
+    shield:'smug',reverse:'laugh',gift:'happy',luck:'laugh',jinx:'cry',
     jail:'shock',rent:'smug',fee:'cry',build:'happy',buy:'happy',release:'happy',redlight:'shock'};
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const pause=ms=>wait(reduce.matches?Math.min(ms,160):ms/(game.turn?speed:1));
@@ -153,13 +153,12 @@
     swap:['挑一件自己的道具，跟對手換另一種。','Trade one of your items for a different item from a rival.'],
     steal:['指定一名對手，搶走一件你選的道具。','Pick a rival and snatch one item of your choice.'],
     transfer:['把倒楣鬼送給對手，換回對方的神靈。雙方保留剩餘回合，換回的神靈本回合就生效。對手沒有神靈時，只送出倒楣鬼。','Give Jinx to a rival and take their spirit, if any. Both keep their remaining turns. Your new spirit is active this turn.'],
-    barrier:['放在前方 1～12 格，第一位經過者強制停下，含自己。','Place up to 12 spaces ahead. Stops the first arrival, even you.'],
+    barrier:['放在腳下或前方 1～12 格。原地的人可正常出發，下一個走到這格的人會被攔停。','Place here or 1–12 spaces ahead. Everyone here can leave. The next arrival stops here.'],
     taxi:['指定兩顆骰子的總點數，直接出發。','Choose a total of 2–12 and move immediately.'],
     sweep:['優先趕走倒楣鬼，或掃掉前方 12 格內第一個路障。','Clear Jinx first, otherwise remove the first barrier within 12 spaces.'],
     shield:['自動抵銷一次過路費或停留費。','Automatically covers one toll or rent payment.'],
     bail:['入獄後可選擇用券，當回合照常行動。','Use at the jail gate to keep your turn.'],
     reverse:['改變自己的行進方向，直到再用一張。雙向都能領起點獎金，先擲骰走到或經過第 21 格。','Turn around and keep going that way until you play another card of this kind. Cross or land on #21 by rolling to qualify for the Start bonus in either direction.'],
-    flight:['飛到其他區的入口再擲骰，途中不結算。','Fly to a district entrance before rolling. Skip all effects in transit.'],
     gift:['隨機開出兩件相同的道具。','Unwrap two copies of a random item.']
   };
   function banner(kind,heading){
@@ -272,8 +271,8 @@
        'Your lots are red with gold trim. Blue, green and purple belong to the cat, fox and panda. Tap Owners for rent, portraits for status. Drag the map and tap ◎ to recenter.'))+
       para(text('擲骰前能連用多件道具，同一種也可以。想蓋房可用遙控雙骰，或在自己土地放路障。路障擋下第一個經過的人。機會二選一，命運直接揭曉。',
        'Before rolling, you can use multiple items, including several of the same kind. Target your lot with precision dice or block it to stop the first visitor. Chance gives you a choice. Fate reveals a surprise.'))+
-      para(text('轉向卡只改變自己的方向。本回合起持續逆時針走，再用一張才轉回順時針。起點附近折返不能重複領獎。飛行和押送都不算經過。',
-       'A Reverse card changes your direction alone. You keep moving counterclockwise until you play another one. Turning back near Start doesn’t earn a second bonus. Flights and jail transfers don’t count.'))+
+      para(text('轉向卡只改變自己的方向。本回合起持續逆時針走，再用一張才轉回順時針。起點附近折返不能重複領獎。押送入獄不算經過。',
+       'A Reverse card changes your direction alone. You keep moving counterclockwise until you play another one. Turning back near Start doesn’t earn a second bonus. Jail transfers don’t count.'))+
       para(text('紅燈和施工路障每兩輪換位，每次移動只處理第一個。玩家路障另算。被捕才入獄，正常走到監獄是探監。',
        'Traffic lights and roadworks move every two rounds. Only the first on your path triggers. Player blocks still apply. Landing on jail is just a visit.'))+
       note(text('本局不存檔，關閉或重整就會重開。','No saves. Leaving or reloading starts a new game.'))+
@@ -394,6 +393,12 @@
     return m?note(districts[d][lang]+text('租金',' rent ')+(m.rate>1?'+50%':'−50%')+
        text(' · 至第 '+(m.until-1)+' 回合',' · through round '+(m.until-1))):'';
   }
+  function jinxWarning(key){
+    const chance=game.misfireChance(key)*100;
+    if(!chance)return '';
+    return '<strong class="debit">'+text(' 倒楣鬼附身，有 '+chance+'% 機率失敗。失敗不扣道具，下回合可再用。',
+      ' Jinx gives this a '+chance+'% chance to fail. If it fails, keep the item and try again next turn.')+'</strong>';
+  }
   function itemList(store){
     const p=game.players[0];
     const items=Object.keys(prices);
@@ -405,12 +410,12 @@
         &&(!['swap','steal'].includes(k)||game.players.some(q=>game.trades(k,q.id).length));
       const key=store?'shop-'+k:'use-'+k;
       return '<div class="row">'+icon(k)+'<div><b>'+effectNames[k][lang]+' × '+p[k]+'</b><br>'+
-        itemHelp[k][lang]+(k==='summon'&&p.summon&&!p.jail&&!valid?
+        itemHelp[k][lang]+(k==='gift'&&game.easy?text(' 有 10% 機會開出 2 張請神卡。',' A 10% chance of two Spirit Calls.'):'')+
+        (k==='summon'&&p.summon&&!p.jail&&!valid?
           '<strong>'+text(' 目前沒有可請的神靈。',' No spirits available right now.')+'</strong>':'')+
         (!store&&game.misfires.has(k)?
-          '<strong class="debit">'+text(' 本回合失效，下回合可再用。',' Blocked until your next turn.')+'</strong>':
-          !store&&p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(k)?
-          '<strong class="debit">'+text(' 20% 機率失效，這類道具會保留到下回合。',' 20% misfire risk. If it fails, keep this item and try it next turn.')+'</strong>':'')+
+          '<strong class="debit">'+text(' 倒楣鬼剛才攪局，這回合不能再用。道具已保留。',' Jinx blocked this item for the rest of your turn. You kept it.')+'</strong>':
+          !store&&p[k]?jinxWarning(k):'')+
         '</div>'+(store?button(key,cost?euro(cost):text('免費','Free'),p.cash>=cost):passive?'':button(key,text('使用','Use'),valid))+'</div>';
     }).join('');
   }
@@ -442,7 +447,7 @@
         return show(text('我的帳本','My ledger'),activity(p)+
           card(icon('coin'),text('總資產 ','Net worth ')+euro(g.worth(p)))+
           note(text('起點獎金 ','Start bonuses ')+euro(n.lap)+'<br>'+bonusStatus(p)+'<br>'+text('收租 ','Rent earned ')+euro(n.rent)+text(' · 付租 ',' · Paid ')+euro(n.fees))+
-          recordList(g.logs.filter(e=>e.id===0))+button('log',text('全體紀錄','Full log')));
+          recordList(g.logs.filter(e=>e.id===0||e.target===0))+button('log',text('全體紀錄','Full log')));
       }
       case 'log':return show(text('本局紀錄','Turn log'),recordList(g.logs)+
         button(g.phase==='over'?'results':'coin',g.phase==='over'?text('看結果','Results'):text('我的帳本','My ledger')));
@@ -514,7 +519,7 @@
     if(id==null){
       const choices=g.players.filter(q=>q!==g.active&&!q.out).map(q=>
         button('rival-'+key+'-'+q.id,mascot(q.id,true)+q.name[lang],g.trades(key,q.id).length>0));
-      return show(title,card(icon(key),text('選擇對手','Choose a rival'))+para(itemHelp[key][lang])+
+      return show(title,card(icon(key),text('選擇對手','Choose a rival'))+para(itemHelp[key][lang]+jinxWarning(key))+
         '<div class="options recipients">'+choices.join('')+'</div>'+button('bag',text('返回道具箱','Back to items')));
     }
     const giving=swap&&!give,q=g.players[id],owner=giving?g.active:q;
@@ -523,7 +528,7 @@
     return show(title,card(mascot(q.id,true),q.name[lang])+
       (give?note(text('你付出 ','Give ')+effectNames[give][lang]):'')+
       para(giving?text('你想拿什麼交換？','What will you give?'):text('點選要拿走的道具，立即使用卡片。','Tap an item to take it and use your card.'))+
-      '<div class="options recipients">'+options+'</div>'+
+      jinxWarning(key)+'<div class="options recipients">'+options+'</div>'+
       button(give?'rival-swap-'+id:'use-'+key,text('上一步','Back')));
   }
   function summonPanel(){
@@ -552,16 +557,14 @@
       '<div class="options recipients">'+g.players.filter(q=>q!==g.active&&!q.out).map(q=>
         button('apply-transfer-'+q.id,mascot(q.id,true)+q.name[lang]+(q.spirit?text(' · 換回',' · Get ')+labels[q.spirit.kind][lang]+' × '+q.spirit.left:text(' · 無神靈',' · No spirit')))).join('')+'</div>'+
       button('bag',text('返回道具箱','Back to items')));
-    if(key==='flight')return show(text('飛往哪一區？','Fly to…'),para(itemHelp.flight[lang])+
-      districts.map((d,i)=>button('apply-flight-'+i,icon('flight')+d[lang],i!==board[g.active.pos].district)).join(''));
     const taxi=key==='taxi',targets=g.targets(),ahead=g.ahead(12);
-    const options=Array.from({length:taxi?11:12},(_,j)=>{
-      const n=j+(taxi?2:1);
-      const i=ahead[n-1];
+    const options=Array.from({length:taxi?11:13},(_,j)=>{
+      const n=taxi?j+2:j;
+      const i=n===0?g.active.pos:ahead[n-1];
       const target=taxi?g.route(n).at(-1):i;
       const sign=g.blocks.has(target)?'barrier':g.road.get(target);
       const mark=sign?icon(sign):'';
-      return button((taxi?'taxi-':'apply-barrier-')+(taxi?n:i),'<b>'+n+'</b><span>'+place(target)+'</span>'+mark,taxi||targets.includes(i));
+      return button((taxi?'taxi-':'apply-barrier-')+(taxi?n:i),'<b>'+(n||text('腳下','Here'))+'</b><span>'+place(target)+'</span>'+mark,taxi||targets.includes(i));
     }).join('');
     show(effectNames[key][lang],para(itemHelp[key][lang])+
       (g.backwards?note(text('↶ 依逆時針方向選格','↶ Choose a space counterclockwise')):'')+(taxi&&g.snow?note(destination.weather[lang]+text('中，步數減半後無條件進位。',' · Move half the total, rounded up.')):'')+
@@ -878,7 +881,7 @@
     map.follow(board[key==='barrier'?i:game.active.pos]);
     await showEvents(mark);
     if(game.logs[0].category==='gift')game.notice=game.logs[1].text;
-    if(game.logs[0].category==='fizzle')show(text('道具失效','Item misfired'),
+    if(game.logs[0].category==='fizzle')show(text('倒楣鬼攪局！','Jinx strikes!'),
       sticker(game.active,'jinx')+note(game.notice[lang])+button('dismiss',text('回棋盤','Back to board'),true,true));
     busy=false;refresh();
   }
@@ -933,7 +936,7 @@
       case 'use':
         if(num==='summon')summonPanel();
         else if(['swap','steal'].includes(num))tradePanel(num);
-        else if(['flight','barrier','taxi','transfer'].includes(num))selectItem(num);
+        else if(['barrier','taxi','transfer'].includes(num))selectItem(num);
         else applyItem(num);
         break;
       case 'summon':applyItem('summon',num);break;

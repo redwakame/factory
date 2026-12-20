@@ -95,11 +95,11 @@
       },
       {
         title: ['巴黎圍巾秀', 'Scarf Season'],
-        story: ['你把羊毛圍巾掛在路燈上晾乾。設計師看了兩眼：「這件作品叫什麼？我的冬季秀就交給你了！」', 'Your wool scarf is drying on a lamppost. A designer stops in her tracks. “What do you call this piece? I want you to stage my winter show!”'],
+        story: ['你把羊毛圍巾掛在路燈上晾乾。設計師一眼相中，請你把整條街變成伸展台，或用遙控雙骰編排模特兒的步伐。', 'A designer spots your scarf drying on a lamppost. She wants you to turn the street into a runway or choreograph the models’ steps with precision dice.'],
         dog: ['作品名叫「路燈怕冷」如何？', 'How about “The Chilly Lamppost”?'],
         choices: [
           {label: ['全街變伸展台', 'Turn the street into a runway'], effect: 'boom', amount: 3},
-          {label: ['飛往下一場秀', 'Fly to the next show'], effect: 'flight', amount: 1}
+          {label: ['編排台步', 'Plan the catwalk routine'], effect: 'taxi', amount: 1}
         ]
       },
       {
@@ -167,11 +167,11 @@
       },
       {
         title: ['飛到尼斯的行李', 'My Suitcase Went to Nice'],
-        story: ['你人在巴黎，泳衣倒是先度假去了。航空公司讓你選擇補償方案。', 'You’re in Paris. Your swimsuit is having a lovely holiday on the Riviera. The airline offers compensation.'],
+        story: ['你人在巴黎，泳衣倒是先去尼斯度假了。航空公司送回行李，還讓你選一筆和解金或一張交換卡。', 'You’re in Paris, but your swimsuit took a holiday in Nice. The airline returns your bag and offers you cash or an item swap card.'],
         dog: ['泳衣怎麼比我先學會飛？', 'My swimsuit learned to fly before me!'],
         choices: [
           {label: ['接受和解金', 'Settle now'], effect: 'cash', amount: 530},
-          {label: ['飛去找泳衣', 'Fly after it'], effect: 'flight', amount: 1}
+          {label: ['收下交換卡', 'Take the swap card'], effect: 'swap', amount: 1}
         ]
       },
       {
@@ -194,10 +194,10 @@
       },
       {
         title: ['風向變了', 'A Change of Wind'],
-        story: ['熱氣球飄到鐵塔旁，風突然轉向。駕駛笑著把航線圖交給你。', 'The wind shifts as your balloon drifts past the Eiffel Tower. The pilot grins and hands you the chart.'],
+        story: ['熱氣球飄到鐵塔旁，風突然轉向。駕駛問你要不要請地勤用路障圍出降落區，還是趁風折返。', 'The wind shifts as your balloon drifts past the Eiffel Tower. The pilot can ask the crew to block off a landing spot or ride the wind back.'],
         dog: ['我的耳朵變成風向旗了！', 'My ears just turned into windsocks!'],
         choices: [
-          {label: ['乘風飛遠', 'Ride the wind'], effect: 'flight', amount: 1},
+          {label: ['圍出降落區', 'Block off a landing spot'], effect: 'barrier', amount: 1},
           {label: ['掉頭折返', 'Turn back'], effect: 'reverse', amount: 2}
         ]
       },
@@ -212,10 +212,10 @@
       },
       {
         title: ['聖誕老人徵才', 'Santa Is Hiring'],
-        story: ['聖誕老人卡在煙囪裡，隔著壁爐問你比較擅長飛行還是打蝴蝶結。', 'Stuck halfway down a chimney, Santa calls out to ask whether you’re better at flying or tying bows.'],
+        story: ['聖誕老人卡在煙囪裡，隔著壁爐問你：「要用遙控雙骰幫我安排送禮路線，還是幫忙打蝴蝶結？」', 'Stuck in a chimney, Santa calls down to you. “Can you plot my delivery route with these precision dice? Or are you better at tying bows?”'],
         dog: ['聖誕老人還有空面試喔？', 'Santa’s interviewing me from a chimney?'],
         choices: [
-          {label: ['駕駛雪橇', 'Pilot the sleigh'], effect: 'flight', amount: 1},
+          {label: ['安排送禮路線', 'Plan Santa’s route'], effect: 'taxi', amount: 1},
           {label: ['包裝禮物', 'Wrap presents'], effect: 'gift', amount: 2}
         ]
       },
@@ -397,9 +397,9 @@
       },
       {
         title: ['屋頂上的停機坪', 'Rooftop Landing'],
-        story: ['聖誕老人把你家屋頂當成停機坪。為了道歉，他留下一張飛行券。', 'Santa mistakes your roof for a landing pad. He leaves you a flight voucher by way of apology.'],
-        dog: ['屋頂有跑道，我卻只有樓梯！', 'A rooftop runway and I get stairs!'],
-        choices: [{label: ['知道了', 'OK'], effect: 'flight', amount: 1}]
+        story: ['聖誕老人把你家屋頂當成停機坪，壓扁了煙囪。他留下一張指定轉移卡，讓你把這份霉運送出去。', 'Santa lands on your roof and flattens the chimney. He leaves a Pass the Jinx card so you can send your bad luck elsewhere.'],
+        dog: ['霉運能送走，煙囪誰來修？', 'Great, but who’s fixing the chimney?'],
+        choices: [{label: ['收好指定轉移卡', 'Keep the card'], effect: 'transfer', amount: 1}]
       },
       {
         title: ['老闆睡過頭', 'Locked Out'],
