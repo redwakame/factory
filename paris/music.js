@@ -77,7 +77,7 @@
     }
   ];
 
-  const nileScores = [
+  const egyptScores = [
     { // Lanterns at the souk · plucked D Hijaz over a four-beat drum cycle
       beat:60/106, swing:.5,
       bars:[
@@ -107,7 +107,7 @@
         ['Gm', 67,0,0,0,-1,0,62,65]
       ]
     },
-    { // Felucca at dusk · lilting six, the flute hands the tune to the strings
+    { // Dunes at dusk · lilting six, the flute hands the tune to the strings
       beat:60/119, swing:.5,
       bars:[
         ['Gm',67,0,0,70,0,69],
@@ -153,7 +153,7 @@
     // during a chapter change. Volume and Foley stay on their own faders.
     music=bus(1,musicFader);
     const keys=bus(1,music),echo=ctx.createDelay(.5);
-    echo.delayTime.value=scores===nileScores ? .221 : .184;
+    echo.delayTime.value=scores===egyptScores ? .221 : .184;
     keys.connect(echo);
     echo.connect(bus(.14,music));
     patterns.keys=keys;
@@ -212,7 +212,7 @@
     voice(src,band,at,length,level,.002);
   }
 
-  function nileTick(at,beat,[root,...keys],pitch,length,section){
+  function egyptTick(at,beat,[root,...keys],pitch,length,section){
     const down=tick===0;
     if(pitch>0){
       const f=hz(pitch);
@@ -289,7 +289,7 @@
     const width=i=>beat*(i%2?1-swing:swing);
     let length=width(tick);
     for(let i=tick+1;line[i]===0;i++)length+=width(i);
-    const play=scores===nileScores?nileTick:parisTick;
+    const play=scores===egyptScores?egyptTick:parisTick;
     play(next,beat,chords[name],line[tick],length,Math.floor(bar/8));
     next+=width(tick);
     if(++tick===line.length){
@@ -311,7 +311,7 @@
     }
   }
   function setChapter(chapter){
-    const selected=chapter==='egypt'?nileScores:parisScores;
+    const selected=chapter==='egypt'?egyptScores:parisScores;
     if(scores===selected)return;
     scores=selected;
     tick=bar=song=0;

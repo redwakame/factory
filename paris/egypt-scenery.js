@@ -1,4 +1,4 @@
-// Nile Valley miniatures. As on the Paris board, a building occupies a
+// Egyptian miniatures. As on the Paris board, a building occupies a
 // 160 × 160 square with the near corner facing south. No SVG IDs to collide
 // between the drawings in the lot inspector.
 (() => {
@@ -79,18 +79,6 @@
       pen('M89 42L97 105','#965733',4)+
       repeat(5,i=>oval(69-i*.8,49+12*i,2.2,3,ink))+
       pen('M56 97L80 109L103 97','#145788',5)+spark(67,14,.73);
-  }
-  function sailboat(){
-    return oval(80,136,73,9,'#137e9688')+
-      pen('M10 141h14M32 146h46M118 142h23M77 150h29','#bcfbf3',3)+
-      path('M8 115Q80 125 149 112L129 136Q88 143 28 135Z','#9c4830',edge,3)+
-      pen('M16 120Q76 131 144 117',gold,3)+
-      pen('M28 131Q78 136 134 127','#223f64',4)+
-      pen('M80 121L81 51M35 7L134 112',edge,5)+
-      path('M37 10Q60 71 21 109L129 109Z','#fffbe0',edge,2.2)+
-      path('M38 15Q62 73 23 108L80 108Q55 92 38 15Z','#f1d694')+
-      pen('M41 22Q103 104 121 104M66 104H31','#fffcf0',3)+
-      path('M35 8L7 14L35 22Z','#dc5335',edge,1.5);
   }
   function sphinx(){
     const paw=at('translate(0 117)',
@@ -222,7 +210,7 @@
   const districtArt=[cairoTower,greatPyramid,luxorTemple,highDam];
 
   // A blue-washed mudbrick home, a villa around an open pool and a
-  // three-storey river hotel. Reuse each tier's silhouette during a spell.
+  // three-storey desert hotel. Reuse each tier's silhouette during a spell.
   const colorways=[
     ['#078d92','#155572'],['#ce5f33','#812e27'],['#528844','#155740'],
     ['#3f7ac0','#233e72'],['#ab517c','#612e5a'],['#1a9682','#165570']
@@ -284,7 +272,7 @@
     return platform(117,77,4,'#f8de9e','#db9857','#ad6136')+facade+roofLine+top+blessing(v);
   }
   const cache=new Map();
-  const landmarks={tree:palm,pyramids:giza,obelisk,sailboat,sphinx,temple,landmark:i=>districtArt[i]()};
+  const landmarks={tree:palm,pyramids:giza,obelisk,sphinx,temple,landmark:i=>districtArt[i]()};
   window.egyptScenery=(type,v=0)=>{
     const key=type+':'+v;
     if(!cache.has(key)){

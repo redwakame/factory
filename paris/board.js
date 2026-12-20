@@ -30,7 +30,7 @@
         for(const type of ['cottage','house','hotel'])art[type+kind]=draw(type,kind);
       }
       if(key==='egypt'){
-        for(const k of ['pyramids','obelisk','sailboat','temple','sphinx'])art[k]=draw(k);
+        for(const k of ['pyramids','obelisk','temple','sphinx'])art[k]=draw(k);
         for(let d=0;d<4;d++)art['landmark'+d]=draw('landmark',d);
       }else{
         art.tower0=draw('tower');
@@ -99,29 +99,21 @@
     if([...board,...lots].some(t=>near(x,y,t.x,t.y)<1.76)) continue;
     decor.push([k%6?'tree'+k%3:'tree',x,y,.62+rand()*.65]);
   }
-  // Both maps use the same street grid. In Egypt the river runs underneath
-  // the bridges at the two markets and bends west behind the start.
-  function nileX(y){
-    const t=Math.min(Math.abs(y)/9,1);
-    return 6.4+3.6*t*t*(3-2*t);
-  }
-  const nileDecor=[
+  const egyptDecor=[
     ['pyramids',-2.58,-3.91,3.33],['tree1',-4.35,-2.9,1.28],
     ['tree0',-2.45,3.3,1.67],['tree1',-1.65,3.8,1.08],
     ['pyramids',11.6,1.4,4.12],['sphinx',14.6,1.52,1.86],
     ['obelisk',5.15,.92,1.94],['tree1',4.61,1.65,.87],
     ['tree0',4.85,-2.5,1.16],['tree2',8.1,.2,1.4],
     ['tree1',8.63,1.47,.89],['tree0',12.15,-4.72,1.18],
-    ['sailboat',nileX(3),3,1.36],['sailboat',nileX(-4),-4,1.55],
-    ['sailboat',nileX(14),14,1.28],['sailboat',nileX(-14),-14,1.31],
     ['sphinx',16,-12.5,2.5],['obelisk',4,-11,1.85],
     ['tree1',21,-6.2,1.73],['temple',23.73,6,3.21],
     ['obelisk',24.04,.75,2.83],['temple',5.9,15,3.32],['tree2',13.3,14,1.67]
   ];
   for(const [type,x,y,size] of decor){
-    if(!type.startsWith('tree')||Math.abs(x-nileX(y))<2.1)continue;
-    if(nileDecor.some(([,a,b,s])=>near(x,y,a,b)<.71+s/2))continue;
-    nileDecor.push([type==='tree'?'tree1':type,x,y,.84*size]);
+    if(!type.startsWith('tree'))continue;
+    if(egyptDecor.some(([,a,b,s])=>near(x,y,a,b)<.71+s/2))continue;
+    egyptDecor.push([type==='tree'?'tree1':type,x,y,.84*size]);
   }
   const tileStyles={
     start:['#ffe98f','★'],chance:['#ffb416','chance'],fate:['#bc7aff','fate'],
@@ -196,11 +188,7 @@
     const cell=Math.min((w-13)/22,(h-11)/14);
     const x=t=>w/2+(t.x-10)*cell,y=t=>h/2+t.y*cell*.64;
     c.fillStyle=egypt?'#f3c57b':'#b5d69a';c.fillRect(0,0,w,h);
-    if(egypt){
-      c.beginPath();
-      for(let j=-35;j<=35;j++)c.lineTo(x({x:nileX(j)}),y({y:j}));
-      c.lineWidth=1.9*cell;c.strokeStyle='#31aab5';c.stroke();
-    }else{
+    if(!egypt){
       c.fillStyle='#84c7df';c.fillRect(0,0,w,Math.max(3,y({y:-11.5})));
     }
     c.lineJoin='round';c.beginPath();
@@ -315,40 +303,6 @@
       }
     }
     return el;
-  }
-  function nile(c,X,Y,u){
-    c.save();
-    c.translate(X(0),Y(0));c.scale(u,u);
-    c.beginPath();
-    for(let j=-50;j<=50;j+=.5)c.lineTo(nileX(j),j/2);
-    c.lineJoin='round';
-    for(const [width,col] of [[3.16,'#d8b668'],[3.08,'#a7bc67'],[2.8,'#699e55'],[2.48,'#44875b'],
-      [2.36,'#fff4c7'],[2.29,'#83e1c4'],[2.05,'#36c0bc'],[1.76,'#23a8b7'],[1.18,'#2399b5']]){
-      c.strokeStyle=col;c.lineWidth=width;c.stroke();
-    }
-    // Use board-space positions so the ripples remain fixed when panning.
-    for(let i=-120;i<=120;i++){
-      const y=i*.21,dx=Math.sin(i*3.72);
-      c.fillStyle=i%3?'#b2f6eb90':'#15759c99';
-      c.fillRect(nileX(y)+dx*.86-.08,y/2,.12+Math.abs(i%5)*.035,.033);
-      if(i%4===0){
-        c.fillStyle='#317957';
-        const x=nileX(y)+Math.sign(dx||1)*1.37;
-        c.fillRect(x,y/2,.03,.095);c.fillRect(x+.05,y/2-.06,.03,.13);
-        c.fillStyle='#e3ef8b';c.fillRect(x+.015,y/2,.02,.065);
-      }
-    }
-    for(const s of [-1,1]){
-      const y=5*s;
-      diamond(c,10,y,1.66,'#985329','#784535',.04);
-      diamond(c,10,y-.09,1.66,'#c88c4e','#ffd786',.04);
-      for(let j=-4;j<=4;j++){
-        c.beginPath();c.moveTo(10+j*.36,y-.09-(1.66-Math.abs(j)*.36)/2);
-        c.lineTo(10+j*.36,y-.09+(1.66-Math.abs(j)*.36)/2);
-        c.lineWidth=.024;c.strokeStyle='#875138';c.stroke();
-      }
-    }
-    c.restore();
   }
   function gardens(c,X,Y,u){
     // Low stone promenades and clipped flower beds behind the monuments.
@@ -582,20 +536,19 @@
       this.hits=[];
       if(egypt&&!this.sandPattern)this.sandPattern=c.createPattern(sand(),'repeat');
       c.fillStyle=egypt?this.sandPattern:this.pattern;c.fillRect(0,0,w,h);
-      if(egypt){
-        nile(c,X,Y,u);
-        if(g.snow>0){
+      if(g.snow>0){
+        if(egypt){
           c.fillStyle='#c2672b72';c.fillRect(0,0,w,h);
           for(let i=0;i<130;i++){
             c.fillStyle=i%3?'#ffe39c9a':'#9b4a2f55';
             c.fillRect(i*87.2%w,i*i*27.7%h,9+i%37,1+i%3);
           }
-        }
-      }else if(g.snow>0){
-        c.fillStyle='#e6f9ffb0';c.fillRect(0,0,w,h);
-        for(let i=0;i<165;i++){
-          c.fillStyle=i%3?'#fff':'#e6f9ff';
-          c.fillRect((i*83.2)%w,(i*i*37.3)%h,2+i%2,2+i%2);
+        }else{
+          c.fillStyle='#e6f9ffb0';c.fillRect(0,0,w,h);
+          for(let i=0;i<165;i++){
+            c.fillStyle=i%3?'#fff':'#e6f9ff';
+            c.fillRect((i*83.2)%w,(i*i*37.3)%h,2+i%2,2+i%2);
+          }
         }
       }
       if(!egypt){gardens(c,X,Y,u);river(c,w,Y,X,u);}
@@ -624,7 +577,7 @@
         }
         this.hits.push({i:t.i,x,y});
       }
-      const objects=(egypt?nileDecor:decor).slice(),plates=[];
+      const objects=(egypt?egyptDecor:decor).slice(),plates=[];
       for(const a of lots){
         const x=X(a.x),y=Y(a.y);
         if(!visible(x,y))continue;
@@ -687,7 +640,7 @@
       for(const {i,x,y,owner} of plates){
         const e=g.estate[i],amount=euro(g.rent(i));
         if(e.landmark&&!this.owners){
-          // On the near bank, put the crown on the outside of the roof.
+          // On the lower streets, put the crown on the outside of the roof.
           // Stacking it straight up would cover the next road space.
           const lower=egypt&&board[i].y>0;
           const cx=lower?x+Math.sign(board[i].x-10)*.45*u:x;

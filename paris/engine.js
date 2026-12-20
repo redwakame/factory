@@ -31,12 +31,12 @@
   const currency=egypt?'E£':'€';
   const euro = n => currency + n.toLocaleString('en-US');
   const labels={
-    plot:['建地','Lot'], start:['出發廣場','Start'], shop:egypt?['河岸市集','Nile bazaar']:['聖誕市集','Holiday market'],
+    plot:['建地','Lot'], start:['出發廣場','Start'], shop:egypt?['露天市集','Bazaar']:['聖誕市集','Holiday market'],
     chance:['機會','Chance'], fate:['命運','Fate'], jail:['監獄','Jail'], mystery:['驚喜卡','Mystery'],
     luck:['幸運女神','Lady Luck'], jinx:['倒楣鬼','Jinx'], keeper:['土地守護神','Hearthkeeper']
   };
   const streetNames = egypt?[
-    ['香料街','Spice Lane'],['帆船碼頭','Felucca Pier'],['陶藝坊','Pottery'],['廣場','Square'],
+    ['香料街','Spice Lane'],['駱駝驛站','Camel Post'],['陶藝坊','Pottery'],['廣場','Square'],
     ['棕櫚園','Palm Grove'],['織毯街','Weaver Row'],['燈飾街','Lantern Lane'],['茶館','Tea House'],['珠寶坊','Jewellers']
   ]:[
     ['花市','Flowers'],['河岸','Quay'],['劇院','Opera'],['廣場','Plaza'],['公園','Park'],['小巷','Lane'],
@@ -56,7 +56,7 @@
     land:{name:['空地','Land'],cost:0,rate:.10},
     house:{name:egypt?['泥磚小屋','Mudbrick house']:['巴黎小屋','Townhouse'],cost:450,rate:.35},
     cafe:{name:egypt?['庭院別墅','Courtyard villa']:['精品公寓','Apartments'],cost:750,rate:.75},
-    hotel:{name:egypt?['河畔飯店','Nile hotel']:['大飯店','Grand hotel'],cost:1100,rate:1.50}
+    hotel:{name:egypt?['沙漠飯店','desert hotel']:['大飯店','Grand hotel'],cost:1100,rate:1.50}
   };
   const levels=Object.keys(types);
   // Luck grows on the next three turns of this player, independent of the other seats.

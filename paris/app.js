@@ -8,7 +8,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let game,lang=new URLSearchParams(location.search).get('lang')==='en'?1:0,speed=1,busy=false,ready=false;
   const text=(zh,en)=>lang?en:zh;
-  const chapterTitle=()=>egypt?text('埃及尼羅河篇','Egypt on the Nile'):text('巴黎聖誕篇','Christmas in Paris');
+  const chapterTitle=()=>egypt?text('埃及金字塔篇','Pyramids of Egypt'):text('巴黎聖誕篇','Christmas in Paris');
   const gameTitle=()=>text('環遊世界・','World Tour · ')+chapterTitle();
   const difficulty=()=>game.easy?text('新手模式','Beginner'):text('困難模式','Hard');
   const canPlay=()=>ready&&!busy&&game&&game.turn===0&&game.phase==='roll'&&!$('popup').open;
@@ -56,7 +56,7 @@
     document.documentElement.lang=text('zh-Hant','en');
     document.title=gameTitle();
     set('title',text('環遊世界','World Tour'));
-    set('city',egypt?text('埃及尼羅河篇','Egypt · Nile'):text('巴黎聖誕篇','Paris Noël'));
+    set('city',egypt?text('埃及金字塔篇','Egypt'):text('巴黎聖誕篇','Paris Noël'));
     set('lang',text('EN','中'));
     set('audio',icon(muted()?'mute':'sound'));
     set('round',text('第 '+g.round+' / '+g.limit+' 回合','Turn '+g.round+' / '+g.limit));
@@ -172,8 +172,8 @@
         '<small>'+text('全區 '+built.length+' 座 · 我的 '+mine.length,'Built '+built.length+' · Mine '+mine.length)+'</small>');
     });
     return '<div class="atlas">'+cards.join('')+'</div>'+
-      para(text('蓋好河畔飯店，再停回自己的地，就能免費蓋成當地的地標。對手經過收一次三級租金，停留收三倍。',
-        'Return to your Nile hotel to turn it into the local landmark for free. Rivals pay hotel rent when passing or triple when landing.'))+
+      para(text('蓋好沙漠飯店，再停回自己的地，就能免費蓋成當地的地標。對手經過收一次三級租金，停留收三倍。',
+        'Return to your desert hotel to turn it into the local landmark for free. Rivals pay hotel rent when passing or triple when landing.'))+
       note(text('點一座地標，查看該區的地產與租金。','Tap a landmark to inspect a lot and its rent in that district.'))+
       button('map',text('回到地圖','Back to map'));
   }
@@ -199,8 +199,8 @@
     return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
       para(text('四人都從出發廣場帶著 '+euro(8000)+' 出發，固定擲雙骰。順時針經過或停在起點都領 '+euro(1800)+'，開局不加發。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'All four players begin on Start with '+euro(8000)+' and roll two dice. Collect '+euro(1800)+' each time you pass or land on Start clockwise, with no extra payout at setup. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
-      para(egypt?text('先買空地，再回來蓋泥磚小屋、庭院別墅和河畔飯店。帶著土地守護神買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
-       'Buy a lot and return to build a mudbrick house, courtyard villa, then a Nile hotel. The Hearthkeeper adds a free house when you buy. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'):
+      para(egypt?text('先買空地，再回來蓋泥磚小屋、庭院別墅和沙漠飯店。帶著土地守護神買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
+       'Buy a lot and return to build a mudbrick house, courtyard villa, then a desert hotel. The Hearthkeeper adds a free house when you buy. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'):
        text('先買空地，再次停回來可蓋小屋、公寓、飯店。土地守護神在身邊時，買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
        'Buy land and return to build a townhouse, apartments, then a hotel. With the Hearthkeeper, a new purchase includes a free townhouse. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'))+
       para(text('三級飯店下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
@@ -256,7 +256,7 @@
       '🎲 '+gameTitle(),
       text('第 '+game.round+' 回合','Round '+game.round)+' · '+placement,
       text('總資產 '+worth+' · '+count+' 處房產','Net worth '+worth+' · '+count+(count===1?' lot':' lots')),
-      egypt?text('換你挑戰尼羅河首富！','Can you take the crown on the Nile?'):text('換你挑戰巴黎首富！','Can you take the crown in Paris?'),
+      egypt?text('換你挑戰埃及首富！','Can you take the crown in Egypt?'):text('換你挑戰巴黎首富！','Can you take the crown in Paris?'),
       url.href,
       text('更多遊戲 ','More games ')+lobbyURL,
       text('追蹤 @adarobot666 看新作','Follow @adarobot666 for new games')
@@ -297,7 +297,7 @@
     const placement=me.out?text('破產退場','Bankrupt'):
       text((tied?'並列':'')+'第 '+rank+' 名',(tied?'Tied for ':'')+'#'+rank);
     const winner=!me.out&&rank===1;
-    const headline=winner?(tied?text('並列第一！','Joint winners!'):egypt?text('尼羅河首富！','Champion of the Nile!'):text('巴黎首富！','Paris champion!')):placement;
+    const headline=winner?(tied?text('並列第一！','Joint winners!'):egypt?text('埃及首富！','Champion of Egypt!'):text('巴黎首富！','Paris champion!')):placement;
     show(text('第 '+g.round+' 回合 · 結算','Round '+g.round+' · Final scores'),
       '<div class="score-heading">'+mascot(me.id,true,winner?'laugh':'cry')+
         '<strong>'+headline+'</strong><span>'+text('總資產','Net worth')+' '+euro(g.worth(me))+'</span></div>'+
@@ -349,8 +349,8 @@
           '<input type="range" min="0" max="100" name="'+name+'" value="'+n+'"></label>';
         return show(text('音樂與設定','Audio & settings'),
           actions(button('difficulty',difficulty()+(game.easy?text(' · 切換為困難',' · Switch to Hard'):text(' · 切換為新手',' · Switch to Beginner'))))+
-          card(icon('music'),egypt?text('尼羅河之歌','Songs of the Nile'):text('巴黎的聖誕夜','Christmas in Paris'))+
-          para(egypt?text('市集裡的手鼓與撥弦聲，接著是河上搖曳的六八拍船歌。','A market tune for plucked strings and hand drums gives way to a lilting river song in 6/8.'):text('兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.'))+
+          card(icon('music'),egypt?text('星空下的市集','Bazaar Under the Stars'):text('巴黎的聖誕夜','Christmas in Paris'))+
+          para(egypt?text('市集裡的手鼓與撥弦聲，接著是沙丘上輕快的六八拍舞曲。','A market tune for plucked strings and hand drums gives way to a lilting desert dance in 6/8.'):text('兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.'))+
           slider('music',text('背景音樂','Music'),musicLevel)+slider('fx',text('事件音效','Effects'),fxLevel)+
           actions(button('sound',muted()?text('取消靜音','Unmute'):text('全部靜音','Mute all')),
             button('speed',text('電腦速度 ','CPU speed ')+speed+'×'))+
@@ -379,7 +379,7 @@
           card(mascot(q.id,true,q.jail?'cry':q.spirit?.kind==='luck'?'happy':''),ownerBadge(q.id)+text('總資產 ','Net worth ')+euro(g.worth(q)))+
           activity(q)+para(text('持有 ','Owned ')+owned.length+text(' 塊 · 收租 ',' lots · Rent ')+euro(q.totals.rent))+
           (owned.length?tiles(owned):note(text('尚未購地。','No properties yet.')))+
-          para(egypt?text('空地 → 泥磚小屋 → 庭院別墅 → 河畔飯店 → 免費地標。停回自己的地可升級，帶著守護神買地還送小屋。','Land → mudbrick house → courtyard villa → Nile hotel → free landmark. Return to build. The Hearthkeeper adds a free house when you buy.'):
+          para(egypt?text('空地 → 泥磚小屋 → 庭院別墅 → 沙漠飯店 → 免費地標。停回自己的地可升級，帶著守護神買地還送小屋。','Land → mudbrick house → courtyard villa → desert hotel → free landmark. Return to build. The Hearthkeeper adds a free house when you buy.'):
             text('空地 → 巴黎小屋 → 精品公寓 → 大飯店 → 免費地標。停回自己的地可升級，帶著守護神買地還送小屋。','Land → townhouse → apartments → grand hotel → free landmark. Return to build. The Hearthkeeper adds a free townhouse when you buy.'))+
           galleryLink()+button('look-'+q.pos,text('查看角色位置','Find player')));
       }
@@ -709,7 +709,7 @@
     set('entryTitle',text('環遊世界','World Tour'));
     $('chapters').setAttribute('aria-label',text('選擇地圖','Select a map'));
     $('paris').querySelector('span').textContent=text('巴黎聖誕篇','Paris');
-    $('egypt').querySelector('span').textContent=text('埃及尼羅河篇','Egypt');
+    $('egypt').querySelector('span').textContent=text('埃及金字塔篇','Egypt');
     set('choose',text('選擇難度','Pick a mode'));
     set('easyLabel',text('新手模式','Beginner'));
     set('hardLabel',text('困難模式','Hard'));

@@ -571,7 +571,7 @@ dialog header{gap:6px}
 .creator p{margin:5px 0 10px}
 #feedback{margin-top:5px;background:transparent;color:#12584c;text-decoration:underline;text-underline-offset:3px}
 
-/* The Nile theme uses the same board controls and the same ownership colours. */
+/* The Egypt theme uses the same board controls and the same ownership colours. */
 html[data-map=egypt]{--bar:linear-gradient(#086064,#073a47);background:#052c38}
 html[data-map=egypt] #entry{background:linear-gradient(#073149,#125771 47%,#042638 85%)}
 html[data-map=egypt] .backdrop::after{background:linear-gradient(transparent 76%,#04263850 85%,#042638 99%)}
@@ -605,7 +605,7 @@ html[data-map=egypt] .tricolor{
   .modes button{padding:4px .8em}
   .modes svg{width:1.5em;height:1.5em}
 }
-/* Four regional models unlock on the next visit to a Nile hotel. */
+/* Four regional models unlock on the next visit to a desert hotel. */
 button[data-go=gallery]{color:#064846;border-color:#9c8452;background:linear-gradient(#fff9de,#f5d899);gap:.6em}
 .atlas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .atlas button{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 3px;border-radius:12px;line-height:1.25;

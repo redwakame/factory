@@ -5,15 +5,15 @@
     chance: [
       {
         title: ['亞斯文的紅寶石', 'Rubies of Aswan'],
-        story: ['你泡的冰洛神花茶紅得像寶石。碼頭小販想整桶買走，對岸的帆船賽也快開場了。', 'Your iced hibiscus tea gleams ruby red. A vendor wants the whole batch, but a regatta is about to start across the Nile.'],
+        story: ['你泡的冰洛神花茶紅得像寶石。市集攤商想整桶買走，附近的駱駝賽跑也快開始了。', 'Your iced hibiscus tea gleams ruby red. A vendor wants the whole batch, but the camel races start in an hour.'],
         choices: [
           {label: ['整桶賣給小販', 'Sell the batch'], effect: 'cash', amount: 300},
-          {label: ['划去終點線賣', 'Sell at the finish line'], effect: 'risk', amount: 0}
+          {label: ['到賽場擺攤', 'Sell at the track'], effect: 'risk', amount: 0}
         ]
       },
       {
         title: ['風箏借東風', 'A Kite with Ambition'],
-        story: ['你在河堤放的巨型鱷魚風箏，連開羅塔上都看得到。有人想買，有人慫恿你報名特技賽。', 'They can see your crocodile kite from Cairo Tower. You can sell it or enter a stunt contest.'],
+        story: ['你在屋頂放的巨型鱷魚風箏，連開羅塔上都看得到。有人想買，也有人慫恿你報名特技賽。', 'They can see your giant rooftop kite from Cairo Tower. A buyer wants the crocodile, but you could enter it in a stunt contest.'],
         choices: [
           {label: ['報名拚獎金', 'Enter the contest'], effect: 'risk', amount: 0},
           {label: ['賣掉大鱷魚', 'Sell the croc'], effect: 'cash', amount: 200}
@@ -29,7 +29,7 @@
       },
       {
         title: ['夜半蛙鳴', 'The Phantom Frog'],
-        story: ['旅館每晚都傳出蛙鳴。你守到半夜，才發現是櫃檯的門鈴卡住了。', 'A riverside inn has a frog that never sleeps. Your midnight stakeout reveals a stuck doorbell behind the desk.'],
+        story: ['老街旅館每晚都傳出蛙鳴。你守到半夜，才發現是櫃檯的門鈴卡住了。', 'An inn in the old quarter has a frog that never sleeps. Your midnight stakeout reveals a stuck doorbell behind the desk.'],
         choices: [
           {label: ['領取修理費', 'Bill for repairs'], effect: 'cash', amount: 520},
           {label: ['換張住宿券', 'Take a free stay'], effect: 'shield', amount: 1}
@@ -52,8 +52,8 @@
         ]
       },
       {
-        title: ['金龜子的順風船', 'A Scarab Sets Sail'],
-        story: ['你用一片蓮葉載金龜子過河。牠一上岸就化作幸運女神，指著腳邊兩顆金骰子對你眨眼。', 'You ferry a beetle across a stream on a lotus leaf. On shore it turns into Lady Luck, who winks at the two gold dice by her feet.'],
+        title: ['金龜子搭便車', 'A Scarab Hitches a Ride'],
+        story: ['你讓小金龜子躲進帽沿避暑。到了金字塔下，牠化成幸運女神，攤開手心露出兩顆金骰子。', 'You let a scarab ride in the shade of your hat. At the pyramids it turns into Lady Luck, holding out two golden dice.'],
         choices: [
           {label: ['邀女神同行', 'Invite her along'], effect: 'luck', amount: 3},
           {label: ['帶走兩顆金骰子', 'Take the gold dice'], effect: 'taxi', amount: 2}
@@ -68,10 +68,10 @@
         ]
       },
       {
-        title: ['沙雕城的護城河', 'Fortress of Sand'],
-        story: ['小朋友把沙雕城蓋到步道中央，還挖了護城河。眼看散步人潮就要到了。', 'Kids have built a sandcastle right across the promenade, moat and all. The evening walkers are on their way.'],
+        title: ['迷你吉薩', 'Giza in Miniature'],
+        story: ['小朋友在市集入口堆了三座沙雕金字塔，連獅身人面像都做好了。買菜的人快來了！', 'Kids have built three sand pyramids at the market gates, right down to a tiny sphinx. The morning rush is about to start!'],
         choices: [
-          {label: ['圍住沙雕城', 'Fence it off'], effect: 'barrier', amount: 1},
+          {label: ['圍住小金字塔', 'Fence off the pyramids'], effect: 'barrier', amount: 1},
           {label: ['掃出一條便道', 'Sweep a detour'], effect: 'sweep', amount: 2}
         ]
       },
@@ -84,10 +84,10 @@
         ]
       },
       {
-        title: ['移動的畫布', 'Sails in Color'],
-        story: ['你把帆船的白帆畫滿翠鳥。船一靠岸，碼頭就擠滿想學畫的人，連外地畫廊也捎來邀請。', 'You paint kingfishers on a felucca sail. A crowd gathers for lessons at the dock, and a gallery invites you to visit.'],
+        title: ['會開花的牆', 'A Wall in Bloom'],
+        story: ['你在老街的土牆上畫滿九重葛，鄰居天天來澆花。有人提議辦畫展，外地畫廊也寄來邀請。', 'Your painted bougainvillea looks so real that neighbors keep watering the wall. The street wants an art fair, and a gallery invites you abroad.'],
         choices: [
-          {label: ['在碼頭開畫市', 'Host a dockside fair'], effect: 'boom', amount: 3},
+          {label: ['在老街辦畫展', 'Host a street show'], effect: 'boom', amount: 3},
           {label: ['飛去參展', 'Fly to the gallery'], effect: 'flight', amount: 1}
         ]
       },
@@ -116,8 +116,8 @@
         ]
       },
       {
-        title: ['卡住的水車', 'A Wheel with a Secret'],
-        story: ['灌溉水車轉不動，你從葉片間抽出一個包裹。農夫拿著新掃帚趕來，說你也可以留下包裹。', 'You free a parcel wedged in an irrigation wheel. The farmer offers a pair of new brooms or whatever’s in the parcel.'],
+        title: ['風車的祕密', 'A Windmill with a Secret'],
+        story: ['市集入口的木風車停了，你從葉片間抽出一個包裹。玩具商說可以送你兩把新掃帚或這份神祕禮物。', 'You free a parcel caught in a wooden windmill at the bazaar. The toymaker offers you two new brooms or the mystery parcel.'],
         choices: [
           {label: ['選一對掃帚', 'Pick the brooms'], effect: 'sweep', amount: 2},
           {label: ['拆開包裹', 'Open the parcel'], effect: 'gift', amount: 1}
@@ -132,11 +132,11 @@
         ]
       },
       {
-        title: ['聽聲音找船', 'Name That Boat'],
-        story: ['尼羅河上的汽笛聲全被錄進廣播節目了。製作人找人剪音檔，也找人上台猜船名。', 'A radio host has recorded a dozen horns along the Nile. The show needs an editor and a contestant to guess the boats by sound.'],
+        title: ['聽聲辨攤', 'Name That Stall'],
+        story: ['磨香料、敲銅盤、搖冰塊，電台把開羅市集的聲音全錄了下來。製作人問你想剪音檔還是上台猜攤位。', 'Grinding spices, ringing brass, rattling ice. A radio host has recorded Cairo’s bazaar and needs an editor or a contestant to identify the stalls.'],
         choices: [
           {label: ['幫忙剪音檔', 'Edit the clips'], effect: 'cash', amount: 300},
-          {label: ['上節目猜船名', 'Play for the prize'], effect: 'risk', amount: 0}
+          {label: ['上節目猜攤位', 'Guess the stalls'], effect: 'risk', amount: 0}
         ]
       },
       {
@@ -156,8 +156,8 @@
         ]
       },
       {
-        title: ['棋盤邊的約定', 'Checkmate by the River'],
-        story: ['河邊咖啡館裡，你一連贏了旅館老闆和律師兩盤棋。兩人都想約你明晚再戰。', 'You beat an innkeeper and a lawyer at chess by the river. Both want a rematch tomorrow night.'],
+        title: ['棋盤邊的約定', 'Checkmate in the Old Quarter'],
+        story: ['老街咖啡館裡，你接連贏了旅館老闆和律師兩盤棋。兩人都想約你明晚再戰。', 'You beat an innkeeper and a lawyer at chess in an old café. Both want a rematch tomorrow night.'],
         choices: [
           {label: ['到旅館下棋抵房租', 'Play for a free room'], effect: 'shield', amount: 1},
           {label: ['換律師幫忙', 'Play for legal help'], effect: 'bail', amount: 1}
@@ -173,7 +173,7 @@
       },
       {
         title: ['日出後的熱氣球', 'Up with the Sun'],
-        story: ['清晨的熱氣球剛飛越路克索西岸。你拍到一張絕美的河景，卻忘了裝底片。', 'Your balloon floats over Luxor’s west bank at dawn. You take the perfect river shot, then realize there’s no film in the camera.'],
+        story: ['清晨，熱氣球飛越路克索的田野。你抓準神殿石柱染上金光的瞬間按下快門，才想起忘了裝底片。', 'Your balloon drifts over the fields of Luxor at dawn. You catch the temple columns in perfect golden light, then remember you forgot the film.'],
         choices: [
           {label: ['繼續往前飛', 'Fly on'], effect: 'flight', amount: 1},
           {label: ['折返補拍', 'Go back for the shot'], effect: 'reverse', amount: 2}
@@ -196,11 +196,11 @@
         ]
       },
       {
-        title: ['第七朵蓮花', 'The Seventh Lotus'],
-        story: ['河岸的第七朵蓮花綻放時，幸運女神拿著一張野餐墊出現了。她想散步，也想招待整條街。', 'As the seventh lotus opens, Lady Luck arrives with a picnic blanket. She’d love a quiet stroll or a feast for the whole street.'],
+        title: ['第七盞燈', 'The Seventh Lantern'],
+        story: ['老街的第七盞燈亮起，幸運女神提著滿籃烤餅現身了。她想逛夜市，也想請整條街吃晚餐。', 'As the seventh lantern flickers on, Lady Luck appears with a basket of flatbread. She’s up for a market stroll or dinner with the whole street.'],
         choices: [
-          {label: ['沿河散步', 'Walk with her'], effect: 'luck', amount: 3},
-          {label: ['辦流水席', 'Throw a street feast'], effect: 'boom', amount: 3}
+          {label: ['結伴逛市集', 'Stroll together'], effect: 'luck', amount: 3},
+          {label: ['辦街坊宴', 'Throw a street feast'], effect: 'boom', amount: 3}
         ]
       },
       {
@@ -221,7 +221,7 @@
       },
       {
         title: ['失蹤的印章', 'The Missing Stamp'],
-        story: ['港口印章不見了，你是最後一個經手的人。清潔員看見一隻貓把它撥進櫃子底下。', 'You were the last to use the missing harbor stamp. A cleaner saw a cat bat it under the cabinet.'],
+        story: ['市集管理處的印章不見了，你是最後一個經手的人。清潔員看見一隻貓把它撥進櫃子底下。', 'You were the last to use the missing market seal. A cleaner saw a cat bat it under a cabinet.'],
         choices: [
           {label: ['借掃帚找印章', 'Borrow the brooms'], effect: 'sweep', amount: 2},
           {label: ['請清潔員作證', 'Call the witness'], effect: 'bail', amount: 1}
@@ -246,9 +246,9 @@
     ],
     fate: [
       {
-        title: ['搭錯船的倒楣鬼', 'A Stowaway Named Jinx'],
-        story: ['你在亞斯文租了艘小帆船。船夫數了兩次救生衣，才發現倒楣鬼也跟著上船了。', 'You rent a felucca in Aswan. The skipper counts the life jackets twice before spotting Jinx under the sail.'],
-        choices: [{label: ['多拿件救生衣', 'Find another vest'], effect: 'jinx', amount: 3}]
+        title: ['多了一雙腳印', 'One Pair Too Many'],
+        story: ['亞斯文的沙丘上多了一雙腳印。你往左跳，腳印也往左跳。倒楣鬼終於忍不住笑出聲。', 'An extra set of footprints trails you over the dunes near Aswan. You hop left. So do the prints. Jinx bursts out laughing.'],
+        choices: [{label: ['被跟上了', 'There goes my luck'], effect: 'jinx', amount: 3}]
       },
       {
         title: ['太逼真的木乃伊', 'Wrapped Up in Trouble'],
@@ -266,9 +266,9 @@
         choices: [{label: ['買下破掉的陶壺', 'Pay for the jug'], effect: 'cash', amount: -350}]
       },
       {
-        title: ['染錯的帆', 'Pretty in Purple'],
-        story: ['你在碼頭打翻一桶紫色染料。明早的白帆船賽，現在有一艘特別好認。', 'You spill purple dye on the dock. One entry in tomorrow’s white sail regatta is now very easy to spot.'],
-        choices: [{label: ['換一面白帆', 'Replace the sail'], effect: 'cash', amount: -500}]
+        title: ['染錯的棚子', 'Pretty in Purple'],
+        story: ['你在染布坊打翻一桶紫色染料。明天開幕的白色帳篷市集，有一攤特別好認。', 'You knock over a vat of purple dye. One stall will be easy to spot among tomorrow’s pristine white market tents.'],
+        choices: [{label: ['賠一頂白帳篷', 'Replace the tent'], effect: 'cash', amount: -500}]
       },
       {
         title: ['少了一座金字塔', 'Mind the Thumb'],
@@ -281,8 +281,8 @@
         choices: [{label: ['付美容費', 'Pay the groomer'], effect: 'cash', amount: -240}]
       },
       {
-        title: ['碼頭上的節拍', 'Dockside Rhythm'],
-        story: ['你在亞斯文等船時敲著行李箱打拍子。街頭樂團順勢加入，散場時分了你一份打賞。', 'You drum on a suitcase while waiting for the Aswan ferry. A street band joins in and splits the tips with you.'],
+        title: ['月台上的節拍', 'Platform Percussion'],
+        story: ['你在亞斯文等火車，無聊得拿行李箱打起拍子。街頭樂團順勢加入，散場時分了你一份打賞。', 'You drum on your suitcase while waiting for a train in Aswan. A street band joins in and splits the tips with you.'],
         choices: [{label: ['收下打賞', 'Pocket the tips'], effect: 'cash', amount: 260}]
       },
       {
@@ -296,8 +296,8 @@
         choices: [{label: ['小心慢行', 'Take it slow'], effect: 'snow', amount: 1}]
       },
       {
-        title: ['渡輪改道', 'A Change of Course'],
-        story: ['渡口整修，這幾天船都靠對岸。旅館老闆把門口的空房招牌又放大了一倍。', 'Ferry repairs send every boat to the opposite bank. Hotels on this side double the size of their vacancy signs.'],
+        title: ['駱駝隊改道', 'A Caravan Detour'],
+        story: ['沙丘把老路埋了，駱駝商隊這幾天都繞到隔壁區過夜。旅館老闆把空房招牌又放大了一倍。', 'A dune buries the old road. Caravans stop in the next district instead, and local inns double the size of their vacancy signs.'],
         choices: [{label: ['調降房租', 'Lower the rates'], effect: 'slump', amount: 3}]
       },
       {
@@ -311,8 +311,8 @@
         choices: [{label: ['簽收地契', 'Sign the deed'], effect: 'land', amount: 1}]
       },
       {
-        title: ['漂來的驚喜', 'A Gift Afloat'],
-        story: ['一艘巴掌大的紙船漂到你腳邊。船艙裡有個防水的小包裹，收件人居然就是你。', 'A tiny paper boat bumps against your shoe. Inside is a waterproof parcel with your name on it.'],
+        title: ['風吹來的禮物', 'Special Delivery'],
+        story: ['一陣風把彩色降落傘吹到你腳邊。傘下綁著一個小包裹，收件人居然就是你。', 'A gust of wind drops a tiny parachute at your feet. Tied to it is a little parcel with your name on it.'],
         choices: [{label: ['拆開看看', 'Unwrap it'], effect: 'gift', amount: 1}]
       },
       {
@@ -376,8 +376,8 @@
         choices: [{label: ['調整房價', 'Cut room rates'], effect: 'slump', amount: 3}]
       },
       {
-        title: ['河岸露天電影節', 'Movies by Moonlight'],
-        story: ['放映師把巨型銀幕架在河邊。附近旅館的陽台一夜之間成了最搶手的包廂。', 'A movie screen goes up by the river. Hotel balconies become the hottest box seats in town overnight.'],
+        title: ['廣場露天電影節', 'Movies by Moonlight'],
+        story: ['放映師把巨型銀幕架在廣場中央。附近旅館的陽台一夜之間成了最搶手的包廂。', 'A giant movie screen goes up in the town square. Hotel balconies become the hottest box seats in town overnight.'],
         choices: [{label: ['開放訂房', 'Open bookings'], effect: 'boom', amount: 3}]
       },
       {
@@ -391,8 +391,8 @@
         choices: [{label: ['付修補費', 'Pay for repairs'], effect: 'cash', amount: -190}]
       },
       {
-        title: ['最後一班渡輪', 'The Last Ferry'],
-        story: ['你揮著手電筒，讓船長看到碼頭上還有一整支足球隊。球隊搭上末班船，教練把感謝金交給你。', 'Your flashlight catches the skipper’s eye. An entire football team makes the last ferry, and the coach slips you a reward.'],
+        title: ['末班巴士', 'The Last Bus'],
+        story: ['你揮著手電筒，讓司機看到金字塔旁的站牌下還有一整支足球隊。全隊搭上末班巴士，教練塞給你一筆謝禮。', 'You flash your torch at the last bus by the pyramids. The driver spots a whole football team waiting at the stop. Their coach slips you a reward.'],
         choices: [{label: ['收下謝禮', 'Take the reward'], effect: 'cash', amount: 550}]
       }
     ]

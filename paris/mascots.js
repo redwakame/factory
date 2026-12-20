@@ -381,13 +381,13 @@
       ['每層都要有吊床。','A hammock on every floor.']
     ]
   };
-  const nileQuips = {
-    flight: {1:['尼羅河畔的屋頂都歸我了。','I call dibs on the rooftops along the Nile.']},
-    landmark: {1:['尼羅河第一座巨型貓跳台！','The Nile’s tallest cat tree!']},
-    stolen: {2:['尼羅河怪盜，你上頭條了。','You made the headlines, Nile Prowler!']}
+  const egyptQuips = {
+    flight: {1:['老城的屋頂都歸我了。','I call dibs on every rooftop in the old town.']},
+    landmark: {1:['全埃及最高的貓跳台！','Egypt’s tallest cat tree!']},
+    stolen: {2:['沙漠怪盜，你上頭條了。','You made the headlines, Desert Prowler!']}
   };
   window.parisQuip = (id,event,lang,egypt=false) =>
-    ((egypt && nileQuips[event]?.[id]) || quips[event]?.[id])?.[lang] ?? '';
+    ((egypt && egyptQuips[event]?.[id]) || quips[event]?.[id])?.[lang] ?? '';
 
   const artists = [dog,cat,fox,panda];
   const art = artists.map(draw => draw());
