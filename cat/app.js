@@ -1,4 +1,5 @@
-import { SIGNS, ROLES, fortune, shareText, luckyLink } from './fortune.js';
+import { makeStudio } from './studio.js';
+import { SIGNS, ROLES, fortune, shareText } from './fortune.js';
 
 const $ = id => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,7 +28,9 @@ function write(key, value) {
 const offset = 8 * 3600000;
 const today = () => new Date(Date.now() + offset).toISOString().slice(0, 10);
 let date = today();
-let lang = read('fortunecat:lang') === 'en' ? 'en' : 'zh';
+const queryLang = new URLSearchParams(location.search).get('lang');
+let lang = queryLang === 'en' ? 'en' : queryLang === 'zh-TW' ? 'zh'
+  : read('fortunecat:lang') === 'en' ? 'en' : 'zh';
 const remembered = read('fortunecat:sign');
 let sign = Object.hasOwn(SIGNS, remembered) ? remembered : null;
 const t = (zh, en) => lang === 'zh' ? zh : en;
@@ -41,6 +44,7 @@ function savedPosition(code) {
 let position = sign ? savedPosition(sign) : null;
 let state = position === null ? 'waiting' : 'result';
 let animationTimer, midnightTimer;
+const studio = makeStudio($, t);
 
 // Draw the zodiac as paths so mobile systems never substitute emoji.
 const glyphs = {
@@ -88,7 +92,7 @@ function translate() {
   document.documentElement.lang = t('zh-Hant-TW', 'en');
   const parisLink = document.getElementById('parisLink');
   if (parisLink) parisLink.search = t('', '?lang=en');
-  document.title = t('占卜小貓｜今天的幸運色', 'Fortune Cat | Your lucky color');
+  document.title = t('占卜小貓｜今日運勢與幸運色', 'Fortune Cat | Your daily reading');
   translations.forEach(item => { item.node.textContent = item[lang]; });
   languageButtons.forEach(btn => btn.setAttribute('aria-pressed', String(lang === btn.dataset.lang)));
   document.querySelector('.languages').setAttribute('aria-label', t('語言', 'Language'));
@@ -107,27 +111,34 @@ function renderSigns() {
 }
 
 function reveal() {
-  const { role, color, text } = fortune(date, sign, position);
+  const { role, color, headline, outlook, text, caution, meaning, note } = fortune(date, sign, position);
   const picked = cards[position];
   picked.querySelector('.emblem').textContent =
     { overall: '✦', love: '♥', work: '✧', wealth: '◆', health: '❧' }[role];
   picked.querySelector('.role').textContent = ROLES[role][lang];
   $('orb').style.fill = color.hex;
+  $('headline').textContent = headline[lang];
+  $('outlook').textContent = outlook[lang];
   $('message').textContent = text[lang];
+  $('noteTitle').textContent = t('小貓給' + SIGNS[sign].zh + '的悄悄話', 'Psst, ' + SIGNS[sign].en + '…');
+  $('catNote').textContent = note[lang];
+  $('caution').textContent = caution[lang];
+  $('meaning').textContent = meaning[lang];
   $('chip').style.backgroundColor = color.hex;
   $('hex').textContent = color.hex;
   $('colorName').textContent = color[lang];
-  $('mixLink').setAttribute('href', luckyLink(date, sign, position));
+  $('paintHint').textContent = t('幫你沾好' + color.zh + '了，想添一點別的顏色也行。', 'Your brush is dipped in ' + color.en + '. Add a splash of another color if you like.');
+  studio.setReading(date, sign, color, lang);
   renderInvite();
   return ROLES[role][lang];
 }
 
 function renderInvite() {
-  const color = $('inviteColor').checked;
-  const message = shareText(date, sign, position, lang, color ? 'color' : 'draw');
-  $('destination').textContent = color
-    ? t('朋友會到《拾色帖》調出同一個顏色。', 'Your friend will try to match this color in Hue Note.')
-    : t('朋友會到《占卜小貓》抽自己的牌。', 'Your friend gets their own reading in Fortune Cat.');
+  const personal = $('inviteDraw').checked;
+  const message = shareText(date, sign, position, lang, personal ? 'draw' : 'friend');
+  $('destination').textContent = personal
+    ? t('附上你的星座、判語和幸運色，一起比比今天的手氣。', 'Share your sign, a highlight and your lucky color.')
+    : t('只傳抽牌連結和邀請，不附你的抽牌結果。', 'Invite friends to draw a card without sharing your result.');
   $('copyStatus').textContent = '';
   $('shareText').hidden = true;
   $('shareText').textContent = message;
@@ -156,7 +167,7 @@ function render() {
   });
   if (picked) {
     const role = reveal();
-    $('prompt').textContent = result ? role : t('幸運色揭曉！', 'Your lucky color!');
+    $('prompt').textContent = result ? role : t('小貓翻牌囉！', 'Here’s your card!');
   } else {
     $('prompt').textContent = waiting ? t('選擇你的星座', 'Choose your sign')
       : shuffling ? t('小貓洗牌中…', 'Shuffling the cards…') : t('憑直覺選一張牌', 'Pick a card');
@@ -166,7 +177,10 @@ function render() {
 function moveTo(next) {
   clearTimeout(animationTimer);
   state = next;
-  if (next === 'waiting') $('inviteDraw').checked = true;
+  if (next === 'waiting') {
+    $('inviteDraw').checked = true;
+    studio.reset();
+  }
   render();
   if (!$('rules').open) document.querySelector('h1').focus({ preventScroll: true });
   if (next === 'anticipating') $('fan').scrollIntoView({ block: 'nearest' });
@@ -240,14 +254,21 @@ $('change').addEventListener('click', () => {
   moveTo('waiting');
 });
 $('help').addEventListener('click', () => $('rules').showModal());
-for (const link of [$('mixLink'), $('post')]) {
-  link.addEventListener('click', event => {
-    if (syncDate()) event.preventDefault();
-  });
-}
+$('post').addEventListener('click', event => {
+  if (syncDate()) event.preventDefault();
+});
+$('openStudio').addEventListener('click', () => {
+  if (!syncDate() && state === 'result') studio.open();
+});
 languageButtons.forEach(btn => btn.addEventListener('click', () => {
   lang = btn.dataset.lang;
   write('fortunecat:lang', lang);
+  // An invite may set the initial language. Respect a later manual choice on reload.
+  if (queryLang) {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    try { history.replaceState(null, '', url); } catch { /* file preview */ }
+  }
   if ($('dailyNotice').textContent) $('dailyNotice').textContent = t('新的一天，可以再抽牌囉！', 'A new day, a new card!');
   translate();
   render();
@@ -271,8 +292,8 @@ async function sendInvite(native) {
     else await navigator.clipboard.writeText(text);
     if (!current()) return;
     $('copyStatus').textContent = native
-      ? t('已分享邀請', 'Invitation shared.')
-      : t('已複製邀請', 'Invitation copied.');
+      ? t('已分享', 'Shared.')
+      : t('已複製文字', 'Copied.');
   } catch (error) {
     if ((native && error?.name === 'AbortError') || !current()) return;
     $('copyStatus').textContent = t('請長按複製下方文字', 'Press and hold to copy the invitation below.');
