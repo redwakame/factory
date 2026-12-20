@@ -13,7 +13,7 @@ function reject(room, text, code) {
 }
 
 test('room 1 accepts an overlapping holder and unsorted seats in a Markdown block', () => {
-  const text = ['Here you go', '```txt', 'ｎｆ１－ｔｅｓｔ０－ａｂｃｄｅｆｇ１｜１｜６｜６、 ２ ，４', '```', '完畢'].join('\r\n');
+  const text = ['```txt', 'ｎｆ１－ｔｅｓｔ０－ａｂｃｄｅｆｇ１｜１｜６｜６、 ２ ，４', '```'].join('\r\n');
   assert.deepEqual(parse(0, text), { holder: 5, truth: [5, 1, 3] });
   assert.deepEqual(parse(0, line(0, '1| 2  5\t6')), { holder: 0, truth: [1, 4, 5] });
 });
@@ -33,6 +33,9 @@ test('envelope validation rejects oversized, ambiguous, stale, or malformed repl
   const text = line(2, 'NONE');
   reject(2, ' '.repeat(8193) + text, 'length');
   reject(2, 'No response', 'format');
+  reject(2, text + '\nComment', 'multiple');
+  reject(2, 'Comment\n' + text, 'multiple');
+  reject(2, text + '\u200b', 'moves');
   reject(2, text + '\n' + line(0, '1|2 3 4').toLowerCase(), 'multiple');
   reject(2, text.replace('TEST0', 'TEST1'), 'run');
   reject(2, text.replace('TEST0', 'TEST'), 'run');

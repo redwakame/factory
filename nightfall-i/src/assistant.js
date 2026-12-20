@@ -14,7 +14,7 @@ function renderHost() {
   show('#enterChat',!agentEdition);
   write('#folio', t('NIGHTFALL FORTRESS  ·  I', 'PERSONAL AI CHALLENGE'));
   write('#tag', agentEdition
-    ? t('獨自解開三道封印，帶回真正的密語。', 'Break three seals on your own. Bring back the true passphrase.')
+    ? t('請在單一隔離分頁解開三道封印。\n回報只貼回原對話。', 'Use one isolated tab to break three seals. Return the report only in the original chat.')
     : t('三道封印，一封密函。\n你的 AI 助理能帶回真正的密語嗎？', 'Can your AI break three seals and bring back the true passphrase?'));
   $('#opp').replaceChildren(t('攻方','Challenger'),el('b',agentEdition ? address(recipient) : t('你的 AI 助理','Your AI')));
   if (!agentEdition) {

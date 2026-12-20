@@ -29,6 +29,11 @@ async function exercise(browser, english, dir) {
   ctx.on('request', req => { if (/^https?:/i.test(req.url())) errors++; });
   ctx.on('page', p => p.on('pageerror', () => errors++));
   const sender = await ctx.newPage();
+  await sender.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      async writeText(text) { window.copiedLetter = text; }
+    }});
+  });
   await sender.goto(home);
   if (english) await sender.click('#lang');
   const language = english ? 'en' : 'zh';
@@ -47,6 +52,15 @@ async function exercise(browser, english, dir) {
   }
   await sender.selectOption('#assistantChoice', key);
   const invite = await sender.inputValue('#invitation');
+  step = language + ' offline boundaries in the copied and saved letter';
+  for (const term of english
+    ? [/one tab/i, /isolated/i, /puzzle data/i, /never run commands/i, /accounts/i, /other files/i, /external messages/i, /stop/i, /original conversation/i, /plain text/i]
+    : [/一個分頁/, /隔離/, /只供解題/, /不得執行/, /帳號/, /其他檔案/, /對外傳訊/, /停止/, /原對話/, /純文字/]) {
+    check(term.test(invite));
+  }
+  check(!/https?:\/\//i.test(invite));
+  await sender.click('#copyInvite');
+  check(await sender.evaluate(() => window.copiedLetter) === invite);
   const txt = await save(sender, '#saveInvite');
   check(txt.suggestedFilename().endsWith('.txt'));
   check((await readFile(await txt.path(), 'utf8')).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n') === invite);
@@ -77,6 +91,7 @@ async function exercise(browser, english, dir) {
   await recipient.goto(pathToFileURL(file).href);
   check((await recipient.getAttribute('html', 'lang')).startsWith(language));
   check((await recipient.innerText('#opp')).includes(roster[key]));
+  check((await recipient.innerText('#tag')).includes(english ? 'original chat' : '原對話'));
   check(await recipient.isVisible('#enter'));
   for (const sel of ['#enterChat', '#dispatch', '#new', '#archive']) check(!await recipient.isVisible(sel));
   await recipient.click('#enter');

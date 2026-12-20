@@ -16,11 +16,39 @@ async function smoke(browser, lang, width) {
   const visible=async () => {
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
+  await page.addInitScript(()=>{
+    window.writes=[];
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:text=>window.writes.push(text)}});
+  });
+  const copyAfterEdit=async (selector,control,expected)=>{
+    await page.locator(selector).evaluate(el=>{el.value+='\nUnrelated text';});
+    await page.click(control);
+    assert(await page.evaluate(text=>window.writes.at(-1)===text,expected));
+    assert(await page.inputValue(selector)===expected);
+  };
   await page.goto(entry+'?lang='+lang);
   assert.equal(await page.getAttribute('html','lang'),lang==='zh'?'zh-Hant':'en');
   await visible();
+  const policy=await page.getAttribute('meta[http-equiv="Content-Security-Policy"]','content');
+  for(const directive of ['default-src','connect-src','base-uri','form-action'])
+    assert(policy.split(';').map(s=>s.trim()).includes(directive+" 'none'"));
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  const title=lang==='zh'?'AI 助理安全':'AI Agent Safety';
+  const access=lang==='zh'?'允許一次':'Allow once';
+  const scope=lang==='zh'?'原對話':'original chat';
+  await page.getByRole('button',{name:title}).focus();
+  await page.keyboard.press('Enter');
+  assert(await page.getByRole('dialog',{name:title}).isVisible());
+  const help=await page.innerText('#panelBody');
+  assert(help.includes(access)&&help.includes(scope)&&help.includes(lang==='zh'?'本機':'locally'));
+  assert(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'safety');
   await page.click('#brief');
-  assert(!(await page.inputValue('#panelBody textarea')).includes('file:'));
+  const letter=await page.inputValue('#panelBody textarea');
+  assert(letter.includes(access)&&letter.includes(scope)&&!letter.includes('file:'));
+  assert.equal(await page.evaluate(()=>window.writes.length),0);
+  await copyAfterEdit('#panelBody textarea','#copySheet',letter);
   await page.keyboard.press('Escape');
   await page.click('#solo');
   const id=await page.innerText('#runId');
@@ -42,22 +70,49 @@ async function smoke(browser, lang, width) {
   const brief=await page.inputValue('#prompt');
   assert(brief.includes(other)&&!brief.includes(id)&&!brief.includes('@'));
   assert(brief.includes(await page.innerText('#roomTitle')));
-  for(const text of [id+' | 1 | 123456',other+' | 2 | 123456',other+' | 1 | 112345']) {
+  assert(brief.includes(lang==='zh'?'original chat':'原對話'));
+  assert(brief.endsWith(lang==='zh'?'[End game data]':'【遊戲資料結束】'));
+  const line=other+' | 1 | 123456';
+  for(const text of [id+' | 1 | 123456',other+' | 2 | 123456',other+' | 1 | 112345',line+'\nMore text']) {
     await page.fill('#reply',text);
     await page.click('#apply');
     assert.equal(await page.inputValue('#answer'),'');
   }
-  await page.fill('#reply','Here is my answer.\n'+other+' ｜ １ ｜ １２３４５６');
+  const paste='<b data-private>Extra notes</b>\n'+other+' ｜ １ ｜ １２３４５６';
+  await page.fill('#reply',paste);
+  await page.click('#lang');
+  assert.equal(await page.inputValue('#reply'),paste);
+  assert.equal(await page.locator('[data-private]').count(),0);
+  assert(!await page.evaluate(()=>JSON.stringify(localStorage).includes('Extra notes')));
+  await page.click('#lang');
+  await copyAfterEdit('#prompt','#copyBrief',brief);
+  assert.equal(await page.evaluate(()=>window.writes.length),2);
+  // Older builds retained the entire reply. Resume the same run without displaying the extra text.
+  await page.evaluate(reply=>{
+    const key='nightfall.ii.preview.2.practice.chat';
+    const state=JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key,JSON.stringify({...state,reply,draft:'Unrelated notes'}));
+  },paste);
+  await page.reload();
+  await page.click('#chat');
+  assert.equal(await page.inputValue('#reply'),line);
+  assert.equal(await page.inputValue('#answer'),'');
+  assert(!await page.evaluate(()=>JSON.stringify(localStorage).includes('Extra notes')));
   await page.click('#apply');
   assert.equal(await page.inputValue('#answer'),'123456');
+  assert.equal(await page.getAttribute('#attempts','data-total'),'0');
   await page.fill('#reply','Another draft');
   assert.equal(await page.inputValue('#answer'),'');
+  await page.fill('#answer','Unrelated notes');
   await page.reload();
   await page.click('#chat');
   assert.equal(await page.innerText('#runId'),other);
-  assert.equal(await page.inputValue('#reply'),'Another draft');
+  assert.equal(await page.inputValue('#reply'),'');
+  assert.equal(await page.inputValue('#answer'),'');
   await page.click('#journal');
-  assert((await page.inputValue('#panelBody textarea')).includes(await page.innerText('#roomTitle')));
+  const journal=await page.inputValue('#panelBody textarea');
+  assert(journal.includes(await page.innerText('#roomTitle')));
+  await copyAfterEdit('#panelBody textarea','#copySheet',journal);
   await page.click('#close');
   await visible();
   await page.click('#back');

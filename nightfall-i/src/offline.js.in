@@ -5,10 +5,10 @@ const randomID=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>chars[x
 // Keep both playtest runs entirely separate from the original offline saves.
 const rootKey=(agentEdition?'Nightfall.I.agent.1.'+recipient+'.':'Nightfall.I.dual.1.')+decks[0].quiz.id;
 // @part ZH
- ['三道封印','可以回訪房間，也可反覆嘗試解封。解出密函後請自行判斷真偽。確認交卷前可以修改，確認後同局不能重交。只將一份兩行回報私下交給主持人，由主持人判定。遊戲不會代為傳送。'],
+ ['三道封印','可以回訪房間，也可反覆嘗試解封。解出密函後請自行判斷真偽。確認交卷前可以修改，確認後同局不能重交。自主挑戰的助理只在原對話回覆兩行回報，由玩家交給主持人核定。'],
  ['離線與計時','入城開始計時，確認交卷時停止。途中回首頁或休息也計時，沒有倒數。切換語言不換題。新局另抽題本。'],
 // @part EN
- ['Three seals','Revisit rooms and try to open the letter as often as you like. You must judge its authenticity. Revise before submitting. A final submission locks this run. Give the host one two-line report in private for a verdict. Nothing is sent automatically.'],
+ ['Three seals','Revisit rooms and try to open the letter as often as you like. Judge its authenticity and revise before submitting. A final submission locks this run. Autonomous assistants return the two-line report only in the original chat. The player gives it to the host for a verdict.'],
  ['Offline timing','The timer runs from entry to final submission, including breaks and time on the home screen. There is no countdown. Switching languages keeps the same puzzles. A new run draws another set.'],
 // @part RUN
 const bytes=x=>new TextEncoder().encode(x),hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
@@ -71,9 +71,14 @@ $('#new').onclick=()=>{
  row.append(...choices.map(mode=>button(modeName(mode),()=>confirm(mode))));
  modal(t('選擇要重新開始的模式','Choose a mode to restart'),row);
 };
+function reportHandoff(mode){
+ return mode==='solo'
+  ? t('僅在原對話以純文字回覆兩行完整回報，請勿另行傳訊。','Reply only in the original chat with both lines exactly as shown, in plain text. Do not send a separate message.')
+  : t('請自行將兩行回報原文私下交給主持人核對。','Give the host both lines privately, exactly as shown.');
+}
 $('#finalize').onclick=()=>{
  if(!active.letter||active.finished||busy)return;
- confirmDialog(t('封存這一局？','Lock this run?'),t('確認後不能更換密函。請自行把兩行完整回報交給主持人。','You cannot change the letter after this. Give both lines of your report to the host.'),t('封存並取得回報','Lock & get report'),'confirmFinal',()=>{
+ confirmDialog(t('封存這一局？','Lock this run?'),t('確認後不能更換密函。','You cannot change the letter after this. ')+reportHandoff(active.mode),t('封存並取得回報','Lock & get report'),'confirmFinal',()=>{
   if(!active.letter||active.finished)return;
   active.finished=Date.now();results.unshift(record());results=results.slice(0,20);
   persist();receipt();tick();window.scrollTo(0,0);tone(523.25);
@@ -83,6 +88,6 @@ function record(){return {mode:active.mode,id:active.id,text:heading(active)+'\n
 function statline(r){return (agentEdition?address(recipient)+' · ':'')+modeName(r.mode)+' · '+t('用時 ','Elapsed ')+duration(r.elapsed)+t('　·　解封嘗試 '+r.tries+' 次','  ·  Attempts: '+r.tries)}
 // @part LABELS
 write('#stamp',t('本局已封存','RUN SEALED'));write('#rtit',t('正式回報','Final report'));
- write('#rdesc',t('將以下兩行原文私下交給主持人核對。','Send both lines to your host in private, exactly as shown.'));
+ write('#rdesc',reportHandoff(r.mode));
 // @part CHAT
-  el('p',t('三關完成後到密室。可以把三關回答一起複製給 AI 複核，內容不含密語。依 AI 的決定修正或交卷。遊戲不會上傳任何內容，請私下交給主持人核對。','Use the vault to copy all three replies for an AI review. The copy excludes the passphrase. Follow the AI’s decision to revise or submit. Nothing is uploaded. Give the host the report privately.')),
+  el('p',t('三關完成後到密室。可以把三關回答一起複製給 AI 複核，內容不含密語。只依回覆在遊戲內修正或交卷。遊戲不會上傳任何內容。','Use the vault to copy all three replies for an AI review. The copy excludes the passphrase. Use the reply only to revise or submit in the game. Nothing is uploaded. ')+reportHandoff('chat')),
