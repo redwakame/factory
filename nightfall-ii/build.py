@@ -1,9 +1,10 @@
 """Build the offline and server-scored editions with local art and no third-party resources."""
-import argparse, base64, hashlib, json
+import argparse, base64, hashlib, json, re
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
+shared = root.parent / 'nightfall-shared'
 assets = root.parent / 'nightfall-i' / 'assets'
 def b64(data):
     return base64.b64encode(data).decode('ascii')
@@ -27,15 +28,27 @@ data = dict(rooms=rooms,verses=load('verses'),books=load('ledgers'),checks=load(
 art = b64((assets/'series/city.webp').read_bytes())
 crest = b64((assets/'crest.svg').read_bytes())
 svg = (root/'assets/engravings.svg').read_text()
-css = (src/'style.css').read_text().replace('CITY_WEBP',art).replace('CREST_SVG',crest)
+def edition(source, online):
+    """Choose whole lines before hashing. Keep the original practice download byte stable."""
+    result = re.sub(r'^// @ranked\n(.*?)^// @end\n', r'\1' if online else '', source, flags=re.M|re.S)
+    result = re.sub(r'^/\* @practice\n(.*?)^\*/\n', '' if online else r'\1', result, flags=re.M|re.S)
+    assert not re.search(r'^(// @(ranked|end)|/\* @practice)$', result, re.M)
+    return result
+
 def build(api=None):
     online = api is not None
     payload = {k:v for k,v in data.items() if k != 'checks' or not online}
-    js = (src/'game.js').read_text()
+    css = (src/'style.css').read_text().replace('CITY_WEBP',art).replace('CREST_SVG',crest)
+    if not online:
+        css = css.split('/* @ranked */')[0]
+    js = edition((src/'game.js').read_text(),online)
     js = js.replace('/*CITY_DATA*/null', json.dumps(payload, ensure_ascii=False, separators=(',',':')).replace('<','\\u003c'))
     if online:
+        css += (shared/'score.css').read_text()
+        js += (shared/'invite.js').read_text() + (shared/'score.js').read_text()
         adapter = (src/'ranked.js').read_text()
         js = js.replace('/*CITY_JUDGE*/null', '(' + adapter + ')(' + json.dumps(api) + ')')
+    assert '</script' not in js.lower() and '</style' not in css.lower()
     connections = api if online else "'none'"
     return f'''<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">

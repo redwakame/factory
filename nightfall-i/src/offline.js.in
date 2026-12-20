@@ -1,3 +1,5 @@
+// @part SAFETY_ACCESS
+      t('核對網址與分享範圍，優先選「允許一次」。建議使用未登入的獨立瀏覽器設定檔。','Check the URL and what will be shared. Choose “Allow once” if offered. Use a separate, signed-out browser profile.'):
 // @part RANDOM
 const chars='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const randomID=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>chars[x%32]).join('');
@@ -10,6 +12,12 @@ const rootKey=(agentEdition?'Nightfall.I.agent.1.'+recipient+'.':'Nightfall.I.du
 // @part EN
  ['Three seals','Revisit rooms and try to open the letter as often as you like. Judge its authenticity and revise before submitting. A final submission locks this run. Autonomous assistants return the two-line report only in the original chat. The player gives it to the host for a verdict.'],
  ['Offline timing','The timer runs from entry to final submission, including breaks and time on the home screen. There is no countdown. Switching languages keeps the same puzzles. A new run draws another set.'],
+// @part ARCHIVE
+// @part HEADER
+// @part PROGRESS
+// @part TAB
+// @part VAULT
+// @part HISTORY
 // @part RUN
 const bytes=x=>new TextEncoder().encode(x),hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
 const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));

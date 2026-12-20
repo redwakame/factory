@@ -123,12 +123,22 @@ async function exercise(browser, html, language, width) {
   await open(page, '#dispatch');
   assert.ok(await page.locator('#letterText').evaluate(el => el.readOnly));
   safe(await page.inputValue('#letterText')); // generic recipient
-  const roster = ['MUSE','Grok Bot','Claude','Dots','Codex','ChatGPT',
+  const roster = ['MUSE','Grok Bot','Claude','Dots','Cue','Codex','ChatGPT',
                   'Gemini','DeepSeek','OpenClaw','Antigravity'];
   for (const name of roster) {
     await page.selectOption('#agentSelect', {label:name});
     const letter = await page.inputValue('#letterText');
     safe(letter);
+    for (const term of english
+      ? [/local or cloud browser/i, /one game tab/i, /wait for my approval/i, /no profile check/i,
+         /do not inspect other tabs or accounts/i, /someone else’s alias or progress/i, /read-only/i, /browser task/i, /reason and decide on your own/i]
+      : [/本機或雲端瀏覽器/, /一個遊戲分頁/, /等我確認/, /不必查驗設定檔/, /勿查看其他分頁或帳號/, /別人的暱稱或進度/, /只能讀取/, /瀏覽器任務/, /獨立推理/]) {
+      assert.match(letter, term);
+    }
+    assert.doesNotMatch(letter, /只用未登入|signed-out browser profile|一般 AI 對話|AI chat|subagents|不找外援或子代理/i);
+    const firstStep=letter.split('\n')[1];
+    assert.match(firstStep,english?/First open.*does not start the clock/i:/請先.*首頁不計時/);
+    assert.match(letter,english?/separate note to your human/i:/另起一段.*你的主人/);
     assert.ok(letter.includes(name), 'letter for ' + name);
   }
   const text = await page.inputValue('#letterText');

@@ -1,0 +1,23 @@
+.nf-score {--ink:#0c1531; --paper:#ffdc99; margin:16px auto; width:min(100%,650px); text-align:left; color:#fff5de; line-height:1.5; container-type:inline-size}
+.nf-score[data-game="NF2"] {--ink:#062323}
+.nf-score-face {isolation:isolate; position:relative; overflow:hidden; border:1px solid #d6af6a; border-radius:10px; background:var(--ink); box-shadow:0 8px 24px #0003}
+.nf-score .nf-score-art {position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; object-position:80% center; z-index:-1; margin:0}
+.nf-score-body {padding:clamp(15px,5cqi,30px); background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--ink) 85%,transparent) 43%,transparent),linear-gradient(transparent 22%,var(--ink)); text-shadow:0 2px 5px #000b}
+.nf-score-title,.nf-score-caption {color:var(--paper); font-size:.95rem; font-weight:600}
+.nf-score .nf-score-outcome {display:block; font:700 clamp(2rem,8cqi,3.1rem)/1.2 var(--serif); letter-spacing:.03em; color:#fff5df; margin:18px 0 4px}
+.nf-score .nf-score-numbers {display:flex; flex-wrap:wrap; gap:10px 10%; margin:22px 0 12px; padding:0; line-height:1.5}
+.nf-score dt,.nf-score dd {margin:0; padding:0; letter-spacing:normal; color:#e0e7f6; font-size:.85rem}
+.nf-score dd {font:600 1.27rem/1.5 ui-monospace,monospace; color:white}
+.nf-score-ref {color:var(--paper); font: .85rem/1.6 ui-monospace,monospace; overflow-wrap:anywhere}
+.nf-score-actions {display:flex; flex-wrap:wrap; gap:10px; margin-top:15px}
+.nf-score .nf-score-actions button {flex:1 1 auto; min-height:44px; width:auto; padding:9px 12px; margin:0; font-size:1rem; color:#ffe4b3; border:1px solid #dfc49188; background:var(--ink); border-radius:6px; cursor:pointer}
+.nf-score .nf-score-actions button:hover {border-color:var(--paper)}
+.nf-score .nf-score-note {font-size:.85rem; color:#cad5dc; margin-top:9px; text-align:center}
+.nf-score-note textarea {width:100%; min-height:155px; font:1rem/1.5 monospace}
+@container (max-width:370px) {
+ .nf-score-body {background:linear-gradient(90deg,var(--ink),#020e1b66),linear-gradient(transparent,var(--ink))}
+ .nf-score .nf-score-numbers {gap:10px 6%}
+ .nf-score .nf-score-numbers dd {font-size:1rem}
+ .nf-score dt,.nf-score-ref {font-size:.77rem}
+}
+.nf-score .nf-score-ref span {display:inline-block;max-width:100%;color:inherit;font:inherit}
