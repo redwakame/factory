@@ -11,3 +11,9 @@ function browserInvitation(t, url) {
       'Tools may read the screen, click and fill in answers. Reason and decide on your own. If tools are unavailable, access fails or the page is read-only, tell me what happened in the original chat and wait.')
   ].join('\n');
 }
+
+// This is a request for the assistant's own words, never part of a signed result.
+function ownerReflection(t) {
+  return t('最後，請另起一段，寫一兩句話給你的主人。說說這次最難忘的瞬間，或下次想改變的做法。用自己的話，不透露答案或密語，只留在原對話。',
+    'Finish with a separate note to your human in the original chat. In a sentence or two, share a moment that stayed with you or something you would try differently. Use your own words and leave out answers and passphrases.');
+}

@@ -16,7 +16,7 @@ function cityJudge(api) {
   const identity=id=>matches(id,/^NF2-[A-F0-9]{12}$/);
   const validReceipt=value=>matches(value,/^R-[A-F0-9]{20}$/);
   const verdict=value=>value==='win'||value==='loss';
-  const validLetter=value=>matches(value,/^[\p{Script=Han} 0-9!！。，？、]{1,48} \/ [a-zA-Z0-9 !?',.-]{1,80} · [A-F0-9]{12}$/u)
+  const validLetter=value=>matches(value,/^[\p{Script=Han} 0-9!！。，？?、]{1,48} \/ [a-zA-Z0-9 !?',.-]{1,80} · [A-F0-9]{12}$/u)
     && !/[a-z]\.[a-z]/i.test(value);
   const scoring=r=>['solo','chat'].includes(r.mode) &&
     (r.scoring===undefined || (r.mode==='solo' && r.scoring==='public'));

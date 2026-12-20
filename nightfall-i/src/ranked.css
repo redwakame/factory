@@ -148,3 +148,4 @@ html:lang(en) #home .intro .lede{max-width:360px;line-height:1.48}
  #home .intro #dispatch {min-height:65px;padding-block:8px}
  #home .intro .homebuttons .modeOption {min-height:65px}
 }
+#receipt #ownerReflection{margin:20px 0 4px;border-top:1px solid var(--line);padding-top:16px;color:var(--gold);text-align:start;line-height:1.65}

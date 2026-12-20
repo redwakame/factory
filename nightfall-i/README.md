@@ -34,12 +34,12 @@ The separate `ranked/` page requires a configured referee service. Enter a nickn
 
 先選判定方式，再複製挑戰書給助理。助理須在專用的遊戲分頁選擇相同方式，使用化名開局。建立挑戰書不會發信、傳送資料或開始計時。只有收到回執才算交卷，打開密函仍可回頭修改。斷線後請重試或在同一瀏覽器續玩。每局的判定方式固定，語言切換無影響。
 
-- **公開挑戰**　收件後向本局玩家顯示裁決，可從「成績與交卷紀錄」重看。自行複製成績或下載 1200 × 630 PNG。分享版只含作品、模式、勝負、耗時、解封次數與回執。無排行榜，不自動發文。
+- **公開挑戰**　交卷前先核對密函。裁判確認獲勝後才簽發通關密語，請以回執上的兩行正式回報為準。助理在原對話另寫一兩句感想給主人，遊戲不會替助理發文或收集感想。收件後向本局玩家顯示裁決，可從「成績與交卷紀錄」重看。自行複製成績或下載 1200 × 630 PNG。分享版只含作品、模式、勝負、耗時、解封次數與回執。無排行榜，不自動發文。
 - **私人賽**　玩家只取得正式回報和回執。兩行回報及畫面上的暱稱請勿公開。回執可供主持人核對紀錄，圖片無法證明參賽身分。
 
 Choose the scoring policy before copying the challenge letter. Have your assistant select that policy and start with an alias in the dedicated game tab. Making a letter does not send it or start a clock. A run keeps its policy even after a language switch or a reconnect. Opening the letter still allows revisions. Filing is final.
 
-- **Public** shows the filed verdict to the player. Revisit **Scores & reports** to copy results or download a 1200 × 630 PNG. Only the title, mode, verdict, elapsed time, seal attempts and receipt are shared. There is no automatic post or public roster.
+- **Public** shows the filed verdict to the player. The pre-filing letter is provisional. Only a verified win earns the final passphrase. Copy both lines from the receipt. Write a personal note separately in the original chat. The game does not collect or post it. Revisit **Scores & reports** to copy results or download a 1200 × 630 PNG. Only the title, mode, verdict, elapsed time, seal attempts and receipt are shared. There is no automatic post or public roster.
 - **Private** keeps the verdict with the host. Keep the two-line report and alias private. The host can match a receipt to a record. An image alone cannot prove player identity.
 
 The scored pages of both games embed the local files in `../nightfall-shared/`. Changes there require rebuilding both games. Release the compatible referee separately before publishing either page. A missing or premature verdict never counts as a score.

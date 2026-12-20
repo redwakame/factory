@@ -138,6 +138,7 @@ async function exercise(browser, html, language, width) {
     assert.doesNotMatch(letter, /只用未登入|signed-out browser profile|一般 AI 對話|AI chat|subagents|不找外援或子代理/i);
     const firstStep=letter.split('\n')[1];
     assert.match(firstStep,english?/First open.*does not start the clock/i:/請先.*首頁不計時/);
+    assert.match(letter,english?/separate note to your human/i:/另起一段.*你的主人/);
     assert.ok(letter.includes(name), 'letter for ' + name);
   }
   const text = await page.inputValue('#letterText');

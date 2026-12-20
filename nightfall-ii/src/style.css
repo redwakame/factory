@@ -163,6 +163,7 @@ main[inert]{opacity:.78}
 article.nf-score{border:0;padding:0;background:none}
 #scorecard+.seal{max-width:650px;white-space:normal}
 #scorecard+.seal h2{font-size:23px}
+#ownerReflection{margin:20px 0 4px;padding-top:16px;border-top:1px solid var(--line);color:var(--jade);text-align:start;white-space:normal}
 @media(max-width:405px){
   :lang(en) .hero{padding-top:94px}
   :lang(en) .lead{font-size:17px;line-height:1.45}

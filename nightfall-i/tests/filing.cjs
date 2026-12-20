@@ -78,6 +78,12 @@ async function main(){
     assert.ok(!(await p.innerText('#result')).includes('Checking'));
     await click('#unseal');await click('#finalize');await click('#confirmFinal');
     await p.waitForSelector('.nf-score[data-verdict="loss"]');
+    assert.match(await p.innerText('#ownerReflection'), /note to your human/);
+    assert.equal(await p.innerText('#report'),report);
+    await click('#lang');
+    assert.match(await p.innerText('#ownerReflection'), /原對話/);
+    await click('#lang');
+    assert.equal(await p.locator('#ownerReflection').count(),1);
     assert.equal(submits,2);
     assert.equal(opens.length,3);
     assert.notEqual(opens[0].answers[0],opens[1].answers[0]);
@@ -86,7 +92,7 @@ async function main(){
     await click('.nf-score-copy');
     const text=await p.evaluate(()=>window.clip);
     for(const wanted of [receipt,'Defeat','00:00:09']) assert.ok(text.includes(wanted));
-    for(const forbidden of ['Test only',run.id,run.player,'ABC123ABC123'])assert.ok(!text.includes(forbidden));
+    for(const forbidden of ['Test only',run.id,run.player,'ABC123ABC123','note to your human'])assert.ok(!text.includes(forbidden));
     const [file]=await Promise.all([p.waitForEvent('download'),click('.nf-score-png')]);
     const bytes=readFileSync(await file.path());
     assert.equal(bytes.readUInt32BE(16),1200);

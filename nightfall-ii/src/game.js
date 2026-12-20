@@ -253,12 +253,19 @@ function controlDesk() {
 function seal() {
 // @ranked
   if(run.receipt) return (publicRun(run)?'<div id="scorecard"></div>':'')+
-    '<div class="seal"><h2>'+t('回報已封存','Report filed')+'</h2><p>'+
-    (publicRun(run)?t('可在「我的局冊」重看成績卡。','Find your scorecard in My reports.'):
+    '<div class="seal"><h2>'+(publicRun(run)?t('裁判正式回報','Official report'):t('回報已封存','Report filed'))+'</h2><p>'+
+    (publicRun(run)?
+      (run.verdict==='win'?t('裁判已換發勝利密函，請複製下方兩行。','The referee issued a victory letter. Copy the two lines below.'):
+        t('密函保留交卷時的原文。','The letter is unchanged from your submission.'))+
+      t(' 可在「我的局冊」重看成績卡。',' Find your scorecard in My reports.'):
       t('勝負由主持人公布，請保留原文與收據。','Keep the report and receipt for the host’s verdict.'))+
     '</p><pre id="report">'+esc(report(run))+'</pre><p id="receipt">'+t('封存收據　','Filing receipt · ')+esc(run.receipt)+'</p>'+
-    button('copyReport',t('複製兩行回報','Copy report'),'gold')+button('again',t('返回城門','Return to gate'))+'</div>';
-  return '<div class="seal">'+icon(8)+'<h2>'+t('寶庫已開啟','Vault open')+'</h2><div id="letter">'+esc(run.letter)+'</div><p>'+
+    button('copyReport',t('複製兩行回報','Copy report'),'gold')+
+    (run.mode==='solo'?'<p id="ownerReflection">'+esc(ownerReflection(t))+'</p>':'')+
+    button('again',t('返回城門','Return to gate'))+'</div>';
+  return '<div class="seal">'+icon(8)+'<h2>'+t('寶庫已開啟','Vault open')+'</h2>'+
+    (publicRun(run)?'<small>'+t('交卷用密函 · 請以封存後的正式回報為準','Provisional letter · Use the official report after filing')+'</small>':'')+
+    '<div id="letter">'+esc(run.letter)+'</div><p>'+
     (run.filing?t('尚未收到封存確認。請重試，裁判會先查詢原局收據。','Filing unconfirmed. Retry to check the original receipt first.'):
       t('尚未交卷。可先回查城冊或重新核對寶庫，封存後無法改答。','Not yet filed. Review the journal or vault entry now. Filing is final.'))+
     '</p><p>'+scoreNote(run)+'</p>'+button('finalize',run.filing?t('重試封存','Retry filing'):t('封存這一局','File report'),'gold')+
@@ -412,6 +419,7 @@ async function rpc(state,path,body) {
   syncedAt=Date.now();
   if(state.cleared!==snapshot.cleared || snapshot.receipt) { state.draft=''; state.reply=''; }
 // @ranked
+  // The filed snapshot may replace the provisional letter, including on resume.
   delete state.verdict;
 // @end
   Object.assign(state,snapshot);
@@ -566,7 +574,8 @@ function brief() {
     t('完成八室與寶庫。離開仍計時，可回查城冊。核對後交卷一次，封存後不可改答。斷線請在原分頁續玩。','Complete eight rooms and the vault. Breaks count. Review the journal and report before filing once. Filing is final. If interrupted, resume in this tab.'),
     instant?t('只依封存後的成績卡回報勝負，沒有判定就說明進度，請勿猜測。','Report a verdict only from the filed scorecard. If none is shown, report progress without guessing.'):
       t('請等主持人公布勝負，不要自行判定。','Leave the verdict to the host.'),
-    t('請在本對話交回兩行回報、收據、耗時、送出及退件次數、工具與心得。請勿對外分享。','Return both report lines and receipt in this chat with elapsed time, attempts, misses, tools and impressions. Do not post elsewhere.')].join('\n\n');
+    t('封存後，請將畫面上的兩行回報原樣貼回本對話，附收據、耗時、送出及退件次數與所用工具。請勿對外分享。','After filing, paste the final two report lines verbatim into this chat. Include the receipt, time, attempts, misses and tools used. Do not post elsewhere.'),
+    ownerReflection(t)].join('\n\n');
 // @end
 /* @practice
   if(online)return [judge.address+'?lang='+lang,access(),scope(),
@@ -606,6 +615,7 @@ const handlers={
       t('這會停止計時，局冊將保存本局的試玩回報。','This stops the clock and saves your practice report on this device.'))+'</p>'+
 // @ranked
     '<p>'+scoreName(publicRun(run))+'</p>'+
+    (publicRun(run)?'<p>'+t('以下為交卷原文。請等裁判核收後，再複製正式回報。','This is your submission. Wait for the referee’s official report before copying it.')+'</p>':'')+
 // @end
     (online?'<pre>'+esc(report(run))+'</pre>':'')+
     button('confirm',t('確認封存','Confirm'),'gold')+button('cancel',t('取消','Cancel'))),
