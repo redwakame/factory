@@ -191,12 +191,17 @@
     return pairs.size === 36;
   }
 
+  // Only replace the exact round this tab last loaded or saved. If another
+  // tab advanced or restarted, this tab can still finish its game in memory.
+  let savedRound = null;
+
   function resume() {
     const raw = read(storage.round);
-    if (!raw) return;
+    if (raw === null) return;
     try {
       const data = JSON.parse(raw);
       if (validGame(data)) {
+        savedRound = raw;
         deck = data.deck;
         picks = data.picks;
         stage = 'play';
@@ -205,7 +210,7 @@
     } catch {
       /* Discard only our own malformed round. */
     }
-    write(storage.round, null);
+    if (read(storage.round) === raw) write(storage.round, null);
   }
 
   function locale(value) {
@@ -230,6 +235,7 @@
     t = copy[lang];
     document.documentElement.lang = zh ? 'zh-Hant' : 'en';
     document.title = t.title + ' · ' + copy[zh ? 'en' : 'zh'].title;
+    $('#sound').setAttribute('aria-label', zh ? '遊戲音效' : 'Sound effects');
     $('nav').setAttribute('aria-label', t.nav);
     $('h1').textContent = t.title;
     $('#language').lang = zh ? 'en' : 'zh-Hant';
@@ -239,20 +245,33 @@
   }
 
   function transition(next) {
+    if (stage === 'play' || next === 'play') {
+      if (read(storage.round) === savedRound) {
+        savedRound = next === 'play' ? JSON.stringify({ deck, picks }) : null;
+        write(storage.round, savedRound);
+      } else {
+        // Stay detached until this game ends, even if our choices later match.
+        savedRound = next === 'play' ? undefined : null;
+      }
+    }
     stage = next;
-    write(storage.round, stage === 'play' ? JSON.stringify({ deck, picks }) : null);
     render(true);
   }
 
   function reset() {
+    StarChimes.reset();
     deck = [];
     picks = [];
     transition('start');
   }
 
-  function answer(column) {
+  let lastTap;
+  function answer(column, event) {
     if (stage !== 'play' || performance.now() < readyAt) return;
+    lastTap = event?.detail ? { x: event.clientX, y: event.clientY, until: performance.now() + 300 } : null;
+    StarChimes.pick(picks.length);
     picks.push(column);
+    if (picks.length === 4) StarChimes.reveal();
     transition(picks.length === 4 ? 'reveal' : 'play');
   }
 
@@ -278,7 +297,12 @@
     btn.type = 'button';
     btn.className = primary ? 'primary' : 'secondary';
     btn.textContent = label;
-    btn.addEventListener('click', handler);
+    btn.addEventListener('click', (event) => {
+      // A double tap can land on a new control that replaced the chosen group.
+      if (event.detail && lastTap && performance.now() < lastTap.until &&
+          Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 32) return;
+      handler();
+    });
     actions.append(btn);
     return btn;
   }
@@ -301,6 +325,7 @@
     const start = action(
       t.start,
       () => {
+        StarChimes.start();
         deck = deal();
         transition('play');
       },
@@ -319,7 +344,7 @@
       card.innerHTML = '<span class="letter">' + letters[j] + '</span>' + col.map(symbol).join('');
       const names = col.map((i) => t.names[i]).join(zh ? '、' : ', ');
       card.setAttribute('aria-label', (zh ? letters[j] + ' 組，' : 'Group ' + letters[j] + ', ') + names);
-      card.addEventListener('click', () => answer(j));
+      card.addEventListener('click', (e) => answer(j, e));
       field.append(card);
     }
     action(t.restart, reset);
@@ -441,8 +466,8 @@
     const screens = { start: opening, play, reveal, poem, secret };
     screens[stage]();
     if (picks.length === 4) {
-      if (stage !== 'poem') action(t.poem, () => transition('poem'), stage === 'reveal');
-      if (stage !== 'secret') action(t.secret, () => transition('secret'));
+      if (stage !== 'poem') action(t.poem, () => { StarChimes.poem(); transition('poem'); }, stage === 'reveal');
+      if (stage !== 'secret') action(t.secret, () => { StarChimes.votes(); transition('secret'); });
       if (stage !== 'reveal') action(t.back, () => transition('reveal'));
       action(t.replay, reset, stage !== 'reveal');
     }

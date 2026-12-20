@@ -10,6 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/star.svg">
   <link rel="stylesheet" href="./style.css">
   <script src="./sky.js" defer></script>
+  <script src="./chimes.js" defer></script>
   <script src="./game.js" defer></script>
 </head>
 <body>
@@ -23,6 +24,13 @@
       <span data-label="lobby">遊戲大廳</span>
     </a>
     <nav aria-label="遊戲選單">
+      <button type="button" id="sound" aria-pressed="true" aria-label="遊戲音效" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+          <path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+          <path class="muted" d="m16 9 6 6m0-6-6 6"/>
+        </svg>
+      </button>
       <button type="button" id="help" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.55 2.55 0 1 1 4 2.1c-1.1.8-1.5 1.1-1.5 2.4M12 16.4v.1"/>
@@ -49,6 +57,7 @@
     <h2 id="rule-title" data-label="help">玩法</h2>
     <ol id="steps"></ol>
     <p data-label="privacy"></p>
+    <a class="dialog-lobby" href="https://play.muse-ai.cv/" data-label="lobby">遊戲大廳</a>
     <form method="dialog"><button type="submit" class="primary" data-label="close" autofocus>知道了</button></form>
   </dialog>
 </body>

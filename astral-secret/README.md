@@ -8,9 +8,11 @@ Choose a constellation in your mind. You can lie once in four rounds. Can the ga
 
 - 分類建議為益智推理，可加上單人、數學魔術、短篇互動等標籤。
 - 預計網址為 <https://redwakame.github.io/factory/astral-secret/>。繁中、英文可分別加上 `?lang=zh`、`?lang=en`。大廳縮圖為 [assets/cover.webp](./assets/cover.webp)（640 × 357）。
-- 點左上角「遊戲大廳」回到 <https://play.muse-ai.cv/>。頁首可切換語言或查看玩法。
+- 點左上角「遊戲大廳」回到 <https://play.muse-ai.cv/>。頁首可切換語言、靜音或查看玩法，說明視窗內也可以回大廳。
 - 在心裡記住九幅圖中的一幅。四輪都選同一幅圖所在的組別，允許其中一輪故意選錯。點選整欄或按 A、B、C。第四輪後可查看謎底、票數和藏頭詩。
 - Pick one constellation and keep it in mind for all four rounds. Tap its column or press A, B or C. You may choose the wrong column once. After the reveal, see the vote table or flip the map for an acrostic poem.
+- 開始、選組、揭曉、翻到詩頁和查看票數時會響起短音。選組音只依輪次變化。靜音只在當前頁面生效，沒有背景音樂。
+- Use the speaker button to mute effects on this page. Each round has its own chime, independent of the group you pick.
 
 每對星圖恰好同組一次。即使說謊一次，正確圖案至少出現三次，其他圖案最多出現兩次。若換圖或說謊超過一次，遊戲仍會給出一個符合規則的推測，無法辨認違例。
 
@@ -23,7 +25,7 @@ Choose a constellation in your mind. You can lie once in four rounds. Can the ga
 | `astral-secret:v1:lang` | 手動切換時寫入 zh 或 en。網址參數優先，其次為已存偏好，最後為瀏覽器語言。 |
 | `astral-secret:v1:round` | 未完成的四輪分組與已選欄位。重新整理後續玩，揭曉或重新開始時移除。 |
 
-瀏覽器無法提供儲存空間時，進度僅留在當前分頁。無跨裝置同步。遊戲未註冊 Service Worker，不會接管其他路徑或清除其他遊戲的資料。
+瀏覽器無法提供儲存空間時，進度僅留在當前分頁。若同時開了兩頁，另一頁已先更新進度，舊頁仍可繼續玩，但不再覆蓋新進度。無跨裝置同步。遊戲未註冊 Service Worker，不會接管其他路徑或清除其他遊戲的資料。
 
 The game stores only your language preference and current game in this browser. A reveal or restart removes the current game. No tracking, account, backend or third-party game resources are used.
 
