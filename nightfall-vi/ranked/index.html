@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant" data-volume="6">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://nightfall-judge.redwakame616.workers.dev; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; base-uri 'none'; frame-src 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>夜幕堡壘 VI · 雨中的畫廊 | The Rain Gallery</title>
+<link rel="icon" href="mist.svg">
+<link rel="stylesheet" href="../../nightfall-shared/score.css">
+<link rel="stylesheet" href="../../nightfall-expeditions/portal.css">
+<link rel="stylesheet" href="./play.css">
+</head>
+<body>
+<header class="nf-bar">
+  <a id="series" href="../../nightfall-i/ranked/#series"><img src="mist.svg" alt="" width="32" height="36"><span>NIGHTFALL <b>/ VI</b></span></a>
+  <div id="elapsed" hidden></div>
+  <nav><button id="guidance"></button><button id="history"></button><button id="language"></button></nav>
+</header>
+<main>
+<section id="entry" hidden>
+ <img class="nf-cover" id="cover" src="harbour.webp" alt="">
+ <div class="nf-fade"></div>
+ <div class="nf-welcome">
+  <p class="nf-overline" id="eyebrow"></p>
+  <h1 id="title"></h1>
+  <p id="prologue"></p>
+  <div class="nf-actions">
+   <button id="brief"></button>
+   <button id="safety">AI Agent Safety</button>
+  </div>
+  <div class="nf-ticket">
+   <div class="nf-options">
+    <label><span id="namelabel"></span><input id="player" autocomplete="off" maxlength="32" spellcheck="false"></label>
+    <label><span id="ruleslabel"></span><select id="scoring"><option value="public"></option><option value="host"></option><option value="chat"></option></select></label>
+   </div>
+   <p class="nf-caption" id="explain"></p>
+   <button id="begin" class="nf-cta"></button>
+   <p class="nf-caption" id="notice"></p>
+  </div>
+ </div>
+</section>
+<div id="liveTools" hidden><span id="round"></span><button id="copyScene" hidden></button><button id="stop"></button></div>
+<div id="nf-game" hidden></div>
+<section id="delivery" class="nf-folio" hidden>
+ <p class="nf-overline" id="stamp"></p>
+ <h2 id="deliverTitle" tabindex="-1"></h2>
+ <pre id="report"></pre>
+ <div class="nf-actions"><button id="review" hidden></button><button id="copyReport" hidden></button><button class="nf-cta" id="file"></button></div>
+ <p id="receipt"></p>
+ <div id="score"></div>
+ <p id="ownerReflection" class="nf-caption"></p>
+ <button id="home" hidden></button>
+</section>
+<div id="feedback" role="status" hidden></div>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+ <div class="nf-actions"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">×</button></div>
+ <div id="details"></div><p role="status" id="modalStatus"></p>
+</dialog>
+<noscript>請啟用 JavaScript。Please enable JavaScript.</noscript>
+<script type="module" src="./entry.js"></script>
+</body>
+</html>
