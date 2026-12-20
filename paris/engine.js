@@ -51,6 +51,7 @@
       (kind==='plot'?streetNames[lot]:labels[kind])[l]);
     return {i,x,y,kind,district,price,label,landmark:price&&landmarks?landmarks[district]:null};
   });
+  const halfway=board.length/2;
   const jailIndex=board.findIndex(t=>t.kind==='jail'),lapBonus=1800,bailPrice=450;
   const types={
     land:{name:['空地','Land'],cost:0,rate:.10},
@@ -94,7 +95,7 @@
       this.estate=board.map(empty);
       this.players=names.map((name,id)=>({
         name,id,cash:8000,pos:0,taxi:2,sweep:1,bail:0,shield:0,
-        backwards:false,reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
+        backwards:false,lapReady:false,reverse:1,barrier:2,flight:1,gift:1,transfer:1,swap:1,steal:1,jail:0,spirit:null,out:false,
         totals:{rent:0,fees:0,lap:0}
       }));
       this.blocks=new Map();this.walkers=new Map();this.pickup=null;this.scatter();
@@ -359,7 +360,8 @@
       // Estimate only visible benefits. Neither deck nor future random draws are sampled.
       const path=this.route(sum),i=path.at(-1),t=board[i],e=this.estate[i],p=this.active;
       const tolls=path.slice(0,-1).reduce((n,j)=>n+this.fee(j,true),0);
-      const bonus=!this.backwards&&path.includes(0)?lapBonus:0;
+      // A roll can never cover the half-board between the checkpoint and Start.
+      const bonus=p.lapReady&&path.includes(0)?lapBonus:0;
       const road=this.road.get(path.find(j=>this.road.has(j)));
       const street=({barrier:-100,redlight:-60})[road]||0;
       const prize=this.pickup?.i===i?320:0;
@@ -491,8 +493,12 @@
       const p=this.active;
       for(const i of this.path){
         p.pos=i;
-        if(i===0&&!this.backwards){
-          this.reward('經過起點','Passed Start',lapBonus,'lap');p.totals.lap+=lapBonus;
+        // Only count spaces actually traversed. Flights, jail transfers and
+        // bouncing across Start with another Reverse do not earn extra laps.
+        if(i===halfway)p.lapReady=true;
+        if(i===0&&p.lapReady){
+          p.lapReady=false;
+          this.reward('繞回起點','Start bonus',lapBonus,'lap');p.totals.lap+=lapBonus;
         }
         if(this.roadEvent?.i===i)this.meet();
         if(p.out||p.jail)return this.finish();

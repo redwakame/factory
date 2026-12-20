@@ -369,26 +369,35 @@ html[lang=en] #entryTitle{letter-spacing:-.035em;font-style:italic}
   content:"";width:1.4em;height:10px;
   clip-path:polygon(0 40%,80% 40%,90% 0,100% 50%,90% 100%,80% 60%,0 60%);background:linear-gradient(90deg,transparent,var(--gold))}
 #entryTitle::after,#choose::after{transform:scaleX(-1)}
-.destinations{max-width:100%;display:grid;justify-items:center;gap:clamp(10px,2vh,22px)}
+.destinations{width:min(100%,720px);display:grid;justify-items:center;gap:clamp(7px,1.4vh,16px)}
+.map-picker{width:min(100%,590px);min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.map-picker>button{width:44px;border-radius:50%;font-size:28px;background:#061737e8;color:var(--gold);box-shadow:none}
+#mapPrompt{grid-column:1/-1;color:#ffedb9;font-weight:900;font-size:clamp(17px,2.5vh,24px);line-height:1.1;
+  text-shadow:0 1px 4px #070d2f,0 1px 12px #080d21;letter-spacing:.04em}
 #chapters{
-  display:grid;grid-template-columns:1fr 1fr;
-  padding:4px;gap:3px;width:min(100%,530px);
-  background:linear-gradient(#071533ed,#1c3156eb);
-  border:1px solid var(--gold);border-radius:36px;
-  box-shadow:0 4px 10px #09153555,inset 0 0 0 2px #fff3;
+  position:relative;grid-column:2;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 14px)/2);gap:14px;
+  padding:9px 5px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none
 }
 #chapters button{
-  white-space:nowrap;padding:.3em .85em;font-size:clamp(16px,min(2.4vh,2.6vw),23px);gap:.32em;
-  border-radius:32px;color:#fff6d6;background:transparent;box-shadow:none;border:1px solid transparent;
+  position:relative;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;gap:5%;
+  height:clamp(66px,10vh,108px);padding:4px 9% 4px 3%;border:2px solid #cfeaff;border-radius:18px;
+  background:radial-gradient(ellipse at 17% 100%,#4380d4,transparent 60%),linear-gradient(145deg,#20337d,#0c1b4e);
+  box-shadow:inset 0 0 0 2px #14255755,0 4px #091635,0 5px 9px #04143e80;
+  color:#fff9e7;text-shadow:0 2px 3px #0d173c;text-align:left;line-height:1.05
 }
-#chapters svg{width:1.45em;height:1.45em;color:#ffdc8e}
-#chapters button[aria-pressed=true]{
-  background:linear-gradient(#fff8ce,#ffdb8e 60%,#f6bc5e);color:#392212;
-  border-color:#ffebb1;box-shadow:inset 0 -2px #ce853a,0 2px 3px #040b23;
+#chapters #egypt{
+  background:radial-gradient(ellipse at 20% 100%,#ffbe5c,transparent 63%),linear-gradient(155deg,#c96e32,#763324 65%,#522328);
+  text-shadow:0 2px 3px #522328
 }
-#chapters button[aria-pressed=true] svg{color:#71401c}
-#chapters button:focus-visible{outline-color:#6acfec}
-#chapters button[aria-pressed=false]:hover{background:#ffffff1f}
+#chapters button>span:first-child{flex:none;width:36%;height:100%}
+#chapters svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #0c193655)}
+#chapters b{font-size:clamp(22px,3.8vh,35px);font-weight:950}
+#chapters small{display:block;font-size:clamp(15px,2.1vh,20px);color:#fff4d2;margin-top:.26em}
+#chapters i{display:none;position:absolute;right:6px;top:6px;border-radius:50%;width:1.38em;height:1.38em;background:#ffe486;
+  color:#30210d;font-style:normal;font-weight:1000;font-size:clamp(16px,2.7vh,22px);line-height:1.38;text-shadow:none;text-align:center}
+#chapters button[aria-pressed=true]{border-color:#fff6aa;box-shadow:0 0 0 3px #ffb423,inset 0 0 13px #ffd5567d,0 6px 6px #04143e98}
+#chapters button[aria-pressed=true] i{display:block}
+#chapters button:focus-visible{outline:3px dashed white;outline-offset:-6px}
 .departure{width:min(96%,125vh,1060px);display:grid;justify-items:center;gap:clamp(9px,1.6vh,20px)}
 #choose{font-size:clamp(16px,2.25vh,26px);font-weight:800;letter-spacing:.065em}
 .modes{display:flex;justify-content:space-between;width:100%;gap:12px}
@@ -575,7 +584,7 @@ dialog header{gap:6px}
 html[data-map=egypt]{--bar:linear-gradient(#086064,#073a47);background:#052c38}
 html[data-map=egypt] #entry{background:linear-gradient(#073149,#125771 47%,#042638 85%)}
 html[data-map=egypt] .backdrop::after{background:linear-gradient(transparent 76%,#04263850 85%,#042638 99%)}
-html[data-map=egypt] .entry-tools :is(button,a),html[data-map=egypt] #chapters{
+html[data-map=egypt] .entry-tools :is(button,a){
   background:linear-gradient(#07444cf7,#022337f7);box-shadow:inset 0 0 0 3px #307072,0 2px 5px #04193988;
 }
 html[data-map=egypt] #game{background:#edd7ac}
@@ -589,17 +598,30 @@ html[data-map=egypt] .tricolor{
   html[data-map=egypt] .backdrop::after{background:none}
   #entryTitle{font-size:min(5.6vh,10vw)}
   .destinations{width:100%;gap:clamp(8px,1.6vh,19px)}
-  #chapters{width:min(100%,430px)}
-  #chapters button{font-size:clamp(16px,4.45vw,21px);padding:.15em .18em}
+  .map-picker{max-width:490px}
+  #chapters{padding:8px 5px;gap:10px;grid-auto-columns:calc((100% - 10px)/2)}
+  #chapters button{height:clamp(62px,10vh,90px);gap:4%;padding:4px 10% 4px 0;border-radius:14px}
+  #chapters b{font-size:clamp(19px,5.9vw,30px)}
+  #chapters small{font-size:clamp(14px,3.9vw,19px)}
+  #chapters i{font-size:14px;top:3px;right:3px}
+  #chapters button>span:first-child{width:41%}
+  .backdrop img{top:46%}
 }
 @media(max-height:580px) and (min-aspect-ratio:6/5){
   #entryTitle{font-size:min(6vw,7.2vh)}
-  .destinations{gap:8px}
-  #chapters{padding:2px}
-  #chapters button{padding:0 .5em}
+  .destinations{gap:4px}
+  .map-picker{width:min(79%,520px)}
+  #mapPrompt{font-size:16px}
+  #chapters{padding:6px 5px}
+  #chapters button{height:clamp(48px,14vh,65px);border-radius:12px}
+  #chapters b{font-size:19px}
+  #chapters small{font-size:14px;margin-top:.08em}
+  #chapters i{font-size:15px}
+  #chapters button>span:first-child{width:28%}
 }
 @media(max-aspect-ratio:6/5) and (max-height:700px){
-  .backdrop img{top:45%;width:102%}
+  .destinations{gap:5px}
+  .backdrop img{top:49%;width:102%}
   .departure{gap:7px}
   .modes{gap:10px}
   .modes button{padding:4px .8em}

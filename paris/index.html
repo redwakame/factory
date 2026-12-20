@@ -36,17 +36,11 @@
     </div>
     <div class="destinations">
       <h1 id="entryTitle">環遊世界</h1>
-      <div id="chapters" role="group" aria-label="選擇地圖">
-        <button id="paris" aria-pressed="true">
-          <svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
-            <path fill-rule="evenodd" d="M19 1h2l1 9 3 12h2v3h-1q2 6 9 12h-9a6 6 0 0 0-12 0H5q7-6 9-12h-1v-3h2l3-12Zm1 13-2 8h4Zm-3 11-2 5a12 12 0 0 1 10 0l-2-5Z"/>
-          </svg><span>巴黎聖誕篇</span>
-        </button>
-        <button id="egypt" aria-pressed="false">
-          <svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
-            <circle cx="30" cy="10" r="5"/><path d="M1 33 16 7l-3 26zm14 0 2-22 12 22zm15 0-5-9 4-6 10 15z"/>
-          </svg><span>埃及金字塔篇</span>
-        </button>
+      <div class="map-picker">
+        <p id="mapPrompt">選擇地圖</p>
+        <button id="prevMap" hidden>‹</button>
+        <div id="chapters" role="group" aria-labelledby="mapPrompt"></div>
+        <button id="nextMap" hidden>›</button>
       </div>
     </div>
     <div class="departure">

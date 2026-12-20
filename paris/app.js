@@ -2,13 +2,17 @@
   'use strict';
   const {colors,levels,prices,luckLevel,luckDiscount}=Paris;
   let {Game,board,euro,types,labels,districts,effectNames,effectText,jailIndex}=Paris;
-  let egypt=false,prepareId=0;
+  const destinations=[
+    {rules:Paris, city:['巴黎','Paris'], theme:['聖誕篇','Christmas'], name:['巴黎聖誕篇','Christmas in Paris'], art:()=>scenery('tower'), symbol:'tree'},
+    {rules:Egypt, city:['埃及','Egypt'], theme:['金字塔篇','Pyramids'], name:['埃及金字塔篇','Pyramids of Egypt'], art:()=>egyptScenery('pyramids'), symbol:'pyramids'}
+  ];
+  let destination=destinations[0],egypt=false,prepareId=0;
   const $=id=>document.getElementById(id);
   const map=new ParisMap.MapView($('board'),i=>{if(canPlay())panel('tile',i);});
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let game,lang=new URLSearchParams(location.search).get('lang')==='en'?1:0,speed=1,busy=false,ready=false;
   const text=(zh,en)=>lang?en:zh;
-  const chapterTitle=()=>egypt?text('埃及金字塔篇','Pyramids of Egypt'):text('巴黎聖誕篇','Christmas in Paris');
+  const chapterTitle=()=>destination.name[lang];
   const gameTitle=()=>text('環遊世界・','World Tour · ')+chapterTitle();
   const difficulty=()=>game.easy?text('新手模式','Beginner'):text('困難模式','Hard');
   const canPlay=()=>ready&&!busy&&game&&game.turn===0&&game.phase==='roll'&&!$('popup').open;
@@ -127,7 +131,7 @@
     sweep:['優先趕走倒楣鬼，或掃掉前方 12 格內第一個路障。','Clear Jinx first, otherwise remove the first barrier within 12 spaces.'],
     shield:['自動抵銷一次過路費或停留費。','Automatically covers one toll or rent payment.'],
     bail:['入獄後可選擇用券，當回合照常行動。','Use at the jail gate to keep your turn.'],
-    reverse:['改變自己的行進方向，直到再用一張。逆時針經過起點不領獎金。','Turn around and keep going that way until you play another card of this kind. No Start bonus when moving counterclockwise.'],
+    reverse:['改變自己的行進方向，直到再用一張。雙向都能領起點獎金，先擲骰走到或經過第 21 格。','Turn around and keep going that way until you play another card of this kind. Cross or land on #21 by rolling to qualify for the Start bonus in either direction.'],
     flight:['飛到其他區的入口再擲骰，途中不結算。','Fly to a district entrance before rolling. Skip all effects in transit.'],
     gift:['隨機開出兩件相同的道具。','Unwrap two copies of a random item.']
   };
@@ -195,10 +199,15 @@
     const mark=marker(i)||(['chance','fate'].includes(board[i].kind)?board[i].kind:null);
     return (mark?'<span class="route-icon">'+icon(mark)+'</span>':'')+(e.owner>=0?ownerBadge(e.owner)+' ':'')+street(i);
   };
+  function bonusStatus(p){
+    const amount=euro(destination.rules.lapBonus);
+    return p.lapReady?text('已通過第 21 格，走回起點領 '+amount,'Checkpoint reached. Return to Start for '+amount):
+      text('先擲骰走到或經過第 21 格，再走回起點領 '+amount+'。順逆向皆可。','Roll to or past #21, then return to Start for '+amount+' in either direction.');
+  }
   function rules(){
     return card(mascot(0,true,'happy'),text('戴紅帽的黃金獵犬就是你！','You’re Goldie in the red beret!'))+
-      para(text('四人都從出發廣場帶著 '+euro(8000)+' 出發，固定擲雙骰。順時針經過或停在起點都領 '+euro(1800)+'，開局不加發。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
-       'All four players begin on Start with '+euro(8000)+' and roll two dice. Collect '+euro(1800)+' each time you pass or land on Start clockwise, with no extra payout at setup. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
+      para(text('四人都從出發廣場帶著 '+euro(8000)+' 出發，固定擲雙骰。順逆向都一樣，先擲骰經過或停在第 21 格，再經過或停在起點領 '+euro(destination.rules.lapBonus)+'。每次領完都要再走到第 21 格。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
+       'All four players begin on Start with '+euro(8000)+' and roll two dice. In either direction, roll to or past #21, then pass or land on Start for '+euro(destination.rules.lapBonus)+'. Visit #21 again to qualify each time. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
       para(egypt?text('先買空地，再回來蓋泥磚小屋、庭院別墅和沙漠飯店。帶著土地守護神買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
        'Buy a lot and return to build a mudbrick house, courtyard villa, then a desert hotel. The Hearthkeeper adds a free house when you buy. Visitors pay rent. Unpaid bills force sales at half value, starting with low-rent lots.'):
        text('先買空地，再次停回來可蓋小屋、公寓、飯店。土地守護神在身邊時，買地就送小屋。別人停留時收租。付不起帳單會從低租金的地開始半價賣出。',
@@ -217,8 +226,8 @@
        'Your lots are red with gold trim. Blue, green and purple belong to the cat, fox and panda. Tap Owners for rent, portraits for status. Drag the map and tap ◎ to recenter.'))+
       para(text('擲骰前能連用多件道具，同一種也可以。想蓋房可用遙控雙骰，或在自己土地放路障。路障擋下第一個經過的人。機會二選一，命運直接揭曉。',
        'Before rolling, you can use multiple items, including several of the same kind. Target your lot with precision dice or block it to stop the first visitor. Chance gives you a choice. Fate reveals a surprise.'))+
-      para(text('轉向卡只改變自己的方向。本回合起持續逆時針走，再用一張才轉回順時針。逆時針經過起點沒有獎金。',
-       'A Reverse card changes your direction alone. You keep moving counterclockwise until you play another one. Passing Start counterclockwise earns no bonus.'))+
+      para(text('轉向卡只改變自己的方向。本回合起持續逆時針走，再用一張才轉回順時針。起點附近折返不能重複領獎。飛行和押送都不算經過。',
+       'A Reverse card changes your direction alone. You keep moving counterclockwise until you play another one. Turning back near Start doesn’t earn a second bonus. Flights and jail transfers don’t count.'))+
       para(text('紅燈和施工路障每兩輪換位，每次移動只處理第一個。玩家路障另算。被捕才入獄，正常走到監獄是探監。',
        'Traffic lights and roadworks move every two rounds. Only the first on your path triggers. Player blocks still apply. Landing on jail is just a visit.'))+
       note(text('本局不存檔，關閉或重整就會重開。','No saves. Leaving or reloading starts a new game.'))+
@@ -250,7 +259,7 @@
   function prepareScore(placement){
     const me=game.players[0],worth=euro(game.worth(me)),count=game.plots(me).length;
     const url=new URL('https://redwakame.github.io/factory/paris/');
-    if(egypt)url.searchParams.set('map','egypt');
+    if(destination!==destinations[0])url.searchParams.set('map',destination.rules.chapter);
     if(lang)url.searchParams.set('lang','en');
     const message=[
       '🎲 '+gameTitle(),
@@ -368,7 +377,7 @@
         const n=p.totals;
         return show(text('我的帳本','My ledger'),activity(p)+
           card(icon('coin'),text('總資產 ','Net worth ')+euro(g.worth(p)))+
-          note(text('起點獎金 ','Start bonuses ')+euro(n.lap)+'<br>'+text('收租 ','Rent earned ')+euro(n.rent)+text(' · 付租 ',' · Paid ')+euro(n.fees))+
+          note(text('起點獎金 ','Start bonuses ')+euro(n.lap)+'<br>'+bonusStatus(p)+'<br>'+text('收租 ','Rent earned ')+euro(n.rent)+text(' · 付租 ',' · Paid ')+euro(n.fees))+
           recordList(g.logs.filter(e=>e.id===0))+button('log',text('全體紀錄','Full log')));
       }
       case 'log':return show(text('本局紀錄','Turn log'),recordList(g.logs)+
@@ -419,7 +428,7 @@
             (e.landmark?text('經過 ','Pass ')+euro(g.fee(i,true))+text(' · 停留 ',' · Stay '):text('附身後應付 ','Rent with spirit '))+euro(g.fee(i)));
         }
         else body+=card(icon(t.kind==='shop'?'bag':t.kind==='start'?(egypt?'pyramids':'tree'):t.kind),{
-          shop:text('可買一件道具','Buy one item'),start:text('順時針經過或停在這裡領 '+euro(1800),'Pass or land here clockwise for '+euro(1800)),
+          shop:text('可買一件道具','Buy one item'),start:bonusStatus(p),
           chance:text('選其中一個機會','Choose one of two offers'),fate:text('直接揭曉命運','Fate decides'),
           jail:text('走到這格只算探監','Landing here is just a visit')
         }[t.kind]);
@@ -707,10 +716,17 @@
     set('entrySound',icon(muted()?'mute':'sound'));
     $('entrySound').setAttribute('aria-label',muted()?text('取消靜音','Unmute'):text('靜音','Mute'));
     set('entryTitle',text('環遊世界','World Tour'));
-    $('chapters').setAttribute('aria-label',text('選擇地圖','Select a map'));
-    $('paris').querySelector('span').textContent=text('巴黎聖誕篇','Paris');
-    $('egypt').querySelector('span').textContent=text('埃及金字塔篇','Egypt');
-    set('choose',text('選擇難度','Pick a mode'));
+    set('mapPrompt',text('1 · 選擇地圖','1 · Pick a map'));
+    $('prevMap').setAttribute('aria-label',text('上一張地圖','Previous map'));
+    $('nextMap').setAttribute('aria-label',text('下一張地圖','Next map'));
+    for(const d of destinations){
+      const el=$(d.rules.chapter);
+      el.setAttribute('aria-pressed',String(d===destination));
+      el.setAttribute('aria-label',d.name[lang]);
+      el.querySelector('b').textContent=d.city[lang];
+      el.querySelector('small').textContent=d.theme[lang];
+    }
+    set('choose',text('2 · 選擇難度','2 · Pick a mode'));
     set('easyLabel',text('新手模式','Beginner'));
     set('hardLabel',text('困難模式','Hard'));
     set('gameFacts',text('1 人對戰 3 位電腦 · 40 格 · 36 回合','1 vs 3 CPUs · 40 spaces · 36 rounds'));
@@ -860,19 +876,22 @@
   // Only allow chapter changes on the start screen. Rapid taps must not let
   // an earlier map finish loading and enable a different chapter's buttons.
   async function selectMap(id){
-    if(game || (ready && id===(egypt?'egypt':'paris')))return;
+    const selected=destinations.find(d=>d.rules.chapter===id);
+    if(!selected||game||(ready&&selected===destination))return;
+    destination=selected;
     const current=++prepareId;
     ready=false;
     $('beginner').disabled=$('hard').disabled=true;
     $('entryError').hidden=true;
     egypt=id==='egypt';
-    ({Game,board,euro,types,labels,districts,effectNames,effectText,jailIndex}=egypt?Egypt:Paris);
+    ({Game,board,euro,types,labels,districts,effectNames,effectText,jailIndex}=selected.rules);
     document.documentElement.dataset.map=id;
-    $('paris').setAttribute('aria-pressed',String(!egypt));
-    $('egypt').setAttribute('aria-pressed',String(egypt));
+    // Keep the selected card in view when a third destination is added.
+    const rail=$('chapters'),card=$(id);
+    rail.scrollLeft=card.offsetLeft-(rail.clientWidth-card.offsetWidth)/2;
     $('cover').src=id+'-cover.webp';
     audio.setChapter(id);
-    set('sun',icon(egypt?'pyramids':'tree'));
+    set('sun',icon(selected.symbol));
     renderEntry();
     try{
       await ParisMap.prepare(id);
@@ -884,7 +903,19 @@
       $('entryError').hidden=false;console.error(err);
     }
   }
-  $('paris').onclick=()=>selectMap('paris');
-  $('egypt').onclick=()=>selectMap('egypt');
-  selectMap(new URLSearchParams(location.search).get('map')==='egypt'?'egypt':'paris');
+  for(const d of destinations){
+    const el=document.createElement('button');
+    el.id=d.rules.chapter;
+    el.innerHTML='<span aria-hidden="true">'+d.art()+'</span><span><b></b><small></small></span><i aria-hidden="true">✓</i>';
+    el.onclick=()=>selectMap(el.id);
+    $('chapters').append(el);
+  }
+  if(destinations.length>2){
+    for(const [id,step] of [['prevMap',-1],['nextMap',1]]){
+      $(id).hidden=false;
+      $(id).onclick=()=>selectMap(destinations[(destinations.indexOf(destination)+step+destinations.length)%destinations.length].rules.chapter);
+    }
+  }
+  const wanted=new URLSearchParams(location.search).get('map');
+  selectMap((destinations.find(d=>d.rules.chapter===wanted)||destinations[0]).rules.chapter);
 })();
