@@ -1,12 +1,13 @@
 'use strict';
 
-// Exercise the built series browser. Only the initial document and local
-// artwork can load. Never follow an original game's invitation link.
+// Exercise the built series browser with local art and a stub for Nightfall II.
+// Never follow an original game's invitation link.
 const assert = require('node:assert/strict');
 const {resolve} = require('node:path');
 const {firefox} = require('playwright');
 
 const entry = 'https://redwakame.github.io/factory/nightfall-i/ranked/';
+const city = 'https://redwakame.github.io/factory/nightfall-ii/?lang=';
 const canary = 'PrivateQA';
 const games = ['', 'city', 'dusk', 'vault', 'palace', 'gallery', 'midnight'];
 const numbers = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -37,12 +38,22 @@ async function checkGame(page, index, language) {
   await page.locator('#nf-art').evaluate(img => img.decode());
   assert.equal(await page.locator('#nf-art').evaluate(img => img.currentSrc), art[index]);
   const requires = await page.innerText('#nf-requires');
+  assert.match(await page.innerText('#nf-note'), english ? /estimated difficulty/i : /難度為試評/);
   assert.equal(await page.isVisible('#nf-first'), index === 0);
   assert.equal(await page.isVisible('#nf-open'), index !== 0);
   const link = page.locator('#nf-open');
   if (index === 0) {
     assert.match(requires, english ? /no invitation/i : /免邀請/);
     assert.equal(await link.getAttribute('href'), null);
+  } else if (index === 1) {
+    assert.match(await link.innerText(), english ? /enhanced edition/i : /加強版/);
+    assert.match(requires, english ? /English and Traditional Chinese/i : /繁中與英文/);
+    assert.match(requires, english ? /no invitation/i : /免邀請/);
+    assert.match(requires, english ? /preview/i : /試玩/);
+    assert.match(requires, english ? /download.*offline/i : /下載離線版/);
+    assert.equal(await link.getAttribute('href'), '../../nightfall-ii/?lang=' + language);
+    assert.equal(await link.evaluate(a => a.href), city + language);
+    assert.equal(await link.getAttribute('target'), null);
   } else {
     assert.match(requires, english ? /invitation/i : /邀請/);
     assert.match(requires, english ? /Traditional Chinese/i : /繁體中文/);
@@ -81,7 +92,8 @@ async function exercise(browser, language, width) {
   ctx.on('page', () => errors.push('unexpected new tab'));
   const address = url + '#room-' + canary;
   await page.goto(address);
-  page.on('framenavigated', () => errors.push('unexpected navigation'));
+  const unexpectedNavigation = () => errors.push('unexpected navigation');
+  page.on('framenavigated', unexpectedNavigation);
   assert.ok((await page.getAttribute('html','lang')).startsWith(language));
   // Save the current language so we can detect any changes to runs or drafts.
   await page.click('#lang');
@@ -133,6 +145,25 @@ async function exercise(browser, language, width) {
   assert.equal(await page.inputValue('#player'), canary);
   assert.deepEqual(await saved(), before, 'browsing modified saved runs or drafts');
   assert.equal(page.url(), address);
+
+  // Switching from an external game must restore same-tab navigation. Only
+  // the selected language can reach II, even in the Referer header.
+  await open();
+  await cards.last().click();
+  await cards.nth(1).click();
+  const chosen = language === 'en' ? 'zh' : 'en';
+  await page.click('#nf-lang');
+  await checkGame(page,1,chosen);
+  const destination = city + chosen;
+  page.off('framenavigated', unexpectedNavigation);
+  await page.route(destination, route => {
+    const req = route.request();
+    if (req.method() !== 'GET' || !req.isNavigationRequest() || req.headers().referer) errors.push('unexpected II request');
+    return route.fulfill({contentType:'text/html', body:'Nightfall II'});
+  });
+  await Promise.all([page.waitForURL(destination), page.click('#nf-open')]);
+  assert.equal(await page.innerText('body'), 'Nightfall II');
+  assert.equal(ctx.pages().length, 1);
   assert.deepEqual(blocked, [], 'unexpected request');
   assert.deepEqual(errors, [], 'unexpected page activity');
   await ctx.close();
@@ -144,7 +175,7 @@ async function test() {
     for (const language of ['zh','en']) {
       for (const width of [320,768,1280]) await exercise(browser,language,width);
     }
-    console.log('PASS bilingual series browser, art, layout, keyboard, original links and isolation');
+    console.log('PASS bilingual series browser, art, layout, keyboard, same-tab II, original links and isolation');
   } finally {
     await browser.close();
   }

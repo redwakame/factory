@@ -8,7 +8,7 @@
       en: ['Nightfall Fortress', 'Three seals stand between you and a letter. Send your AI in alone, or solve the puzzles together in chat.', 'Logic puzzles', 'Three rooms', 'Revise before submitting']
     },
     {
-      level: 1, path:'city',
+      level: 1, enhanced:'../../nightfall-ii/',
       zh: ['遺忘之城', '金色城門已開。沿著古城走過八間房，還有人記得王室留下的那些藏品嗎？', '線索整理', '八室探索', '可回訪、可重試'],
       en: ['The Forgotten City', 'The gates are open again. Explore eight rooms and piece together the story of a collection the city forgot.', 'Clue tracking', 'Eight rooms', 'Revisit and retry']
     },
@@ -78,16 +78,26 @@
     set('nf-skill',skill);
     set('nf-length',length);
     set('nf-rule',rule);
-    const orig = Boolean(game.path);
-    $('nf-first').hidden = orig;
-    $('nf-open').hidden = !orig;
-    if (orig) $('nf-open').href = 'https://fortress.muse-ai.cv/' + game.path + '/';
-    else $('nf-open').removeAttribute('href');
-    set('nf-open-text', t('查看原版入口','Visit original site'));
+    const link = $('nf-open');
+    link.hidden = !game.path && !game.enhanced;
+    $('nf-first').hidden = !link.hidden;
     set('nf-first-text', t('選擇挑戰模式','Choose a play mode'));
-    set('nf-requires', orig
-      ? t('原版為繁體中文，需連網及邀請。','Traditional Chinese only. Play online by invitation.')
-      : t('線上計分・繁中與英文・免邀請','Online scoring · English and Traditional Chinese · No invitation'));
+    if (game.path) {
+      link.href = 'https://fortress.muse-ai.cv/' + game.path + '/';
+      link.target = '_blank';
+      set('nf-open-text', t('查看原版入口','Visit original site'));
+      set('nf-requires', t('原版為繁體中文，需連網及邀請。','Traditional Chinese only. Play online by invitation.'));
+    } else if (game.enhanced) {
+      link.href = game.enhanced + '?lang=' + t('zh','en');
+      link.removeAttribute('target');
+      set('nf-open-text', t('前往第二代加強版','Open enhanced edition'));
+      set('nf-requires', t('繁中與英文，免邀請。可直接試玩或下載離線版。',
+        'English and Traditional Chinese. No invitation needed. Play the preview here or download the offline edition.'));
+    } else {
+      link.removeAttribute('href');
+      link.removeAttribute('target');
+      set('nf-requires', t('線上計分・繁中與英文・免邀請','Online scoring · English and Traditional Chinese · No invitation'));
+    }
   }
   grid.addEventListener('keydown', e => {
     const last = list.length - 1;

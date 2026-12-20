@@ -59,6 +59,7 @@ html:has(#nf-series[open]) {overflow:hidden}
   min-height:46px;padding:8px 22px;margin-top:18px;font-weight:700;text-decoration:none;
 }
 #nf-open:hover,#nf-first:hover {background:#ffebbd}
+#nf-open:not([target]) svg {transform:rotate(45deg)}
 #nf-open:focus-visible {outline:2px solid #f8d59b;outline-offset:3px}
 #nf-note {font-size:.86rem;color:#c4cde1;padding:12px 2.5% 15px;line-height:1.55}
 @media(max-width:880px){
@@ -92,6 +93,7 @@ html:has(#nf-series[open]) {overflow:hidden}
 }
 @media(max-width:370px){
   .nf-bar img {display:none}
+  #nf-open:not([target]) {padding-inline:8px;gap:8px}
   #nf-title {font-size:1.48rem}
   .nf-content {padding:14px}
 }

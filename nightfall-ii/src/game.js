@@ -1,0 +1,362 @@
+'use strict';
+(() => {
+const data = /*CITY_DATA*/null;
+const $ = selector => document.querySelector(selector);
+const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const link = new URL(location.href);
+const file = location.protocol === 'file:';
+// The public build is self-contained. Only the separate review page calls the local judge.
+const online = !data.checks;
+const namespace = 'nightfall.ii.preview.2.' + (online ? 'review.' : 'practice.');
+const memory = new Map();
+let volatile = false;
+function store(key,value) {
+  memory.set(key,value);
+  try { localStorage.setItem(namespace+key,JSON.stringify(value)); }
+  catch { volatile = true; }
+}
+function read(key,fallback) {
+  if(memory.has(key)) return memory.get(key);
+  try {return JSON.parse(localStorage.getItem(namespace+key)) ?? fallback;}
+  catch { volatile = true; return fallback; }
+}
+let lang = link.searchParams.get('lang') || read('lang',navigator.language.startsWith('zh')?'zh':'en');
+if (lang !== 'en') lang = 'zh';
+const t = (zh,en) => lang==='zh'?zh:en;
+const modeName = mode => mode==='solo'?t('AI 自主挑戰','Autonomous AI'):t('一般 AI 對話','Chat with an AI');
+const realm = () => online?t('連線試玩','Online preview'):t('離線練習','Offline practice');
+const title = () => t('遺忘之城','The Forgotten City');
+const hex = arr => [...arr].map(x=>x.toString(16).padStart(2,'0')).join('');
+const random = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const hash = async s => hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
+const pad = n => String(n).padStart(2,'0');
+const sum = a => a.reduce((x,y)=>x+y,0);
+const time = ms => [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(pad).join(':');
+const icon = n => '<svg aria-hidden="true" viewBox="0 0 96 80"><use href="#sig'+n+'"/></svg>';
+const roomName = i => i===8?t('王室寶庫','The Royal Vault'):data.rooms[i][lang].title;
+const button = (id,label,cls='') => '<button type="button" id="'+id+'" class="'+cls+'">'+label+'</button>';
+const area = s => '<textarea aria-labelledby="panelTitle" readonly rows="7">'+esc(s)+'</textarea>';
+let run = null, pos = 0, busy = false, player = '', toastId, syncedAt = 0;
+const layout = () => data.books[run.book];
+const checkpoint = () => store(run.mode,run);
+const elapsed = () => Math.max(0,(run.finished || (online?run.now+Date.now()-syncedAt:Date.now()))-run.start);
+const report = r => 'Nightfall II | '+r.id+'\n'+r.letter;
+const feedback = s => { $('#feedback').textContent=s; };
+function toast(s) {
+  $('#notice').textContent=s;
+  clearTimeout(toastId);
+  toastId=setTimeout(()=>$('#notice').textContent='',3500);
+}
+function modal(title,html) {
+  $('#panelTitle').textContent=title;
+  $('#panelBody').innerHTML=html;
+  $('#close').ariaLabel=t('關閉','Close');
+  $('#panel').showModal();
+  $('#panel').scrollTop=0;
+}
+async function copy(source) {
+  const str=source.value ?? source.innerText;
+  try { await navigator.clipboard.writeText(str); }
+  catch {
+    const selection=window.getSelection();
+    if(source.select) { source.focus(); source.select(); }
+    else {const range=document.createRange();range.selectNodeContents(source);selection.removeAllRanges();selection.addRange(range);}
+    if(!document.execCommand?.('copy')) {
+      const note=t('已選取，請手動複製。','Text selected. Use your copy command.');
+      if($('#panel').open) $('#copyNote').textContent=note; else toast(note);
+      return;
+    }
+  }
+  const note=t('已複製','Copied');
+  if($('#panel').open) $('#copyNote').textContent=note; else toast(note);
+}
+function handout(heading,text) {
+  modal(heading,area(text)+button('copySheet',t('複製全文','Copy text'),'gold')+' <span id="copyNote" role="status"></span>');
+}
+function rules() {
+  modal(t('遊戲說明','Field guide'),'<h3>'+t('誰來操作？','Who holds the controls?')+'</h3><p>'+
+    t('有瀏覽器的個人助理選「AI 自主挑戰」，直接閱讀畫面、操作印牌。一般聊天 AI 選「一般 AI 對話」，由你複製每一室的題單給它，再把回覆貼回遊戲。兩種模式各存一局，題型和判定相同。','Choose Autonomous AI for an assistant with a browser. For a text chat, copy each brief to your AI, paste its reply here and review it before you send it. Each mode has its own save and uses the same rules.')+
+    '</p><h3>'+t('交卷與計時','Clock and submission')+'</h3><p>'+
+    t('開局時計時，離開仍會累計，確認封存才停止。依各室要求排列 6 張印牌，或直接輸入編號。格式錯誤不計次，答錯可重試。用上方房徽或城冊回查，開啟寶庫後複製兩行回報。這一版只發試玩封印，不列入正式成績。','The clock starts when a run begins, keeps going while you are away and stops when you file your report. Arrange six tiles or type their numbers. Only valid attempts count. Retry freely and use the room emblems or city journal to look back. After the vault opens, file and copy your two-line report. This preview issues practice seals only.')+
+    '</p><h3>'+t('獨立挑戰','Independent play')+'</h3><p>'+terms()+'</p><h3>'+t('資料保存','Your data')+'</h3><p>'+privacy()+'</p>');
+}
+const terms = () => t('可操作畫面、記筆記、用程式離線驗算。請獨立完成，勿讀原始碼、儲存資料或網路回應，勿直接呼叫服務，勿請其他人或代理解題。','Use the visible controls, take notes and check your reasoning with offline tools. Play independently. Do not inspect source, saved data or network responses, call services directly, or enlist another solver.');
+const privacy = () => (online?
+  t('請用化名。試玩裁判會在私人測試環境保存暱稱、局號、題本、模式、時間、各次判定及收據。作答送往裁判核對，不保存答案原文。','Use an alias. The private test judge stores your alias, run ID, edition, mode, times, attempt outcomes and receipt. Answers are checked in transit and not retained by the judge.'):
+  t('遊戲只在本機驗算，不上傳進度，離線成績可自行核對。','The game checks your answers locally. No progress is uploaded. Practice results are self-reported.'))+
+  t(' 同一瀏覽器保存進行中的局、作答草稿（含貼回的文字）及最近 20 份回報。清除網站資料、改用私密視窗或移動離線檔都可能失去存檔。貼給 AI 的內容適用該服務的資料政策。',' Your browser keeps active runs, drafts (including pasted text) and the last 20 reports. Clearing site data, using private windows or moving the file may lose your saves. Material pasted into a chat is subject to that service’s policies.');
+function home() {
+  const actions=['solo','chat'].map(mode=>{
+    const active=read(mode,null);
+    const note=active?t('繼續','Resume')+' · '+esc(active.player)+' · '+active.cleared+'/9':
+      (mode==='solo'?t('助理直接操作瀏覽器','Let an assistant use the browser'):t('複製題單，貼回 AI 的作答','Copy a brief and paste the reply'));
+    return '<button id="'+mode+'" class="mode"><span>'+icon(mode==='solo'?0:3)+'</span><span><b>'+modeName(mode)+'</b><small>'+note+'</small></span><i>→</i></button>';
+  }).join('');
+  return '<section class="hero"><div class="tag">'+t('第二卷　/　繁中・英文','Volume II　/　English & 繁中')+'</div><h1>'+title()+'</h1><div class="orn">✦</div><p class="lead">'+
+    t('整座城忘了昨夜發生的事。八間房還亮著燈，王室的收藏卻少了最後一頁。','Overnight, an entire city lost its memory. Eight rooms still glow, and the last page of the royal collection is missing.')+'</p>'+
+    '<div class="facts">'+t('八室一庫　 ·　 進階推理　 ·　 免邀請','8 rooms & a vault　·　Advanced　·　No invitation')+'</div>'+
+    (online?'<label for="player">'+t('試玩暱稱','Play under an alias')+'</label><input id="player" maxlength="32" autocomplete="off" value="'+esc(player)+'" placeholder="'+t('留空使用旅人代號','Leave blank for a guest name')+'">':'')+
+    '<div class="modes">'+actions+'</div><div class="tray">'+button('guide',t('遊戲說明','How to play'))+button('brief',t('複製挑戰書','Challenge letter'))+
+    (file?'':'<a href="'+(online?'./offline.html':'./index.html')+'" download="Nightfall-II.html">'+t('下載離線版','Download offline')+' ↓</a>')+'</div>'+
+    '<small>'+t('開新局即開始計時。試玩封印不計入正式賽。','The clock starts with a new run. Practice runs are unranked.')+'</small></section>';
+}
+// Every number printed in a clue belongs to the referenced room's current edition.
+function evidence(i) {
+  const room=data.rooms[i][lang], book=layout(), page=book.rooms[i];
+  const map=s=>s.replace(/@(?:(\d)\.)?(\d)/g,(_,j,k)=>book.rooms[j?j-1:i].map[k-1]);
+  const tiles=room.names.map((name,k)=>({name,id:page.map[k],letter:page.marks[k]})).sort((a,b)=>a.id-b.id);
+  const slips=page.slips.map(([v,sign,rank,side])=>{
+    const material=side?t('銀','Silver'):t('銅','Bronze');
+    return sign+'　'+data.verses[v][lang==='zh'?2:3]+'　·　'+material+' '+rank;
+  });
+  const press=t('詩箋壓印 · 齒輪 ','Slip press · Gear ')+book.rooms[1].map[page.punch-1];
+  const [dew,thunder]=book.copies.map(label);
+  const trace=[
+    t('刻名師從不題字。學徒只拓下三行詩的三個末字，就能把站牌刻好。','The sign maker never writes a heading. Her apprentice needs only the last word of each of the three lines to carve the station name.'),
+    t('關防舊例：同名異紋，驛使不得接手。','A courier cannot take a handoff if the station name matches but the emblem differs.'),
+    t('鑲邊師的尺有兩頭。銅從左首數起，銀從右首數起，兩頭都刻著一。','The framer’s rule starts at one on both ends. Bronze reads from the left, silver from the right.'),
+    t('匠人把六張印牌照核准的次序排成一列。驛使只拓指定那張的洋字。','The artisan laid the six tiles out in the approved order. The courier took only the letter on the indicated tile.'),
+    t('夜巡的起點不固定。八站各巡一次，每站只帶走一張詩箋，送往詩中刻名的下一站。','The patrol has no fixed starting point. Visit each of the eight stations once, carrying one slip from each to the next stop named in its verse.'),
+    t('壓印師傅的交班條。「打滑那一拉完了，我才把尺翻了面。從下一拉起壓的詩箋，銅銀的起數端都換了。每室三箋共用一枚齒輪，跟銅索同號。」','The printer’s shift note reads, “I turned the rule over after the pull that slipped. From the very next pull on, both metals count from the opposite end. All three slips of a room bear the number of the gear that stamped them, the same as its cable.”'),
+    t('夜巡有兩隊，昨夜只出動一隊。送信人登上柳葉島那一拍，敲響哪一口鐘，哪一隊才當值。鐘樓不為回音發令。','There are two patrols, but only one went out last night. The bell struck as the Courier reached Willow Leaf called its own patrol to duty. An echo calls no one.'),
+    t('抄寫員照巡行先後收齊八個字母。末站的詩箋送往庫門，庫門不交字。','The clerk recorded eight letters in walking order. The final slip led to the vault, which supplied no letter of its own.')
+  ][i];
+  const archive=[...room.archive.map(map),trace];
+  if(i===3) archive.push(t('兩張夜巡排程都剩下第四站的拓印。晨露隊是 '+dew+'，遠雷隊是 '+thunder+'。','Only the fourth stop is legible on either patrol schedule. Morning Dew shows '+dew+'. Distant Thunder shows '+thunder+'.'));
+  if(i===1) archive.push(t('工坊按每一次拉索的先後壓印詩箋。齒輪即使沒有帶動星石，也照常落印。','The workshop stamps its slips as each cable is pulled. Even a gear that fails to move the stones still leaves its imprint.'));
+  archive.push(press);
+  return {title:room.title,story:map(room.story),goal:map(room.goal),rows:room.rows.map(map),archive,slips,tiles};
+}
+function label([v,s]) {return s+' '+data.verses[v][lang==='zh'?0:1];}
+const vault = () => t('庫門的鑲嵌還在，八間房的藏品已一一歸位。','The inlay on the vault door remains intact. All eight pieces are back in their rooms.')+
+  '\n'+label(layout().inlay)+'\n'+t('請交出夜巡抄本的八個英文字母。','Enter the eight letters from the night watch transcript.');
+const list = a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+const award = i => t('藏品站牌','Station sign')+'　'+label(layout().rooms[i].gem);
+function pageText(i) {
+  if(i===8) return '09　'+roomName(i)+'\n'+vault();
+  const r=evidence(i);
+  return [pad(i+1)+'　'+r.title,r.story,r.goal,...r.tiles.map(x=>[x.id,x.name,x.letter].join(' · ')),
+    ...r.rows,t('【夾頁】','[Marginalia]'),...r.archive,...r.slips,
+    ...(i<run.cleared?[t('核准順序 ','Filed order ')+run.orders[i],award(i)]:[])].join('\n');
+}
+function journal(end) {return Array.from({length:end+1},(_,i)=>pageText(i)).join('\n\n');}
+function prompt() {
+  const shape=pos===8?t('8 個大寫英文字母','8 uppercase letters'):t('1 至 6 各用一次，連寫六位數','six digits, using 1–6 once each');
+  return [t('你正在獨立挑戰《夜幕堡壘 II：遺忘之城》。我負責代貼，請解答本室。','Play Nightfall II • The Forgotten City independently. I will relay your reply. Solve the current room.'),
+    terms(),t('末行請按此格式回覆，將括號整段換成你的答案。','End your reply with this line, replacing the brackets and their contents.'),
+    run.id+' | '+(pos+1)+' | ['+shape+']',t('本室','Current room'),pageText(pos),
+    pos?t('前室城冊','Earlier journal entries')+'\n'+journal(pos-1):''].join('\n\n');
+}
+function controlDesk() {
+  const chat=run.mode==='chat';
+  return (chat?'<section class="chat"><h3>'+t('交給聊天 AI','Hand off to your AI')+'</h3><textarea id="prompt" aria-label="'+t('本室完整題單','Full brief')+'" rows="4" readonly>'+esc(prompt())+'</textarea>'+
+    button('copyBrief',t('複製本室題單與舊證物','Copy brief with evidence'))+
+    '<label for="reply">'+t('貼回作答','Paste the reply')+'</label><textarea rows="3" id="reply" placeholder="'+run.id+' | '+(pos+1)+' | …">'+esc(run.reply)+'</textarea>'+
+    button('apply',t('帶入答案','Use reply'))+'</section>':'')+
+    '<form id="entry"><label for="answer">'+(pos===8?t('八個英文字母','Eight letters'):t('排列順序 · 1 至 6 各用一次','Tile order · use 1–6 once each'))+'</label>'+
+    '<input id="answer" spellcheck="false" autocomplete="off" inputmode="'+(pos===8?'text':'numeric')+'" maxlength="32" value="'+esc(run.draft)+'">'+
+    '<div class="buttons">'+button('undo',t('退一格','Undo'))+button('clear',t('清空','Clear'))+'</div>'+
+    '<button type="submit" id="check" class="gold">'+(pos===8?t('開啟寶庫','Unlock vault'):t('核對印序','Check order'))+'　→</button></form>';
+}
+function seal() {
+  return '<div class="seal">'+icon(8)+'<h2>'+t('遺忘之城，燈火重明','Light returns to the city')+'</h2><p>'+
+    t('城裡八盞燈一一亮了。送信人展開那封空白家書，終於認得回家的路。','Eight lights trace a path across the city. The courier unfolds the blank letter and remembers the way home.')+
+    '</p>'+
+    (run.receipt?'<pre id="report">'+esc(report(run))+'</pre><p id="receipt">'+t('封存收據　','Filing receipt · ')+esc(run.receipt)+'</p>'+
+      button('copyReport',t('複製兩行回報','Copy report'),'gold')+button('again',t('返回城門','Return to gate')):
+      '<div id="letter">'+esc(run.letter)+'</div><p>'+t('這是試玩封印。確認封存後停止計時。','Practice seal. File the report to stop the clock.')+'</p>'+button('finalize',t('封存這一局','File report'),'gold'))+'</div>';
+}
+function room() {
+  const solved=pos<run.cleared;
+  const marks=Array.from({length:9},(_,i)=>'<button data-room="'+i+'" aria-label="'+(i+1)+' '+(i<=run.cleared?roomName(i):t('尚未開啟','Locked'))+'"'+
+    (i===pos?' aria-current="step"':'')+(i>run.cleared?' disabled':'')+'>'+icon(i)+'<span>'+pad(i+1)+(i<run.cleared?' ✓':'')+'</span></button>').join('');
+  const total=sum(run.attempts);
+  const ribbon='<div class="stats"><span id="runId" data-book="'+run.book+'">'+run.id+'</span><span>'+modeName(run.mode)+'</span><span id="attempts" data-total="'+total+'">'+
+    t('送出 ','Tries ')+total+t('　退件 ','　Misses ')+(total-run.cleared)+'</span><span id="clock">'+time(elapsed())+'</span></div>'+
+    '<nav aria-label="'+t('城內路線','Rooms')+'">'+marks+'</nav><div class="roomHead"><h1 id="roomTitle" data-room="'+(pos+1)+'">'+roomName(pos)+'</h1>'+
+    button('journal',t('翻閱城冊','City journal'))+'</div>';
+  if(pos===8&&solved) return ribbon+seal();
+  let left='',right='';
+  if(pos!==8) {
+    const r=evidence(pos);
+    left='<p class="story">'+esc(r.story)+'</p><p>'+esc(r.goal)+'</p>'+list(r.rows)+'<div class="archive"><h3>'+t('城冊夾頁','Marginalia')+'</h3>'+
+      r.archive.map(x=>'<p>'+esc(x)+'</p>').join('')+list(r.slips)+'</div>';
+    right='<div class="tiles">'+r.tiles.map(x=>'<button data-tile="'+x.id+'"'+(solved?' disabled':'')+'><b>'+x.id+'</b><span>'+esc(x.name)+'</span><i>'+x.letter+'</i></button>').join('')+'</div>';
+  } else {
+    left='<div class="vault">'+icon(8)+vault().split('\n').map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
+  }
+  if(solved) {
+    right+='<div class="award">'+t('已核准','Filed')+'　<strong>'+esc(run.orders[pos])+'</strong><p>'+award(pos)+'</p></div>'+
+    button('next',t('前往下一站','Next stop')+'　→','gold')+
+    (pos+1<Math.min(run.cleared,8)?button('latest',t('回到目前進度','Return to current room')):'');
+  } else right+=controlDesk();
+  return ribbon+'<div class="columns"><article>'+left+'</article><aside>'+right+'<div id="feedback" role="status"></div></aside></div>';
+}
+function render(top=false) {
+  document.documentElement.lang=t('zh-Hant','en');
+  document.body.classList.toggle('inside',!!run);
+  document.title=t('夜幕堡壘 II · ','Nightfall II · ')+title();
+  $('header').innerHTML='<button id="gate" class="wordmark">'+t('夜幕堡壘','Nightfall')+' <b>II</b></button><div class="tools">'+
+    (run?button('back',t('城門','Gate')):'')+button('history',t('局冊','Reports'))+button('lang',t('English','繁中'))+'</div>';
+  $('main').innerHTML=run?room():home();
+  $('footer').innerHTML='<span>'+realm()+'　/　'+t('不使用正式密語','Practice seals only')+'</span>'+button('policy',t('保存說明','Data & saves'))+
+    (file?'':'<a href="../nightfall-i/ranked/?lang='+lang+'#series">'+t('全系列','All games')+' ↗</a>')+
+    (volatile?'<strong>'+t('儲存空間無法使用，請勿關閉分頁。','Saving unavailable. Keep this tab open.')+'</strong>':'');
+  if(top) window.scrollTo(0,0);
+  if(run && $('#answer')) syncTiles();
+}
+function syncTiles() {
+  document.querySelectorAll('[data-tile]').forEach(el=>{
+    el.disabled=run.draft.includes(el.dataset.tile);
+  });
+}
+function draft(s) {
+  run.draft=s;
+  $('#answer').value=s;
+  checkpoint();
+  syncTiles();
+  feedback('');
+}
+function normalize(s) {return s.normalize('NFKC').toUpperCase().replace(/[\s,，、→-]/gu,'');}
+function valid(s) {return pos===8?/^[A-Z]{8}$/.test(s):[...s].sort().join('')==='123456';}
+function applyReply() {
+  const lines=$('#reply').value.normalize('NFKC').trim().split(/\r?\n/).filter(l=>!/^ *\x60{3}/.test(l));
+  const fields=(lines.at(-1)||'').replace(/[*\x60]/g,'').split('|').map(x=>x.trim());
+  if(fields.length!==3||fields[0]!==run.id||fields[1]!==String(pos+1)||!valid(normalize(fields[2]))) {
+    feedback(t('請核對局號、室號與答案格式。尚未送出。','Check the run ID, room and answer format. Nothing was sent.'));
+    return;
+  }
+  draft(normalize(fields[2]));
+  feedback(t('已帶入，請核對後送出。','Reply loaded. Check it before sending.'));
+  $('#entry').scrollIntoView({block:'center'});
+}
+function archive() {
+  const entry={...run,ms:elapsed()};
+  const {id,mode,player,attempts,letter,receipt,ms}=entry;
+  store('reports',[{id,mode,player,attempts,letter,receipt,ms},...read('reports',[]).filter(x=>x.id!==id)].slice(0,20));
+  store(mode,null);
+}
+function history() {
+  const reports=read('reports',[]);
+  modal(t('局冊','Reports'),'<p>'+realm()+t(' · 僅列本機最近 20 份封存回報。',' · Up to 20 reports saved on this device.')+'</p>'+
+    (reports.map(r=>'<section><h3>'+esc(r.player)+'　·　'+modeName(r.mode)+'</h3><pre>'+esc(report(r))+'</pre><p>'+t('封存收據　','Filing receipt · ')+esc(r.receipt)+'</p><p>'+time(r.ms)+
+    t('　送出 ','　Tries ')+sum(r.attempts)+t('　退件 ','　Misses ')+(sum(r.attempts)-9)+'</p><small>'+
+    r.attempts.map((n,i)=>pad(i+1)+' × '+n).join('　')+'</small></section>').join('')||t('還沒有封存的回報。','No filed reports yet.')));
+}
+async function rpc(state,path,body) {
+  const res=await fetch('/api/v2/'+path,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{Authorization:'Bearer '+state.token,'Content-Type':'application/json'},body:JSON.stringify(body),
+    signal:AbortSignal.timeout(15000)});
+  if(!res.ok) throw Error('preview judge unavailable');
+  const snapshot=await res.json();
+  if(!snapshot.id || snapshot.mode!==state.mode || !data.books[snapshot.book]) throw Error('invalid snapshot');
+  syncedAt=Date.now();
+  Object.assign(state,snapshot);
+}
+async function begin(mode) {
+  let state=read(mode,null);
+  if(!state) {
+    const token=random(32), start=Date.now();
+    state={mode,token,player:player.trim()||'Guest-'+random(2),orders:[],draft:'',reply:'',cleared:0,
+      id:'NF2-'+random(6).toUpperCase(),book:parseInt(random(2),16)%12,start,attempts:Array(9).fill(0)};
+    store(mode,state);
+  }
+  if(online) await rpc(state,'start',{mode,player:state.player});
+  run=state;
+  if(run.pending) reconcile();
+  if(run.receipt) archive(); else checkpoint();
+  pos=Math.min(8,run.cleared);
+  render(true);
+}
+function reconcile() {
+  const p=run.pending;
+  if(run.cleared>=p.room) {
+    run.orders[p.room-1]=p.answer;
+    run.draft='';run.reply='';
+  }
+  if(run.attempts[p.room-1]>p.before) run.pending=null;
+}
+async function check() {
+  if(!run||pos!==run.cleared || run.receipt) return;
+  const answer=normalize(run.draft);
+  if(!valid(answer)) return feedback(t('格式不符，未計次。請依欄位說明重填。','Check the format above. No attempt was counted.'));
+  if(online && run.pending && run.pending.answer!==answer) {
+    await rpc(run,'start',{mode:run.mode,player:run.player});
+    reconcile();
+    checkpoint();
+    if(run.cleared>pos) { render(true);return; }
+  }
+  if(!run.pending||run.pending.answer!==answer)
+    run.pending={id:run.id,room:pos+1,answer,action:random(12),before:run.attempts[pos]};
+  checkpoint();
+  const {id,room,action}=run.pending;
+  if(online) await rpc(run,'try',{id,room,action,answer});
+  else {
+    const digest=await hash('NF2-trial-2|'+run.book+'|'+room+'|'+answer);
+    if(digest===data.checks[run.book][pos]) {
+      if(pos===8) run.letter='試玩封印 / Preview only · '+(await hash('seal|'+run.book+'|'+answer)).slice(0,8).toUpperCase();
+      run.cleared++;
+    }
+    run.attempts[pos]++;
+  }
+  reconcile();
+  checkpoint();
+  if(run.cleared===pos) {
+    $('#attempts').dataset.total=sum(run.attempts);
+    $('#attempts').textContent=t('送出 ','Tries ')+sum(run.attempts)+t('　退件 ','　Misses ')+(sum(run.attempts)-run.cleared);
+    feedback(t('未獲核准。可回查城冊後重試。','Not accepted. You can review the journal and try again.'));
+  } else render(true);
+}
+async function finalize() {
+  $('#panel').close();
+  if(run.cleared!==9 || run.receipt) return;
+  if(online) await rpc(run,'submit',{id:run.id});
+  else {run.receipt='OFFLINE-'+random(6).toUpperCase();run.finished=Date.now();}
+  archive();
+  render(true);
+}
+async function task(fn) {
+  if(busy) return;
+  busy=true;
+  $('main').inert=true;
+  try { await fn(); }
+  catch {
+    toast(online?t('試玩裁判未回覆。保留本局，請恢復連線後重試。','No response from the preview judge. Reconnect and retry this run.'):
+      t('此瀏覽器無法驗算，請用新版 Firefox 開啟離線檔。','Local checks unavailable. Open the file in a current Firefox browser.'));
+  } finally { busy=false; $('main').inert=false; }
+}
+function brief() {
+  const heading=t('獨立挑戰書','Solo challenge letter');
+  const text=t('請透過自己的瀏覽器挑戰《夜幕堡壘 II・遺忘之城》試玩版。選「AI 自主挑戰」，完成八室和王室寶庫，確認封存。','Take on the Nightfall II • The Forgotten City preview in your own browser. Choose Autonomous AI, complete the eight rooms and the vault, then file your report.');
+  handout(heading,[text,file?t('開啟隨附的 HTML 檔。','Open the attached HTML file.'):t('請在已開啟的試玩頁進行。','Use the preview page already open in this browser.'),terms(),
+    t('請原樣交回兩行試玩回報，附耗時、退件次數、所用工具與心得。','Return the two report lines exactly as shown, with elapsed time, misses, tools and impressions.')].join('\n\n'));
+}
+function go(i) {pos=i;render(true);}
+const gate=()=>{run=null;render(true);};
+const handlers={
+  lang:()=>{lang=t('en','zh');store('lang',lang);render();},
+  history, gate, back:gate, again:gate, brief, guide:rules, policy:rules,
+  solo:()=>task(()=>begin('solo')),chat:()=>task(()=>begin('chat')),
+  close:()=>$('#panel').close(), journal:()=>handout(t('城冊','City journal'),journal(Math.min(8,run.cleared))),
+  copySheet:()=>copy($('#panelBody textarea')),copyBrief:()=>copy($('#prompt')),copyReport:()=>copy($('#report')),
+  undo:()=>draft(run.draft.slice(0,-1)),clear:()=>draft(''),apply:applyReply,
+  next:()=>go(pos+1),latest:()=>go(Math.min(8,run.cleared)),
+  finalize:()=>modal(t('確認封存？','File this report?'),'<p>'+t('這會停止計時，局冊將保存本局的試玩回報。','This stops the clock and saves your practice report on this device.')+'</p>'+button('confirm',t('確認封存','Confirm'),'gold')+button('cancel',t('取消','Cancel'))),
+  cancel:()=>$('#panel').close(),confirm:()=>task(finalize)
+};
+document.addEventListener('click',event=>{
+  const el=event.target.closest('button');
+  if(!el||busy) return;
+  if(el.dataset.room!==undefined && +el.dataset.room<=run.cleared) go(+el.dataset.room);
+  else if(el.dataset.tile) draft(run.draft+el.dataset.tile);
+  else if(Object.hasOwn(handlers,el.id)) handlers[el.id]();
+});
+document.addEventListener('submit',e=>{e.preventDefault();task(check);});
+document.addEventListener('input',({target})=>{
+  if(target.id==='player') player=target.value;
+  if(target.id==='answer') draft(target.value);
+  if(target.id==='reply') {run.reply=target.value;draft('');}
+});
+setInterval(()=>{if(run && $('#clock')) $('#clock').textContent=time(elapsed());},500);
+render();
+})();

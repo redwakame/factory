@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW" data-recipient="host" data-start-lang="zh"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xu/JFAZbp4zOslZ+TUo0fan+l5YxUN0auiuDWA03U0s='; style-src 'unsafe-inline'; img-src data: 'self'; connect-src https://nightfall-judge.redwakame616.workers.dev; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uYFZdZONpuFAqAMpJxOg4pUVzrBexmx1DafoJQISX/E='; style-src 'unsafe-inline'; img-src data: 'self'; connect-src https://nightfall-judge.redwakame616.workers.dev; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
 <meta name="theme-color" content="#090e24"><meta name="referrer" content="no-referrer">
 <title>夜幕堡壘 I · Nightfall Fortress</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNDggNTQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgc3Ryb2tlPSIjZWZjZThiIiBmaWxsPSJub25lIj48cGF0aCBkPSJNMyAxMFExNiA5IDI0IDJxOSA3IDIxIDh2MTZxMCAxNC0yMSAyNlEzIDQwIDMgMjZaIiBzdHJva2Utd2lkdGg9IjEuNyIvPjxwYXRoIGQ9Ik03IDE0djEycTAgMTIgMTcgMjIgMTctMTAgMTctMjJWMTQiIHN0cm9rZS13aWR0aD0iLjgiLz48L2c+PGcgZmlsbD0iI2ZmZGU5ZCI+PHBhdGggZD0iTTExIDE5di01aDJ2Mmgzdi0yaDJ2NWwtMSAxdjlsMy0yVjE0aC0xbDUtNyA1IDdoLTF2MTNsMyAydi05bC0xLTF2LTVoMnYyaDN2LTJoMnY1bC0xIDF2MTJsMSA0aC05di01bC00LTQtNCA0djVoLTlsMS00VjIwWiIvPjxwYXRoIGZpbGw9IiMxNzIxNDEiIGQ9Ik0yMyAxN2gydjZoLTJ6Ii8+PHBhdGggZD0ibTI0IDM2IDIgNC0yIDMtMi0zeiIvPjwvZz48L3N2Zz4K">
@@ -464,6 +464,7 @@ html:has(#nf-series[open]) {overflow:hidden}
   min-height:46px;padding:8px 22px;margin-top:18px;font-weight:700;text-decoration:none;
 }
 #nf-open:hover,#nf-first:hover {background:#ffebbd}
+#nf-open:not([target]) svg {transform:rotate(45deg)}
 #nf-open:focus-visible {outline:2px solid #f8d59b;outline-offset:3px}
 #nf-note {font-size:.86rem;color:#c4cde1;padding:12px 2.5% 15px;line-height:1.55}
 @media(max-width:880px){
@@ -497,6 +498,7 @@ html:has(#nf-series[open]) {overflow:hidden}
 }
 @media(max-width:370px){
   .nf-bar img {display:none}
+  #nf-open:not([target]) {padding-inline:8px;gap:8px}
   #nf-title {font-size:1.48rem}
   .nf-content {padding:14px}
 }</style></head><body>
@@ -632,7 +634,7 @@ html:has(#nf-series[open]) {overflow:hidden}
           <p id="nf-requires"></p>
         </div>
         <button type="button" id="nf-first"><span id="nf-first-text"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
-        <a id="nf-open" target="_blank" rel="noopener noreferrer" hidden><span id="nf-open-text"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6m-11 0h11v11"/></svg></a>
+        <a id="nf-open" rel="noopener noreferrer" hidden><span id="nf-open-text"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6m-11 0h11v11"/></svg></a>
       </div>
     </div>
   </div>
@@ -1490,7 +1492,7 @@ localize();
       en: ['Nightfall Fortress', 'Three seals stand between you and a letter. Send your AI in alone, or solve the puzzles together in chat.', 'Logic puzzles', 'Three rooms', 'Revise before submitting']
     },
     {
-      level: 1, path:'city',
+      level: 1, enhanced:'../../nightfall-ii/',
       zh: ['遺忘之城', '金色城門已開。沿著古城走過八間房，還有人記得王室留下的那些藏品嗎？', '線索整理', '八室探索', '可回訪、可重試'],
       en: ['The Forgotten City', 'The gates are open again. Explore eight rooms and piece together the story of a collection the city forgot.', 'Clue tracking', 'Eight rooms', 'Revisit and retry']
     },
@@ -1560,16 +1562,26 @@ localize();
     set('nf-skill',skill);
     set('nf-length',length);
     set('nf-rule',rule);
-    const orig = Boolean(game.path);
-    $('nf-first').hidden = orig;
-    $('nf-open').hidden = !orig;
-    if (orig) $('nf-open').href = 'https://fortress.muse-ai.cv/' + game.path + '/';
-    else $('nf-open').removeAttribute('href');
-    set('nf-open-text', t('查看原版入口','Visit original site'));
+    const link = $('nf-open');
+    link.hidden = !game.path && !game.enhanced;
+    $('nf-first').hidden = !link.hidden;
     set('nf-first-text', t('選擇挑戰模式','Choose a play mode'));
-    set('nf-requires', orig
-      ? t('原版為繁體中文，需連網及邀請。','Traditional Chinese only. Play online by invitation.')
-      : t('線上計分・繁中與英文・免邀請','Online scoring · English and Traditional Chinese · No invitation'));
+    if (game.path) {
+      link.href = 'https://fortress.muse-ai.cv/' + game.path + '/';
+      link.target = '_blank';
+      set('nf-open-text', t('查看原版入口','Visit original site'));
+      set('nf-requires', t('原版為繁體中文，需連網及邀請。','Traditional Chinese only. Play online by invitation.'));
+    } else if (game.enhanced) {
+      link.href = game.enhanced + '?lang=' + t('zh','en');
+      link.removeAttribute('target');
+      set('nf-open-text', t('前往第二代加強版','Open enhanced edition'));
+      set('nf-requires', t('繁中與英文，免邀請。可直接試玩或下載離線版。',
+        'English and Traditional Chinese. No invitation needed. Play the preview here or download the offline edition.'));
+    } else {
+      link.removeAttribute('href');
+      link.removeAttribute('target');
+      set('nf-requires', t('線上計分・繁中與英文・免邀請','Online scoring · English and Traditional Chinese · No invitation'));
+    }
   }
   grid.addEventListener('keydown', e => {
     const last = list.length - 1;

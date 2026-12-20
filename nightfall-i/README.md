@@ -33,17 +33,17 @@ The separate `ranked/` page requires a configured referee service. Enter a nickn
 
 ### 大廳與預覽
 
-[遊戲大廳的獨立 PR](https://github.com/redwakame/play/pull/6) 在原四款遊戲下方，將《巴黎聖誕篇》與《夜幕堡壘 I–VII》並排。大廳的資料保存說明分開標示第一代與其他各代。兩個倉庫各自審查，發布前請先確認遊戲與裁判均可用。
+[遊戲大廳的獨立 PR](https://github.com/redwakame/play/pull/6) 在原四款遊戲下方，將《巴黎聖誕篇》與《夜幕堡壘 I–VII》並排。大廳的資料保存說明分開標示第一代、第二代加強版及第三至七代原版。兩個倉庫各自審查，發布前請先確認遊戲與裁判均可用。
 
 第一代線上入口可直接選模式，也能按「選擇作品 I–VII」。可用方向鍵、Home 和 End 切換代別，按 Esc 回到第一代。選單不開局、不暫停已開始的計時，也不轉送暱稱、邀請或進度。初次開啟選單才載入封面。加上 `#series` 可直接檢視選單。
 
-- 第一代支援繁中與英文，無須邀請。II–VII 介紹為雙語，遊戲本體仍為原站的繁中邀請版。玩家自行點擊才會另開原版入口。既有挑戰、存檔與裁判各自獨立。
-- 難度是試評，操作量與交卷限制另列。英文導覽依場景重寫。新題本與各代新密語尚未啟用，請勿將正式密語、判定資料或邀請放進靜態檔。
+- 第一代與[第二代《遺忘之城》加強版](../nightfall-ii/)支援繁中與英文，無須邀請。選第二代在原分頁開啟，只傳語言。III–VII 提供雙語介紹，點擊後另開原站繁中邀請版。既有挑戰、存檔與裁判各自獨立。
+- 難度是試評，操作量與交卷限制另列。英文導覽依場景重寫。第二代試玩使用獨立題本與試玩封印，各代新正式密語尚未啟用，請勿將正式密語、判定資料或邀請放進靜態檔。
 - 保留第一代原有的自包含離線版。線上選單從 `assets/` 載入本地封面，預覽時需一併提供該目錄。
 
-**Choosing a game.** Open **Browse games** from Nightfall I, or go to `ranked/?lang=en#series`. Use the arrow keys to explore, then press Esc to return. The guide is bilingual. Only the first game currently plays in English. Games II–VII open on their original site and require an invitation. Browsing does not start a run or stop a clock already in progress.
+**Choosing a game.** Open **Browse games** from Nightfall I, or go to `ranked/?lang=en#series`. Use the arrow keys to explore, then press Esc to return. The guide is bilingual. Games I and II support both languages and both AI modes without an invitation. II opens in the same tab and only carries over your language. Games III–VII open on their original site and require an invitation. Browsing does not start a run or stop a clock already in progress.
 
-從此目錄執行 `python3 -m http.server 8765 --bind 127.0.0.1`，再從同一台電腦開啟 `http://127.0.0.1:8765/ranked/?lang=zh` 或 `?lang=en`，可檢視入口及複製功能。此方式沒有計分服務。瀏覽器完整流程可使用下列測試或另接隔離的本機裁判。
+若要連同第二代試玩，請從倉庫根目錄啟動靜態伺服器，造訪 `/nightfall-i/ranked/?lang=zh#series`。若只檢查第一代，可從此目錄執行 `python3 -m http.server 8765 --bind 127.0.0.1`，再從同一台電腦開啟 `http://127.0.0.1:8765/ranked/?lang=zh` 或 `?lang=en`，可檢視入口及複製功能。此方式沒有計分服務。瀏覽器完整流程可使用下列測試或另接隔離的本機裁判。
 
 ## 離線版試玩
 
@@ -93,7 +93,7 @@ Open the extracted `Nightfall-I.html` in desktop Firefox. Select **EN** in the u
 
 ## 驗收範圍
 
-- `tests/series.cjs` 在 Firefox 驗證七代封面、雙語介紹、鍵盤及焦點、六個原站入口、畫面寬度、開局前的儲存與網路隔離。測試不會拜訪原站或發出邀請。
+- `tests/series.cjs` 在 Firefox 驗證七代封面、雙語介紹、鍵盤及焦點、第二代同分頁導覽與五個原站入口、畫面寬度、開局前的儲存與網路隔離。測試不會拜訪原站或發出邀請。
 - `tests/outreach.cjs` 在 Firefox 以本機頁面測試繁中、英文與兩種寬度。覆蓋十種助理署名及通用版、TXT 內容、教學、分享、拒絕剪貼簿時的手動複製、語言優先順序與資料隔離。測試不讀取任何真實玩家資料。
 
 - `tests/ranked.cjs` 使用模擬回應，測試開局斷線、重新整理、沿用同局、回執取回及離線隔離。測試不連線正式服務。

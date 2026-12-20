@@ -1,0 +1,156 @@
+[
+  {
+    "zh": {
+      "title": "月橋驛站",
+      "story": "送信人昨夜帶著一封無字家書走遍六座島。每過一座橋，橋頭的鈴就響一聲。驛站和銀契登入門各留了一段錄音。",
+      "goal": "找出起點，依造訪順序排出六座島，各訪一次，不必折返。橋都是單向的。每列左端是出發島，箭頭後依序是石橋、木橋、鐵橋的去向。兩段錄音各收了五聲中的連續三聲，都按原順序播放，可能重疊。",
+      "names": ["柳葉島", "白鹿島", "落花島", "星砂島", "石鯨島", "煙波島"],
+      "rows": [
+        "石橋響「咚」，木橋響「嗒」，鐵橋響「叮」。",
+        "@1 → @4、@3、@5",
+        "@2 → @5、@1、@6",
+        "@3 → @1、@2、@4",
+        "@4 → @3、@5、@1",
+        "@5 → @2、@6、@3",
+        "@6 → @2、@5、@1",
+        "驛站的蠟筒裡傳出「咚、嗒、叮」。"
+      ],
+      "archive": [
+        "送信人的手記。「昨夜踏上柳葉島時，暮鐘禮堂的晨露鐘和遠雷鐘同時傳來，分不清哪一聲是回音。」"
+      ]
+    },
+    "en": {
+      "title": "Moonbridge Post",
+      "story": "Last night the Courier visited six islands with a family letter. The paper was blank. A bell sounded once at each crossing. Two recordings survive, one here at the post and one at the Silver Seal Gate.",
+      "goal": "Find the starting island and list all six in order of arrival. Visit each once, with no return trip. All bridges are one-way. Each row gives the departure island, then the destinations by stone, wood and iron bridge, in that order. Each clip plays three consecutive sounds from the five, in the order they rang. The clips may overlap.",
+      "names": ["Willow Leaf", "White Deer", "Falling Petal", "Star Sand", "Stone Whale", "River Mist"],
+      "rows": [
+        "Stone bridges boom, wooden bridges clack and iron bridges chime.",
+        "@1 → @4, @3, @5",
+        "@2 → @5, @1, @6",
+        "@3 → @1, @2, @4",
+        "@4 → @3, @5, @1",
+        "@5 → @2, @6, @3",
+        "@6 → @2, @5, @1",
+        "The cylinder at the post plays a boom, a clack, a chime."
+      ],
+      "archive": [
+        "The Courier’s notebook. “As I stepped onto Willow Leaf last night, I heard Morning Dew and Distant Thunder from Vesper Hall at the very same instant. I couldn’t tell which was the echo.”"
+      ]
+    }
+  },
+  {
+    "zh": {
+      "title": "星匠工坊",
+      "story": "昨夜，從琉璃防火牆牽來的六條銅索各拉動一枚齒輪。恰有一枚齒輪打滑，那一輪星石全沒動。拉索的規矩刻在牆後的索架上。",
+      "goal": "還原昨夜第一條索拉動前的石序。六槽從左到右固定為甲、乙、丙、丁、戊、己。每枚齒輪各拉一次，先後按索架上的規矩。齒輪咬合時，所列各槽裡的星石同時移往箭頭所指的下一槽，其餘不動。",
+      "names": ["紅玉", "琥珀", "月石", "翡翠", "青金石", "紫晶"],
+      "rows": [
+        "齒輪 @2.1　｜　戊 → 乙 → 丙 → 戊",
+        "齒輪 @2.2　｜　己 → 丁 → 丙 → 甲 → 己",
+        "齒輪 @2.3　｜　乙 → 己 → 丙 → 丁 → 乙",
+        "齒輪 @2.4　｜　戊 → 甲 → 丙 → 戊",
+        "齒輪 @2.5　｜　己 → 乙 → 丁 → 己",
+        "齒輪 @2.6　｜　戊 → 甲 → 乙 → 丁 → 戊",
+        "六次拉索後，從甲到己是 @6 @4 @2 @1 @5 @3。",
+        "開工前，@5 與 @2 相鄰，左右不詳。",
+        "開工前，@6 與 @3 一顆在左三槽，一顆在右三槽。"
+      ],
+      "archive": [
+        "無名王庭的訂單。「六張椅子和開工前的六個石槽，都從左往右一一對應。對應紅玉、翡翠、青金石的三張椅背各嵌一顆銀星，其餘留白。」"
+      ]
+    },
+    "en": {
+      "title": "Starwright’s Workshop",
+      "story": "Last night six cables from the Glass Firewall each pulled a different gear. Exactly one gear slipped, leaving every stone in place on that pull. The rule for the cables is engraved on the rack behind the wall.",
+      "goal": "Restore the stones from left to right before the first pull. The slots stay fixed in order A through F. Each gear is pulled once, in the order dictated by the rack. When a gear engages, all stones in the listed slots move simultaneously to the next slot along the arrows. The rest stay put.",
+      "names": ["Ruby", "Amber", "Moonstone", "Jade", "Lapis Lazuli", "Amethyst"],
+      "rows": [
+        "Gear @2.1  |  E → B → C → E",
+        "Gear @2.2  |  F → D → C → A → F",
+        "Gear @2.3  |  B → F → C → D → B",
+        "Gear @2.4  |  E → A → C → E",
+        "Gear @2.5  |  F → B → D → F",
+        "Gear @2.6  |  E → A → B → D → E",
+        "After all six pulls, slots A through F hold @6 @4 @2 @1 @5 @3.",
+        "Before the first pull, @5 and @2 were side by side, in either order.",
+        "Before the first pull, one of @6 and @3 was in the left three slots and the other in the right three."
+      ],
+      "archive": [
+        "An order from the Nameless Court. “Match our six chairs to the six slots as they stood before work began, reading both from left to right. Inlay a silver star on each chair back that matches Ruby, Jade or Lapis Lazuli. Leave the others plain.”"
+      ]
+    }
+  },
+  {
+    "zh": {
+      "title": "暮鐘禮堂",
+      "story": "昨夜送信人每踏上一座島，禮堂就敲一座鐘。從第一座島算起，一拍一島，連敲六拍。送信人在月橋驛站留下了一段聽鐘的記載。",
+      "goal": "依敲擊先後排出六座鐘，每座只敲一次。部分鐘在敲響兩拍後會傳回一次回音，可能與另一座鐘的敲擊重疊，也可能落在第六拍之後。排順序和數間隔時都只算敲擊。",
+      "names": ["晨露鐘", "鳶尾鐘", "北風鐘", "流星鐘", "遠雷鐘", "白霜鐘"],
+      "rows": [
+        "@1、@3、@5 各有一次回音，其餘三座沒有。",
+        "第六拍過後，禮堂只剩一聲回音。",
+        "敲響 @5 的那一拍，還聽見另一座鐘的回音。",
+        "@2 和 @6 之間恰好隔了一次敲擊。",
+        "@5 在 @3 和 @4 之間敲響，兩端先後不詳。",
+        "@6 比 @2 早敲。"
+      ],
+      "archive": [
+        "禮堂的長椅底下，刻著一行歪歪斜斜的小字。「娘說，回音是城裡的人回信了。」"
+      ]
+    },
+    "en": {
+      "title": "Vesper Hall",
+      "story": "Last night a bell was struck each time the Courier stepped onto an island. One island per beat, six beats in all, starting with the first island. The Courier left a note about the bells at Moonbridge Post.",
+      "goal": "Put the six bells in order of striking. Each was struck once. Some bells echo once, exactly two beats later. An echo can coincide with another strike or fall after beat six. Count only the strikes when working out order and gaps.",
+      "names": ["Morning Dew", "Iris", "North Wind", "Falling Star", "Distant Thunder", "White Frost"],
+      "rows": [
+        "@1, @3 and @5 each echo once. The other three do not echo.",
+        "Just one echo sounded after beat six.",
+        "On the beat when @5 was struck, the echo of another bell was also heard.",
+        "Exactly one strike fell between @2 and @6.",
+        "@5 was struck somewhere between @3 and @4, in either order.",
+        "@6 was struck before @2."
+      ],
+      "archive": [
+        "A child scratched a crooked line under a pew. “Mama says an echo is the city writing back.”"
+      ]
+    }
+  },
+  {
+    "zh": {
+      "title": "無名王庭",
+      "story": "六名廷臣戴著獸面具，在王座前坐成一排。椅背上的銀星早已剝落，星匠工坊還留著當年的訂單。",
+      "goal": "從左往右排出六張面具，最左是第一席。每行開頭是發言者，接著兩句一真一假。坐銀星椅的人先說真話，坐素椅的人先說假話。「在左邊」不限距離，「緊挨」才要求相鄰。",
+      "names": ["松狐", "白鹿", "灰狼", "藍鴉", "山貓", "金獅"],
+      "rows": [
+        "@1　「@5 緊挨在 @2 左邊。」「@4 坐第二席。」",
+        "@2　「@1 緊挨在 @5 左邊。」「@4 在 @3 左邊。」",
+        "@3　「@1 和我相鄰。」「@5 坐第六席。」",
+        "@4　「@5 和 @6 之間隔一人。」「@1 和 @5 之間隔兩人。」",
+        "@5　「@4 在 @2 左邊。」「@1 和 @4 之間隔兩人。」",
+        "@6　「@2 和我相鄰。」「我坐第一席。」"
+      ],
+      "archive": [
+        "史官沒寫名字，只在散朝那一頁夾了一封家書。信紙上慢慢浮出兩個字。「回家。」"
+      ]
+    },
+    "en": {
+      "title": "Nameless Court",
+      "story": "Six courtiers in animal masks sat in a row before the throne. The silver stars have since fallen from the chair backs, but the Starwright’s Workshop still has the original order.",
+      "goal": "Arrange the masks from left to right, starting with seat one on the left. Each line names the speaker, then gives one truth and one lie. Anyone in a starred chair told the truth first. Anyone in a plain chair lied first. “To the left” allows any distance. “Immediately to the left” requires adjacent seats.",
+      "names": ["Pine Fox", "White Deer", "Gray Wolf", "Blue Crow", "Wildcat", "Golden Lion"],
+      "rows": [
+        "@1　“@5 sat immediately to the left of @2.” “@4 sat in seat two.”",
+        "@2　“@1 sat immediately to the left of @5.” “@4 sat to the left of @3.”",
+        "@3　“@1 sat next to me.” “@5 sat in seat six.”",
+        "@4　“One person sat between @5 and @6.” “Two people sat between @1 and @5.”",
+        "@5　“@4 sat to the left of @2.” “Two people sat between @1 and @4.”",
+        "@6　“@2 sat next to me.” “I sat in seat one.”"
+      ],
+      "archive": [
+        "The chronicler left no names, just a letter tucked into the record of the court’s last sitting. Two words slowly rise to the surface of the paper. “Come home.”"
+      ]
+    }
+  }
+]
