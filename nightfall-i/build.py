@@ -66,6 +66,7 @@ def render(decks, letters, player=None, judge=None):
     assert "</script" not in script.lower()
     tokens = {
         "__ICONS__": read(ASSETS / "icons.svg"),
+        "__SOCIAL__": read(SRC / "ranked-meta.html") + "\n" if judge else "",
         "__STYLES__": "\n".join(read(SRC / x) for x in styles),
         "__CREST__": image("crest.svg", "svg+xml"),
         "__SCENE__": image("castle.webp", "webp"),

@@ -12,6 +12,8 @@ const rootKey='Nightfall.I.ranked.1.3.'+apiOrigin;
 // @part CHAT
   el('p',t('密室可以複製三關答案請 AI 複核。依 AI 的決定修正或交卷。解封時只送出三關設定，確認交卷後裁判自動收件。','Use the vault to copy all three replies for review. Let the AI decide when to submit. Opening the letter sends the settings, and confirmation delivers the report to the referee.')),
 // @part RUN
+// An explicit lobby or invitation language takes priority over the saved UI.
+if(startLang==='zh'||startLang==='en')en=startLang==='en';
 const heading=a=>'Nightfall I | '+a.id;
 let clockOffset=0;
 function tick(){
@@ -35,7 +37,7 @@ async function send(path,token,body){
 }
 function lockUI(on){
  busy=on;
- for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player'])$(sel).disabled=on;
+ for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player','#dispatch','#tutorial','#shareGame','#dataNotice'])$(sel).disabled=on;
  $('#roomNav').inert=on;$('#play').setAttribute('aria-busy',String(on));
  $('#home').setAttribute('aria-busy',String(on));
 }

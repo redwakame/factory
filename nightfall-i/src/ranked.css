@@ -6,14 +6,102 @@
 .intro .lede{margin-bottom:20px}
 #home .homeActions:has(button:not([hidden])){margin:16px 0 0}
 #home .homeActions, #home .homeActions button{flex-wrap:wrap;white-space:normal;line-height:1.4}
-#home #enter{color:#261a18;background:linear-gradient(115deg,#ffebbf,#edba71);border:1px solid #ffeac7;box-shadow:inset 0 0 0 3px #f0c88d,inset 0 0 0 4px #9461308f}
-#home #enter small{color:#5a3516}
 #stamp{overflow-wrap:anywhere;letter-spacing:.07em;white-space:normal;flex-wrap:wrap}
 #player:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:420px){
-.identity{gap:8px;flex-direction:column;align-items:stretch;margin-bottom:10px}
-.identity label{font-size:.9rem}
 #home .intro .where{font-size:.84rem}
 #player{min-height:44px}
 #stamp{font-size:.8rem;letter-spacing:0}
+}
+
+/* The invitation doesn't require a nickname or start a run. */
+.matchTools{width:min(100%,438px);margin:0 auto 16px}
+/* Keep both timed entry modes visually equivalent below the invitation. */
+#home .homebuttons .modeOption{
+ color:#ffe0ad;background:linear-gradient(115deg,#19274af5,#0c132dea);
+ box-shadow:inset 0 0 0 3px #15213a,inset 0 0 0 4px #bc985748;
+ border:1px solid #cfa869
+}
+#home .homebuttons .modeOption small{color:#d8def2}
+#dispatch{width:100%;min-height:74px;padding:11px 24px}
+#dispatch small{margin-top:2px}
+.toolLinks{display:flex;justify-content:center;gap:clamp(12px,2.6vw,40px);border-bottom:1px solid var(--line);padding:4px 0 6px}
+.toolLinks button,.privacyLink{line-height:1.4;font-size:.94rem;padding:6px;color:#f9e4c2;min-height:44px;gap:8px;letter-spacing:.04em}
+.toolLinks button:hover,.privacyLink:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.toolLinks svg{color:var(--gold)}
+html:lang(en) .toolLinks button{letter-spacing:0}
+.privacyLink{min-height:40px;font-size:.87rem;text-decoration:underline;text-underline-offset:4px;padding-bottom:5px}
+#home .intro .where{margin-top:10px}
+#home .homeActions button:not([hidden]){margin-top:0}
+#home .intro h1{margin-block:14px 17px}
+#home .intro .lede{margin-block:12px 18px;max-width:100%;letter-spacing:.01em}
+html:lang(en) #home .intro .lede{max-width:360px;line-height:1.48}
+#home{padding-block:96px 32px}
+#home .heroArt::after{background:linear-gradient(180deg,#050d2966,transparent 20%,transparent 78%,#04092188)}
+#panel:has(.handout,.fieldGuide){padding:clamp(18px,3.2vw,32px);width:min(94vw,600px);max-width:96vw;overscroll-behavior:contain}
+#panel:has(.fieldGuide){width:min(94vw,760px)}
+#panel:has(.handout,.fieldGuide) .dialoghead{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.handout label{color:var(--gold);font:600 1rem/1.5 var(--serif);display:block}
+.handout .caption{font-size:.93rem;line-height:1.65;margin:0 0 14px;color:#ccd5ed}
+.handout .agentField{margin:0 0 12px}
+.handout textarea{display:block;height:clamp(154px,31svh,292px);margin:7px 0 0;font:inherit;font-size:1rem;line-height:1.65;scrollbar-color:#6f7a9a #0b122b;overflow-wrap:anywhere}
+.handout textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.handout button{min-height:48px;white-space:normal;line-height:1.4;padding:10px 15px}
+.handout .copyAction{background:#f6d499;color:#231a12;font-weight:600;border:1px solid #ffe4b0}
+.handout .copyAction:hover{background:#ffe3ba}
+.handout .pair{display:grid;grid-template-columns:1.8fr 1fr;gap:10px}
+.copyFeedback{color:#ffe0a7;font-size:.92rem;min-height:1.7em;line-height:1.65;margin-top:9px}
+.shareBox{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+.shareBox label,.shareBox p,#shareText,#copyPost{grid-column:1/-1}
+#shareUrl{font: .925rem/1.5 ui-monospace,monospace;height:5.3em;resize:none;padding:8px 12px}
+#shareText{height:10.3em;margin-bottom:12px}
+.shareBox label[for=shareText]{margin-top:22px}
+.shareBox .caption{margin-bottom:0}
+.fieldGuide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.fieldGuide section{padding:18px;background:#080f2480;border:1px solid #aab4e13d;border-radius:8px}
+.fieldGuide h3{display:flex;align-items:center;gap:10px;font-size:1.18rem;color:var(--gold)}
+.fieldGuide p{margin:7px 0 12px;color:#c0cde8;font-size:.89rem}
+.fieldGuide ol{list-style-type:decimal-leading-zero;margin:0;padding-left:1.8rem}
+.fieldGuide li{padding-left:3px;line-height:1.62}
+.fieldGuide li+li{margin-top:10px}
+.fieldGuide li::marker{color:var(--gold);font:1rem Georgia,serif}
+.guideNote{margin-top:16px;font-size:.92rem;line-height:1.65}
+@media(min-width:861px) and (min-aspect-ratio:1/1) and (max-height:790px){
+ #home{padding-block:84px 14px}
+ #home .intro h1{font-size:4.4rem;margin-block:10px 14px}
+ html:lang(en) #home .intro h1{font-size:3.7rem}
+ #home .intro .lede{margin-block:8px 12px}
+ .matchTools{margin-bottom:12px}
+ #dispatch{min-height:66px;padding-block:8px}
+ .identity{margin-bottom:10px}
+}
+@media(max-width:860px),(max-aspect-ratio:1/1){
+ #home{padding:0 0 20px}
+ #home .intro h1{margin:10px auto 12px}
+ #home .intro .lede{margin-block:7px 14px}
+ #home .heroArt::after{background:linear-gradient(180deg,#050d29a1,transparent 36%,transparent 75%,#080f2b4d)}
+ .matchTools{margin-bottom:12px}
+ .identity{margin-bottom:10px}
+ #dispatch{min-height:68px;padding:10px 18px}
+ .toolLinks{padding-block:3px}
+}
+@media(max-width:650px){
+ .fieldGuide{grid-template-columns:100%;gap:12px}
+ .fieldGuide section{padding:14px}
+ .shareBox{display:block}
+ .shareBox button{width:100%}
+ #copyLink{margin-top:10px}
+ #panel:has(.handout,.fieldGuide) h2{font-size:1.35rem}
+ .handout button{font-size:.9rem;padding-inline:8px;gap:6px}
+}
+@media(max-width:420px){
+ .identity{gap:10px}
+ .identity label{font-size:.9rem}
+ #player{padding-inline:11px;font-size:1rem}
+ #player::placeholder{font-size:.85rem}
+ .toolLinks{justify-content:space-evenly;gap:2px}
+ .toolLinks button{font-size:.875rem;gap:6px}
+ #home .intro .lede{font-size:.9rem}
+ #shareText{height:12.4em}
+ .handout .pair{grid-template-columns:1fr}
 }

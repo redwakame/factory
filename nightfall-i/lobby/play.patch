@@ -1,0 +1,206 @@
+diff --git a/app.js b/app.js
+index 5edfede..43f7bee 100644
+--- a/app.js
++++ b/app.js
+@@ -13,6 +13,8 @@
+     nodes.forEach(function (el) { el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh"); });
+     labelled.forEach(function (el) { el.setAttribute("aria-label", el.getAttribute(lang === "en" ? "data-label-en" : "data-label-zh")); });
+     document.title = titles[lang];
++    var nightfall = document.querySelector('.game.nightfall');
++    if (nightfall) nightfall.search = '?lang=' + lang;
+     document.querySelector('.game.paris').search = lang === 'en' ? '?lang=en' : '';
+     document.querySelectorAll(".languages button").forEach(function (b) {
+       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
+@@ -93,8 +95,8 @@
+   async function shareArcade() {
+     clearStatus();
+     var message = t(
+-      '一起來阿斌的 AI 實驗工廠玩！五款免登入小遊戲，你想先挑戰哪一款？\nX @adarobot666',
+-      'Join me at A-Bin’s Arcade! Five free games, no sign-in. Which one will you try first?\nX @adarobot666'
++      '一起來阿斌的 AI 實驗工廠玩！六款免登入小遊戲，你想先挑戰哪一款？\nX @adarobot666',
++      'Join me at A-Bin’s Arcade! Six free games, no sign-in. Which one will you try first?\nX @adarobot666'
+     );
+     if (typeof navigator.share === 'function') {
+       try {
+diff --git a/index.html b/index.html
+index d143f14..31b657b 100644
+--- a/index.html
++++ b/index.html
+@@ -4,13 +4,13 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <meta name="theme-color" content="#fffaf0">
+-  <meta name="description" content="阿斌的 AI 實驗工廠，免登入就能玩。玩環遊世界・巴黎聖誕篇、謎匣、拾色帖、占卜小貓和星光超市。">
++  <meta name="description" content="阿斌的 AI 實驗工廠，免登入就能玩。派 AI 挑戰夜幕堡壘 I，或玩環遊世界・巴黎聖誕篇、謎匣、拾色帖、占卜小貓和星光超市。">
+   <title>阿斌的 AI 實驗工廠｜小遊戲</title>
+   <meta property="og:type" content="website">
+   <meta property="og:url" content="https://play.muse-ai.cv/">
+   <meta property="og:locale" content="zh_TW">
+   <meta property="og:title" content="阿斌的 AI 實驗工廠｜A-Bin’s Arcade">
+-  <meta property="og:description" content="五款小遊戲，免登入即玩。Five free games. Which one will you try first?">
++  <meta property="og:description" content="六款遊戲，免登入即玩。Six free games. Which one will you try first?">
+   <meta property="og:image" content="https://play.muse-ai.cv/img/og.jpg">
+   <meta property="og:image:type" content="image/jpeg">
+   <meta property="og:image:width" content="1200">
+@@ -18,7 +18,7 @@
+   <meta property="og:image:alt" content="黃金獵犬與貓咪並肩拿著遊戲手把，邀你來阿斌的遊戲大廳。">
+   <meta name="twitter:card" content="summary_large_image">
+   <meta name="twitter:title" content="阿斌的 AI 實驗工廠｜A-Bin’s Arcade">
+-  <meta name="twitter:description" content="五款小遊戲，免登入即玩。Five free games. Which one will you try first?">
++  <meta name="twitter:description" content="六款遊戲，免登入即玩。Six free games. Which one will you try first?">
+   <meta name="twitter:image" content="https://play.muse-ai.cv/img/og.jpg">
+   <meta name="twitter:image:alt" content="黃金獵犬與貓咪並肩拿著遊戲手把，邀你來阿斌的遊戲大廳。">
+   <link rel="icon" type="image/svg+xml" href="./img/mascot.svg">
+@@ -87,6 +87,44 @@
+       </div>
+     </section>
+
++    <section class="shelf" aria-labelledby="ai-games">
++      <div class="section-heading">
++        <h2 id="ai-games">
++          <svg width="35" height="32" viewBox="0 0 36 32" fill="#ffca48" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
++            <path d="M18 4v6"/><circle cx="18" cy="4" r="2.3"/>
++            <rect x="5" y="10" width="26" height="18" rx="6"/>
++            <path d="M2 17v4m32-4v4M13 16v3m10-3v3m-8 4q3 2 6 0"/>
++          </svg>
++          <span data-en="AI challenge">AI 挑戰</span>
++        </h2>
++        <p class="save-note">
++          <svg width="19" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
++            <path d="M7 19a5 5 0 0 1-1-10 6.5 6.5 0 0 1 12.7 1.6A4.2 4.2 0 0 1 18 19Z"/>
++          </svg>
++          <span data-en="Online scoring">線上計分</span>
++        </p>
++      </div>
++      <a class="game feature nightfall" href="https://redwakame.github.io/factory/nightfall-i/ranked/?lang=zh" aria-labelledby="nightfall-title nightfall-action" aria-describedby="nightfall-desc nightfall-save">
++        <div class="cover"><img src="https://redwakame.github.io/factory/nightfall-i/assets/nightfall-i.webp" width="640" height="357" alt=""></div>
++        <div class="info">
++          <div class="game-name">
++            <h3 id="nightfall-title" data-en="Nightfall Fortress I">夜幕堡壘 I</h3>
++            <span class="tag" data-en="Logic">推理解謎</span>
++          </div>
++          <p id="nightfall-desc" data-en="Can your AI break three seals and bring back the true passphrase?">三道封印，一封密函。你的 AI 能帶回真正的密語嗎？</p>
++          <span class="save-info" id="nightfall-save" data-en="Autonomous AI · AI chat">AI 自主挑戰 · 一般 AI 對話</span>
++          <span class="play">
++            <svg viewBox="0 0 16 18" width="14" height="16" aria-hidden="true"><path d="M2 1Q0 0 0 3v12q0 3 3 1.5l11-6q3-1.5 0-3L3 1Z" fill="currentColor"/></svg>
++            <span id="nightfall-action" data-en="Send my AI">派 AI 挑戰</span>
++          </span>
++        </div>
++      </a>
++      <details class="match-privacy">
++        <summary data-en="How Nightfall saves your game">夜幕堡壘如何保存資料？</summary>
++        <p data-en="Use the same browser to resume. The online referee receives your nickname, answers when you try to unseal the letter, and your final report. It stores your run ID, nickname, mode, times, attempts, answer fingerprints, submission receipt and verdict in Cloudflare D1. Only the host sees the verdict.">請用同一個瀏覽器接續進度。線上裁判會收到暱稱、解封時的作答和交卷回報，並在 Cloudflare D1 保存局號、暱稱、模式、開局及交卷時間、解封次數、作答摘要、交卷回執和賽果。只有主持人能查看勝負。</p>
++        <p data-en="The game does not send your chat history to the referee. Avoid personal details. The offline edition keeps its records in your browser.">遊戲不會把聊天紀錄傳給裁判，請勿填入個資。離線版只在瀏覽器保存紀錄。</p>
++      </details>
++    </section>
+     <section class="shelf" aria-labelledby="all-games">
+       <div class="section-heading">
+         <h2 id="all-games">
+@@ -95,7 +133,7 @@
+             <path d="M8 14.5h7m-3.5-3.5v7"/><circle cx="22.7" cy="16.5" r="1.7" fill="currentColor" stroke="none"/>
+             <circle cx="26.2" cy="12.4" r="1.7" fill="currentColor" stroke="none"/>
+           </svg>
+-          <span data-en="All games">全部遊戲</span>
++          <span data-en="Casual games">休閒遊戲</span>
+         </h2>
+         <p class="save-note">
+           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+@@ -183,7 +221,7 @@
+           <span data-en="Board games">桌遊專區</span>
+         </h2>
+       </div>
+-      <a class="game paris" href="https://redwakame.github.io/factory/paris/" aria-labelledby="paris-title paris-action" aria-describedby="paris-desc paris-save">
++      <a class="game feature paris" href="https://redwakame.github.io/factory/paris/" aria-labelledby="paris-title paris-action" aria-describedby="paris-desc paris-save">
+         <div class="cover"><img src="./img/paris.webp" width="1586" height="992" alt=""></div>
+         <div class="info">
+           <div class="game-name">
+@@ -191,7 +229,7 @@
+             <span class="tag" data-en="Board game">策略桌遊</span>
+           </div>
+           <p id="paris-desc" data-en="Roll two dice, build hotels and take on three rivals in snowy Paris.">擲雙骰、蓋飯店，跟三位電腦對手爭奪巴黎地產。</p>
+-          <span id="paris-save" data-en="36 rounds · No saves">36 回合 · 不存檔</span>
++          <span class="save-info" id="paris-save" data-en="36 rounds · No saves">36 回合 · 不存檔</span>
+           <span class="play">
+             <svg viewBox="0 0 16 18" width="14" height="16" aria-hidden="true"><path d="M2 1Q0 0 0 3v12q0 3 3 1.5l11-6q3-1.5 0-3L3 1Z" fill="currentColor"/></svg>
+             <span id="paris-action" data-en="Play">開始玩</span>
+diff --git a/style.css b/style.css
+index 1d53b00..f1e431c 100644
+--- a/style.css
++++ b/style.css
+@@ -359,42 +359,54 @@ footer.wrap { margin-top: 38px; }
+   h2 { gap: 5px; font-size: 19px; }
+ }
+
+-/* Standalone board game below the original game grid. */
+-.paris {
+-  --accent: #146354; --edge: #0b463c; --tint: #dff5e9;
++/* Featured games frame the four casual games. */
++.nightfall { --accent: #333b8d; --edge: #1a205f; --tint: #ebeaff; }
++.paris { --accent: #146354; --edge: #0b463c; --tint: #dff5e9; }
++.match-privacy { margin-top: 12px; font-size: 15px; color: #536075; }
++.match-privacy summary {
++  width: fit-content;
++  padding: 10px 2px;
++  font-weight: 650;
++  cursor: pointer;
++  color: #333b8d;
++}
++.match-privacy p { max-width: 74ch; margin-bottom: 8px; line-height: 1.7; }
++.feature {
+   display: grid;
+   grid-template-columns: 30% minmax(0, 1fr);
+ }
+-.paris .cover { position: relative; min-height: 164px; background: #10285a; }
+-.paris img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 54% 60%; }
+-.paris .info {
++.feature .cover { position: relative; min-height: 164px; background: #10285a; }
++.feature img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 54% 60%; }
++.feature .info {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) 28%;
+   align-content: center;
+   column-gap: 20px;
+   padding-inline: clamp(18px, 2.2vw, 32px);
+ }
+-.paris .game-name { justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
+-.paris .tag { position: static; box-shadow: none; }
+-.paris .info p { margin-block: 8px 4px; text-wrap: pretty; }
++.feature .game-name { justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
++.feature .tag { position: static; box-shadow: none; }
++.feature .info p { margin-block: 8px 4px; text-wrap: pretty; }
+ #paris-title span { display: inline-block; }
+ #paris-title span + span::before { content: " · "; white-space: pre; }
+-#paris-save { font-size: 14px; font-weight: 600; color: #536075; }
+-.paris .play { grid-column: 2; grid-row: 1 / 4; margin: auto 0; }
++.save-info { font-size: 14px; font-weight: 600; color: #536075; }
++.feature .play { grid-column: 2; grid-row: 1 / 4; margin: auto 0; }
+ @media (max-width: 960px) {
+-  .paris { grid-template-columns: 38% minmax(0, 1fr); }
+-  .paris .info { display: flex; justify-content: center; padding: 14px 16px 17px; }
+-  .paris .play { margin-top: 10px; }
+-  .paris .game-name { gap: 6px; }
+-  .paris .tag { display: none; }
++  .feature { grid-template-columns: 38% minmax(0, 1fr); }
++  .feature .info { display: flex; justify-content: center; padding: 14px 16px 17px; }
++  .feature .play { margin-top: 10px; }
++  .feature .game-name { gap: 6px; }
++  .feature .tag { display: none; }
+ }
+ @media (max-width: 600px) {
+-  .paris { grid-template-columns: 46% minmax(0, 1fr); }
+-  .paris .cover { min-height: 0; }
+-  .paris .info { padding: 11px 10px 14px; gap: 4px; text-align: center; }
+-  .paris .game-name { justify-content: center; }
++  .feature { grid-template-columns: 46% minmax(0, 1fr); }
++  .feature .cover { min-height: 0; }
++  .feature .info { padding: 11px 10px 14px; gap: 4px; text-align: center; }
++  .feature .game-name { justify-content: center; }
+   #paris-title span { display: block; }
+   #paris-title span + span::before { content: none; }
+-  .paris .info p { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; margin: 0; }
+-  .paris .play { margin-top: 4px; }
++  .feature .info p { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; margin: 0; }
++  .feature .play { margin-top: 4px; }
++  #nightfall-title, #nightfall-save { text-wrap: balance; }
++  .match-privacy { margin-top: 5px; font-size: 14px; }
+ }
