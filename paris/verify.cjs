@@ -3,7 +3,44 @@
 // Run offline with node paris/verify.cjs. The engine receives a reproducible
 // random stream; no browser storage or network access is required.
 const assert = require('node:assert/strict');
-const {Paris:{Game,board,districts,types,labels,prices,events,ownerTags,luckLevel}} = require('./engine.js');
+const {Paris, Egypt} = require('./engine.js');
+assert.deepEqual(Egypt.districts.map(d=>d[1]),['Cairo','Giza','Luxor','Aswan']);
+assert.equal(Egypt.euro(1800),'E£1,800');
+assert.equal(Paris.euro(1800),'€1,800');
+assert.deepEqual(Egypt.board.map(t=>t.price),Paris.board.map(t=>t.price));
+for(const deck of ['chance','fate']){
+  const outcomes=cards=>cards.map(c=>c.choices.map(({effect,amount})=>[effect,amount]));
+  assert.deepEqual(outcomes(Egypt.events[deck]),outcomes(Paris.events[deck]));
+  for(const lang of [0,1]){
+    const titles=new Set(Paris.events[deck].map(c=>c.title[lang]));
+    for(const card of Egypt.events[deck])assert.ok(!titles.has(card.title[lang]));
+  }
+}
+// A landmark changes the visual and the two rents, never the book value.
+for(const d of [0,1,2,3]){
+  const g=new Egypt.Game(()=>0),i=10*d+4;
+  g.road.clear();g.walkers.clear();g.pickup=null;
+  g.estate[i]={owner:0,level:3,kind:'hotel'};
+  const before=g.worth(g.active),rent=g.rent(i);
+  g.active.pos=i-2;
+  g.roll(2);
+  assert.ok(g.land());
+  assert.equal(g.estate[i].landmark,true);
+  assert.equal(g.worth(g.active),before);
+  for(const l of [0,1])assert.ok(g.notice[l].includes(Egypt.landmarks[d][l]));
+  assert.equal(Paris.board[i].landmark,null);
+  g.turn=1;
+  assert.equal(g.fee(i,true),rent);
+  assert.equal(g.fee(i),3*rent);
+  g.charge(i,true);
+  assert.ok(g.logs[0].text[0].includes(Egypt.landmarks[d][0]));
+}
+for(const rules of [Paris, Egypt]){
+  console.log('Testing',rules.chapter);
+  verify(rules);
+}
+
+function verify({Game,board,districts,types,labels,prices,events,ownerTags,luckLevel}) {
 const N=board.length;
 const tiles=kind=>board.filter(t=>t.kind===kind);
 const plot=tiles('plot').find(t=>t.i>3).i;
@@ -1706,3 +1743,4 @@ test('seeded full games with CPU control of all seats',()=>{
   assert.ok(spiritsCollected.every(n=>n>0),'each seat should encounter a spirit');
   console.log({runs,turns,wins,spiritsCollected,trades,meanWorth:worth.map(n=>Math.round(n/runs)),early,spaceTypes:coverage.size});
 });
+}

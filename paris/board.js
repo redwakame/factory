@@ -1,10 +1,11 @@
 /* The board is drawn from game state. Positions are in half-tile units. */
 (() => {
   'use strict';
-  const {board,colors,euro} = Paris;
+  let {board,colors,euro,labels,ownerTags}=window.Paris;
+  let egypt=false,revision=0,sprites={};
+  const banks=new Map();
   const washes=['#ff9c8c','#96ceff','#80dfa9','#d9a7f7'];
-  const badge=id=>Paris.ownerTags[id][document.documentElement.lang==='en'?1:0];
-  const sprites={};
+  const badge=id=>ownerTags[id][document.documentElement.lang==='en'?1:0];
   const spiritGlow={luck:'#fff09cd9',jinx:'#efd5ffd9',keeper:'#9cffd9ed'};
   const facadeAura={luck:'#ffdf48',jinx:'#6b579a'};
   const buildings=[['land',1.15],['cottage',1.22],['house',1.54],['hotel',1.87]];
@@ -15,35 +16,65 @@
     if(g.pickup)pins.push([g.pickup.i,'mystery']);
     return pins;
   }
-  function prepare(){
-    const art={};
-    for(const type of ['tree','cottage','house','hotel','tower']){
-      for(let n=0;n<(type==='tower'?1:6);n++)art[type+n]=scenery(type,n);
+  async function loadSprites(key){
+    const art={},loaded={};
+    if(key==='shared'){
+      for(let i=0;i<4;i++)art['pawn'+i]=mascot(i);
+      for(const k of ['police','bag','home','jail','chance','fate',...Object.keys(pinEdge),...Object.keys(tokenEdges)])art[k]=icon(k);
+    }else{
+      const draw=key==='egypt'?window.egyptScenery:window.scenery;
+      for(const type of ['tree','cottage','house','hotel']){
+        for(let n=0;n<(type==='tree'?3:6);n++)art[type+n]=draw(type,n);
+      }
+      for(const kind of Object.keys(facadeAura)){
+        for(const type of ['cottage','house','hotel'])art[type+kind]=draw(type,kind);
+      }
+      if(key==='egypt'){
+        for(const k of ['pyramids','obelisk','sailboat','temple','sphinx'])art[k]=draw(k);
+        for(let d=0;d<4;d++)art['landmark'+d]=draw('landmark',d);
+      }else{
+        art.tower0=draw('tower');
+        art.tree=icon('tree');
+      }
     }
+    await Promise.all(Object.entries(art).map(([key,svg])=>new Promise((resolve,reject)=>{
+      const img=new Image();
+      // The Giza skyline is wider than the individual lot sprites.
+      const width=key==='pyramids'?640:320,height=key==='tower0'?440:width;
+      img.onload=()=>{
+        const c=document.createElement('canvas');
+        c.width=width;c.height=height;
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        loaded[key]=c;
+        resolve();
+      };
+      img.onerror=reject;
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+width+'" height="'+height+'" '));
+    })));
+    if(key!=='shared')return loaded;
     for(const [kind,color] of Object.entries(facadeAura)){
-      for(const type of ['cottage','house','hotel'])art[type+kind]=scenery(type,kind);
       const glow=document.createElement('canvas');
       glow.width=glow.height=192;
       const c=glow.getContext('2d'),halo=c.createRadialGradient(96,96,29,96,96,96);
       halo.addColorStop(0,kind==='luck'?'#fffdd8':'#44416c');
       halo.addColorStop(.45,color+'dc');halo.addColorStop(1,color+'00');
       c.fillStyle=halo;c.fillRect(0,0,192,192);
-      sprites['aura'+kind]=glow;
+      loaded['aura'+kind]=glow;
     }
-    for(let i=0;i<4;i++)art['pawn'+i]=mascot(i);
-    for(const key of ['tree','police','bag','home','jail','chance','fate',...Object.keys(pinEdge),...Object.keys(tokenEdges)])art[key]=icon(key);
-    return Promise.all(Object.entries(art).map(([key,svg])=>new Promise((resolve,reject)=>{
-      const img=new Image();
-      img.onload=()=>{
-        const c=document.createElement('canvas');
-        c.width=320;c.height=key==='tower0'?440:320;
-        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-        sprites[key]=c;
-        resolve();
-      };
-      img.onerror=reject;
-      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="320" height="'+(key==='tower0'?440:320)+'" '));
-    })));
+    return loaded;
+  }
+  // Rapid trips between chapter cards must not mix two sets of images.
+  async function prepare(chapter='paris'){
+    const request=++revision;
+    const bundles=await Promise.all(['shared',chapter].map(key=>{
+      if(!banks.has(key))banks.set(key,loadSprites(key).catch(error=>{banks.delete(key);throw error;}));
+      return banks.get(key);
+    }));
+    if(request!==revision)return;
+    egypt=chapter==='egypt';
+    ({board,colors,euro,labels,ownerTags}=egypt?window.Egypt:window.Paris);
+    decks=board.filter(isDeck);
+    sprites=Object.assign({},...bundles);
   }
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   // Set lots back along the outside normal. The lower two streets need
@@ -68,11 +99,36 @@
     if([...board,...lots].some(t=>near(x,y,t.x,t.y)<1.76)) continue;
     decor.push([k%6?'tree'+k%3:'tree',x,y,.62+rand()*.65]);
   }
+  // Both maps use the same street grid. In Egypt the river runs underneath
+  // the bridges at the two markets and bends west behind the start.
+  function nileX(y){
+    const t=Math.min(Math.abs(y)/9,1);
+    return 6.4+3.6*t*t*(3-2*t);
+  }
+  const nileDecor=[
+    ['pyramids',-2.58,-3.91,3.33],['tree1',-4.35,-2.9,1.28],
+    ['tree0',-2.45,3.3,1.67],['tree1',-1.65,3.8,1.08],
+    ['pyramids',11.6,1.4,4.12],['sphinx',14.6,1.52,1.86],
+    ['obelisk',5.15,.92,1.94],['tree1',4.61,1.65,.87],
+    ['tree0',4.85,-2.5,1.16],['tree2',8.1,.2,1.4],
+    ['tree1',8.63,1.47,.89],['tree0',12.15,-4.72,1.18],
+    ['sailboat',nileX(3),3,1.36],['sailboat',nileX(-4),-4,1.55],
+    ['sailboat',nileX(14),14,1.28],['sailboat',nileX(-14),-14,1.31],
+    ['sphinx',16,-12.5,2.5],['obelisk',4,-11,1.85],
+    ['tree1',21,-6.2,1.73],['temple',23.73,6,3.21],
+    ['obelisk',24.04,.75,2.83],['temple',5.9,15,3.32],['tree2',13.3,14,1.67]
+  ];
+  for(const [type,x,y,size] of decor){
+    if(!type.startsWith('tree')||Math.abs(x-nileX(y))<2.1)continue;
+    if(nileDecor.some(([,a,b,s])=>near(x,y,a,b)<.71+s/2))continue;
+    nileDecor.push([type==='tree'?'tree1':type,x,y,.84*size]);
+  }
   const tileStyles={
     start:['#ffe98f','★'],chance:['#ffb416','chance'],fate:['#bc7aff','fate'],
     shop:['#7ec8be','bag'],jail:['#91a4bd','jail']
   };
-  const decks=board.filter(t=>t.kind==='chance'||t.kind==='fate');
+  const isDeck=t=>t.kind==='chance'||t.kind==='fate';
+  let decks=board.filter(isDeck);
   function poly(c,pts,fill,stroke=null,line=1) {
     c.beginPath();
     pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
@@ -114,7 +170,7 @@
   }
   function deckSign(c,t,x,y,size,withIcon){
     const chance=t.kind==='chance',gold=chance?'#ffcf51':'#eed3ff';
-    const caption='#'+(t.i+1)+' '+Paris.labels[t.kind][document.documentElement.lang==='en'?1:0];
+    const caption='#'+(t.i+1)+' '+labels[t.kind][document.documentElement.lang==='en'?1:0];
     const iconSpace=withIcon?size*1.85:0;
     c.font='bold '+size+'px system-ui, sans-serif';
     c.textAlign='center';c.textBaseline='middle';
@@ -139,8 +195,14 @@
     const {c,w,h}=surface(canvas);
     const cell=Math.min((w-13)/22,(h-11)/14);
     const x=t=>w/2+(t.x-10)*cell,y=t=>h/2+t.y*cell*.64;
-    c.fillStyle='#b5d69a';c.fillRect(0,0,w,h);
-    c.fillStyle='#84c7df'; c.fillRect(0,0,w,Math.max(3,y({y:-11.5})));
+    c.fillStyle=egypt?'#f3c57b':'#b5d69a';c.fillRect(0,0,w,h);
+    if(egypt){
+      c.beginPath();
+      for(let j=-35;j<=35;j++)c.lineTo(x({x:nileX(j)}),y({y:j}));
+      c.lineWidth=1.9*cell;c.strokeStyle='#31aab5';c.stroke();
+    }else{
+      c.fillStyle='#84c7df';c.fillRect(0,0,w,Math.max(3,y({y:-11.5})));
+    }
     c.lineJoin='round';c.beginPath();
     board.forEach(t=>c.lineTo(x(t),y(t)));c.closePath();
     c.strokeStyle='#817350';c.lineWidth=cell*1.24+1;c.stroke();
@@ -228,6 +290,66 @@
     }
     return el;
   }
+  function sand(){
+    const el=document.createElement('canvas');el.width=el.height=384;
+    const c=el.getContext('2d');
+    c.fillStyle='#f5ce89';c.fillRect(0,0,384,384);
+    // Soft dune crests and wind ripples tile without seams.
+    for(let row=0;row<6;row++){
+      const y=28+row*64,x=row%2?245:18;
+      for(let k=-1;k<=1;k++){
+        const a=x+384*k;
+        c.beginPath();c.moveTo(a,y+19);c.quadraticCurveTo(a+118,y-27,a+254,y+12);
+        c.quadraticCurveTo(a+123,y-4,a+86,y+16);c.closePath();
+        c.fillStyle='#d88e401c';c.fill();
+        c.beginPath();c.moveTo(a,y+19);c.quadraticCurveTo(a+118,y-27,a+254,y+12);
+        c.strokeStyle='#fff3bd88';c.lineWidth=2;c.stroke();
+      }
+    }
+    for(let i=0;i<6800;i++){
+      const x=rand()*384,y=rand()*384;
+      c.fillStyle=i%2?'#ca6f2421':'#fff3ca55';c.fillRect(x,y,rand()*4,1.3);
+      if(i%290===0){
+        c.fillStyle='#c77b4261';c.fillRect(x,y,5,2);c.fillRect(x+7,y+3,3,2);
+        c.fillStyle='#fff4c6a8';c.fillRect(x,y-1,4,1);
+      }
+    }
+    return el;
+  }
+  function nile(c,X,Y,u){
+    c.save();
+    c.translate(X(0),Y(0));c.scale(u,u);
+    c.beginPath();
+    for(let j=-50;j<=50;j+=.5)c.lineTo(nileX(j),j/2);
+    c.lineJoin='round';
+    for(const [width,col] of [[3.16,'#d8b668'],[3.08,'#a7bc67'],[2.8,'#699e55'],[2.48,'#44875b'],
+      [2.36,'#fff4c7'],[2.29,'#83e1c4'],[2.05,'#36c0bc'],[1.76,'#23a8b7'],[1.18,'#2399b5']]){
+      c.strokeStyle=col;c.lineWidth=width;c.stroke();
+    }
+    // Use board-space positions so the ripples remain fixed when panning.
+    for(let i=-120;i<=120;i++){
+      const y=i*.21,dx=Math.sin(i*3.72);
+      c.fillStyle=i%3?'#b2f6eb90':'#15759c99';
+      c.fillRect(nileX(y)+dx*.86-.08,y/2,.12+Math.abs(i%5)*.035,.033);
+      if(i%4===0){
+        c.fillStyle='#317957';
+        const x=nileX(y)+Math.sign(dx||1)*1.37;
+        c.fillRect(x,y/2,.03,.095);c.fillRect(x+.05,y/2-.06,.03,.13);
+        c.fillStyle='#e3ef8b';c.fillRect(x+.015,y/2,.02,.065);
+      }
+    }
+    for(const s of [-1,1]){
+      const y=5*s;
+      diamond(c,10,y,1.66,'#985329','#784535',.04);
+      diamond(c,10,y-.09,1.66,'#c88c4e','#ffd786',.04);
+      for(let j=-4;j<=4;j++){
+        c.beginPath();c.moveTo(10+j*.36,y-.09-(1.66-Math.abs(j)*.36)/2);
+        c.lineTo(10+j*.36,y-.09+(1.66-Math.abs(j)*.36)/2);
+        c.lineWidth=.024;c.strokeStyle='#875138';c.stroke();
+      }
+    }
+    c.restore();
+  }
   function gardens(c,X,Y,u){
     // Low stone promenades and clipped flower beds behind the monuments.
     for(const [a,b,r] of [[-2.78,-3.86,1.53],[10,.5,3.42]]){
@@ -284,10 +406,10 @@
     c.restore();
   }
   function pathTile(c,t,x,y,u,owner,token,blockOwner,backwards){
-    const [bg,mark]=tileStyles[t.kind]||['#ffefd9',''];
+    const [bg,mark]=tileStyles[t.kind]||[egypt?'#fff4d5':'#ffefd9',''];
     const deck=t.kind==='chance'||t.kind==='fate';
-    const edge=colors[owner]||(deck?(t.kind==='chance'?'#9a4909':'#592b8c'):'#af9470');
-    diamond(c,x,y+u*.082,u,'#b59675','#917959');
+    const edge=colors[owner]||(deck?(t.kind==='chance'?'#9a4909':'#592b8c'):egypt?'#9b5c33':'#af9470');
+    diamond(c,x,y+u*.082,u,egypt?'#b76332':'#b59675',egypt?'#78422c':'#917959');
     diamond(c,x,y,u,washes[owner]||bg,edge,owner>=0?4:deck?3:1.2);
     diamond(c,x,y,u*.91,null,owner===0?'#ffe364':deck?'#fff4bb':'#ffffffbf',owner===0?3:1.8);
     if(blockOwner!=null){
@@ -327,7 +449,7 @@
     }else{
       const b=board[(t.i+(backwards?board.length-1:1))%board.length];
       c.save();c.translate(x,y);c.scale(u*(b.x-t.x),u*(b.y-t.y)*.5);
-      poly(c,[[.14,-.18],[.44,.44],[-.18,.14],[.1,.1]],backwards?'#9f4a30':'#c5a988');
+      poly(c,[[.14,-.18],[.44,.44],[-.18,.14],[.1,.1]],backwards?'#9f4a30':egypt?'#61968e':'#c5a988');
       c.restore();
     }
   }
@@ -458,16 +580,25 @@
       const u=this.u=clamp(Math.min(w/13.65,h/8.25),h<300?35:40,116)*this.zoom;
       const X=x=>w*.5+(x-this.focus.x)*u, Y=y=>h*.605+(y-this.focus.y)*u/2;
       this.hits=[];
-      c.fillStyle=this.pattern;c.fillRect(0,0,w,h);
-      if(g.snow>0){
+      if(egypt&&!this.sandPattern)this.sandPattern=c.createPattern(sand(),'repeat');
+      c.fillStyle=egypt?this.sandPattern:this.pattern;c.fillRect(0,0,w,h);
+      if(egypt){
+        nile(c,X,Y,u);
+        if(g.snow>0){
+          c.fillStyle='#c2672b72';c.fillRect(0,0,w,h);
+          for(let i=0;i<130;i++){
+            c.fillStyle=i%3?'#ffe39c9a':'#9b4a2f55';
+            c.fillRect(i*87.2%w,i*i*27.7%h,9+i%37,1+i%3);
+          }
+        }
+      }else if(g.snow>0){
         c.fillStyle='#e6f9ffb0';c.fillRect(0,0,w,h);
         for(let i=0;i<165;i++){
           c.fillStyle=i%3?'#fff':'#e6f9ff';
           c.fillRect((i*83.2)%w,(i*i*37.3)%h,2+i%2,2+i%2);
         }
       }
-      gardens(c,X,Y,u);
-      river(c,w,Y,X,u);
+      if(!egypt){gardens(c,X,Y,u);river(c,w,Y,X,u);}
       const visible=(x,y)=>x>-2*u&&x<w+2*u&&y>-u&&y<h+3*u;
       // Keep the glow behind every facade. The landlord's spirit determines
       // the current effect, regardless of whose turn it is.
@@ -493,7 +624,7 @@
         }
         this.hits.push({i:t.i,x,y});
       }
-      const objects=decor.slice(),plates=[];
+      const objects=(egypt?nileDecor:decor).slice(),plates=[];
       for(const a of lots){
         const x=X(a.x),y=Y(a.y);
         if(!visible(x,y))continue;
@@ -507,13 +638,14 @@
           c.setLineDash([5,3]);
           diamond(c,x,y,.93*u,'#f6f6a134','#ffffdf',1.6);c.setLineDash([]);
           image(c,'home',x,y,.38*u);
-          label(c,euro(board[a.i].price),x,y+.125*u,clamp(u*.198,12,22),'#46382e','#fff7db','#806347');
+          label(c,euro(board[a.i].price),x,y+.125*u,clamp(u*.198,egypt?clamp(u*.32,9,12):12,22),'#46382e','#fff7db','#806347');
         }
       }
       for(const [key,a,b,size,i] of objects.sort((a,b)=>a[2]-b[2])){
         const x=X(a),y=Y(b),s=u*size;
         if(!visible(x,y))continue;
-        const base=y+s*(key.startsWith('tree')?.12:.25);
+        const lowerSite=egypt&&i!==undefined&&g.estate[i].landmark&&b>0;
+        const base=y+s*(key.startsWith('tree')?.12:lowerSite?.32:.25);
         if(i===undefined){
           if(key==='tree'){
             c.beginPath();c.ellipse(x,y+.025*u,.33*s,.09*s,0,0,2*Math.PI);
@@ -526,7 +658,8 @@
         diamond(c,x,y,ground,washes[e.owner],color,3);
         if(e.landmark)diamond(c,x,y,ground*.92,null,'#ffe36c',2.5);
         if(e.level){
-          image(c,key+(effects.get(i)??Math.floor(i/4)%6),x,base,s);
+          const sprite=egypt&&e.landmark?'landmark'+board[i].district:key+(effects.get(i)??Math.floor(i/4)%6);
+          image(c,sprite,x,base,s);
           if(!this.owners)this.hits.unshift({i,bounds:[x-s*.4,base-s*.88,x+s*.4,y]});
         }
         const pole=e.level?x-s*.32:x-u*.17;
@@ -554,12 +687,19 @@
       for(const {i,x,y,owner} of plates){
         const e=g.estate[i],amount=euro(g.rent(i));
         if(e.landmark&&!this.owners){
-          const width=clamp(u*.70,18,62),top=y-1.18*u;
-          crown(c,x,top,width);
-          this.hits.unshift({i,bounds:[x-width*.5,top-width*.38,x+width*.5,top+width*.36]});
+          // On the near bank, put the crown on the outside of the roof.
+          // Stacking it straight up would cover the next road space.
+          const lower=egypt&&board[i].y>0;
+          const cx=lower?x+Math.sign(board[i].x-10)*.45*u:x;
+          const width=clamp(u*(lower?.61:.70),18,62),top=y-(lower?1.25:egypt?1.49:1.18)*u;
+          crown(c,cx,top,width);
+          this.hits.unshift({i,bounds:[cx-width*.5,top-width*.38,cx+width*.5,top+width*.36]});
         }
         const grade=e.landmark?(u>=65?' ★ ':'★'):u>=65&&e.level?' L'+e.level+' ':' ';
-        const txt=badge(owner)+grade+amount;
+        // The extra E£ character makes adjacent diagonal signs touch on
+        // phones. Show the owner initial and the exact rent in compact mode.
+        const compact=egypt&&u<50;
+        const txt=compact?badge(owner)[0]+grade+g.rent(i):badge(owner)+grade+amount;
         const size=clamp(u*.21,Math.min(12,u*.30),19);
         const visitor=[...group.keys()].some(p=>Math.abs(X(p.x)-x)<(u<60?1.18:.85)*u&&
           Y(p.y)>y+.1*u&&Y(p.y)<y+1.74*u);
@@ -567,8 +707,8 @@
         // Stagger neighbouring signs a little on narrow screens.
         const row=board[i].y;
         const stagger=Math.sign(row)*([3,6].includes(Math.abs(row))?-.06:.06);
-        const above=effects.has(i)?buildings[e.level][1]*.75+(e.landmark?.35:.20):.79;
-        const cy=y+(this.owners?0:visitor?-above*u:u*.23)+(u<54?u*stagger:0);
+        const above=egypt&&e.landmark?2.04:effects.has(i)?buildings[e.level][1]*.75+(e.landmark?.35:.20):.79;
+        const cy=y+(this.owners?0:visitor?-above*u:u*.23)+(u<54&&!compact?u*stagger:0);
         label(c,txt,x,cy,size,e.landmark?'#fff6bf':'white',colors[owner],owner===0||e.landmark?'#ffe364':'white',owner);
         const half=c.measureText(txt).width*.5+size*.41;
         this.hits.unshift({i,bounds:[x-half,cy-size*.68,x+half,cy+size*.68]});

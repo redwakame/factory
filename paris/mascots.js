@@ -381,7 +381,13 @@
       ['每層都要有吊床。','A hammock on every floor.']
     ]
   };
-  window.parisQuip = (id,event,lang) => quips[event]?.[id]?.[lang] ?? '';
+  const nileQuips = {
+    flight: {1:['尼羅河畔的屋頂都歸我了。','I call dibs on the rooftops along the Nile.']},
+    landmark: {1:['尼羅河第一座巨型貓跳台！','The Nile’s tallest cat tree!']},
+    stolen: {2:['尼羅河怪盜，你上頭條了。','You made the headlines, Nile Prowler!']}
+  };
+  window.parisQuip = (id,event,lang,egypt=false) =>
+    ((egypt && nileQuips[event]?.[id]) || quips[event]?.[id])?.[lang] ?? '';
 
   const artists = [dog,cat,fox,panda];
   const art = artists.map(draw => draw());

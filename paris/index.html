@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#113967">
-  <title>環遊世界・巴黎聖誕篇｜World Tour · Christmas in Paris</title>
-  <meta name="description" content="跟三位電腦對手擲骰、買地、蓋飯店，挑戰巴黎聖誕夜的 36 回合。免登入，本局不存檔。">
+  <title>環遊世界｜World Tour · Paris & Egypt</title>
+  <meta name="description" content="跟三位電腦對手擲骰、買地、蓋飯店，選巴黎或埃及挑戰 36 回合。免登入，本局不存檔。">
   <link rel="canonical" href="https://redwakame.github.io/factory/paris/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://redwakame.github.io/factory/paris/">
-  <meta property="og:title" content="環遊世界・巴黎聖誕篇｜World Tour · Christmas in Paris">
-  <meta property="og:description" content="擲雙骰，跟三位電腦對手爭奪巴黎地產。Roll the dice and build your fortune in Paris.">
+  <meta property="og:title" content="環遊世界｜World Tour · Paris & Egypt">
+  <meta property="og:description" content="擲雙骰，在巴黎與尼羅河畔建造飯店。Play against three rivals in Paris or Egypt.">
   <meta property="og:image" content="https://redwakame.github.io/factory/paris/paris-cover.webp">
   <meta property="og:image:width" content="1586">
   <meta property="og:image:height" content="992">
@@ -23,8 +23,8 @@
 </head>
 <body>
   <main id="entry" aria-labelledby="entryTitle">
-    <div class="paris-night" aria-hidden="true">
-      <img src="paris-cover.webp" width="1586" height="992" fetchpriority="high" alt="">
+    <div class="backdrop" aria-hidden="true">
+      <img id="cover" src="paris-cover.webp" width="1586" height="992" fetchpriority="high" alt="">
     </div>
     <div class="entry-tools">
       <a class="lobby-link" href="https://play.muse-ai.cv/">
@@ -34,10 +34,21 @@
       <button id="entryLang" aria-label="Switch to English">EN</button>
       <button id="entrySound" aria-label="切換靜音"></button>
     </div>
-    <h1 id="entryTitle">
-      <span id="series">環遊世界</span>
-      <strong id="chapter">巴黎聖誕篇</strong>
-    </h1>
+    <div class="destinations">
+      <h1 id="entryTitle">環遊世界</h1>
+      <div id="chapters" role="group" aria-label="選擇地圖">
+        <button id="paris" aria-pressed="true">
+          <svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
+            <path fill-rule="evenodd" d="M19 1h2l1 9 3 12h2v3h-1q2 6 9 12h-9a6 6 0 0 0-12 0H5q7-6 9-12h-1v-3h2l3-12Zm1 13-2 8h4Zm-3 11-2 5a12 12 0 0 1 10 0l-2-5Z"/>
+          </svg><span>巴黎聖誕篇</span>
+        </button>
+        <button id="egypt" aria-pressed="false">
+          <svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
+            <circle cx="30" cy="10" r="5"/><path d="M1 33 16 7l-3 26zm14 0 2-22 12 22zm15 0-5-9 4-6 10 15z"/>
+          </svg><span>埃及尼羅河篇</span>
+        </button>
+      </div>
+    </div>
     <div class="departure">
       <p id="choose">選擇難度</p>
       <div class="modes" role="group" aria-labelledby="choose">
@@ -117,10 +128,12 @@
   </main>
   <script src="music.js"></script>
   <script src="events.js"></script>
+  <script src="egypt-events.js"></script>
   <script src="engine.js"></script>
   <script src="icons.js"></script>
   <script src="mascots.js"></script>
   <script src="scenery.js"></script>
+  <script src="egypt-scenery.js"></script>
   <script src="board.js"></script>
   <script src="app.js"></script>
 </body>

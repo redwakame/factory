@@ -1,6 +1,11 @@
-/* Paris rules. No DOM, network or persistent state. Pass an RNG to replay tests. */
-(function (scope) {
+/* Bind each map to its own deck, labels and prices. Game state never crosses chapters. */
+(function (scope, makeRules) {
+  const node=typeof module==='object' && module.exports;
+  scope.Paris=makeRules('paris', (node?require('./events.js'):scope).ParisEvents);
+  scope.Egypt=makeRules('egypt', (node?require('./egypt-events.js'):scope).EgyptEvents);
+})(typeof module==='object'&&module.exports ? module.exports : window, function (chapter, events) {
   'use strict';
+  const egypt=chapter==='egypt';
   const corners=[[0,0],[0,-10],[10,-10],[10,0],[0,0]];
   const points = [];
   for (let i = 1; i < corners.length; i++) {
@@ -13,17 +18,27 @@
     }
   }
 
-  const districts=[['艾菲爾','Eiffel'],['香榭大道','Champs-Élysées'],['蒙馬特','Montmartre'],['瑪黑','Le Marais']];
+  const districts=egypt?
+    [['開羅','Cairo'],['吉薩','Giza'],['路克索','Luxor'],['亞斯文','Aswan']]:
+    [['艾菲爾','Eiffel'],['香榭大道','Champs-Élysées'],['蒙馬特','Montmartre'],['瑪黑','Le Marais']];
+  const landmarks=egypt?[
+    ['開羅塔','Cairo Tower'],['吉薩大金字塔','Great Pyramid of Giza'],
+    ['路克索神殿','Luxor Temple'],['亞斯文高壩','Aswan High Dam']
+  ]:null;
   const names = [['黃金獵犬','Goldie'],['白貓','Mimi'],['小狐狸','Rémy'],['熊貓','Bao']];
   const colors = ['#ba2130','#155bb4','#096745','#702b9b'];
   const ownerTags=[['我','Me'],['貓','Cat'],['狐','Fox'],['熊','Bao']];
-  const euro = n => '€' + n.toLocaleString('en-US');
+  const currency=egypt?'E£':'€';
+  const euro = n => currency + n.toLocaleString('en-US');
   const labels={
-    plot:['建地','Lot'], start:['出發廣場','Start'], shop:['聖誕市集','Holiday market'],
+    plot:['建地','Lot'], start:['出發廣場','Start'], shop:egypt?['河岸市集','Nile bazaar']:['聖誕市集','Holiday market'],
     chance:['機會','Chance'], fate:['命運','Fate'], jail:['監獄','Jail'], mystery:['驚喜卡','Mystery'],
     luck:['幸運女神','Lady Luck'], jinx:['倒楣鬼','Jinx'], keeper:['土地守護神','Hearthkeeper']
   };
-  const streetNames = [
+  const streetNames = egypt?[
+    ['香料街','Spice Lane'],['帆船碼頭','Felucca Pier'],['陶藝坊','Pottery'],['廣場','Square'],
+    ['棕櫚園','Palm Grove'],['織毯街','Weaver Row'],['燈飾街','Lantern Lane'],['茶館','Tea House'],['珠寶坊','Jewellers']
+  ]:[
     ['花市','Flowers'],['河岸','Quay'],['劇院','Opera'],['廣場','Plaza'],['公園','Park'],['小巷','Lane'],
     ['書店','Bookshop'],['麵包坊','Bakery'],['畫廊','Gallery']
   ];
@@ -34,16 +49,14 @@
     const price=kind==='plot'?800+50*((i*7+district*5)%16):0;
     const label=[0,1].map(l=>districts[district][l]+(l?' · ':'')+
       (kind==='plot'?streetNames[lot]:labels[kind])[l]);
-    return {i,x,y,kind,district,price,label};
+    return {i,x,y,kind,district,price,label,landmark:price&&landmarks?landmarks[district]:null};
   });
-  const events=typeof module==='object' && module.exports
-    ? require('./events.js').ParisEvents : scope.ParisEvents;
   const jailIndex=board.findIndex(t=>t.kind==='jail'),lapBonus=1800,bailPrice=450;
   const types={
     land:{name:['空地','Land'],cost:0,rate:.10},
-    house:{name:['巴黎小屋','Townhouse'],cost:450,rate:.35},
-    cafe:{name:['精品公寓','Apartments'],cost:750,rate:.75},
-    hotel:{name:['大飯店','Grand hotel'],cost:1100,rate:1.50}
+    house:{name:egypt?['泥磚小屋','Mudbrick house']:['巴黎小屋','Townhouse'],cost:450,rate:.35},
+    cafe:{name:egypt?['庭院別墅','Courtyard villa']:['精品公寓','Apartments'],cost:750,rate:.75},
+    hotel:{name:egypt?['河畔飯店','Nile hotel']:['大飯店','Grand hotel'],cost:1100,rate:1.50}
   };
   const levels=Object.keys(types);
   // Luck grows on the next three turns of this player, independent of the other seats.
@@ -60,14 +73,14 @@
   const cashText=n=>(n>0?'+':n<0?'−':'')+euro(Math.abs(n));
   function effectText({effect,amount},l){
     switch(effect){
-      case 'risk':return l?'50% +€900 / 50% −€300':'各半機率 +€900 或 −€300';
+      case 'risk':return (l?'50% +':'各半機率 +')+euro(900)+(l?' / 50% −':' 或 −')+euro(300);
       case 'cash':return cashText(amount);
       case 'luck':case 'jinx':return labels[effect][l]+(l?' · 3 turns':'附身 3 回合');
       case 'jail':return l?'Go to jail for one turn':'送進監獄一回合';
       case 'boom':return l?'Local rent +50% · 3 rounds':'本區租金 +50% · 3 回合';
       case 'slump':return l?'Local rent −50% · 3 rounds':'本區租金減半 · 3 回合';
       case 'snow':return l?'Half speed for the next four turns':'接下來 4 人次步數減半';
-      case 'land':return l?'A vacant lot or €800 if sold out':'獲贈空地，售罄改領 €800';
+      case 'land':return l?'A vacant lot or '+euro(800)+' if sold out':'獲贈空地，售罄改領 '+euro(800);
       default:return effectNames[effect][l]+' × '+amount;
     }
   }
@@ -145,8 +158,9 @@
       }
       const paid=this.pay(n,owner);
       p.totals.fees+=paid;owner.totals.rent+=paid;
-      this.log(zh+t.label[0]+' · 付給'+owner.name[0]+' −'+euro(paid),en+t.label[1]+' · Paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
-      this.log(t.label[0]+' · 收到'+p.name[0]+'的'+(zh?zh+'費':'租金')+' +'+euro(paid),en+t.label[1]+' · From '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
+      const site=this.estate[i].landmark&&t.landmark?t.landmark:t.label;
+      this.log(zh+site[0]+' · 付給'+owner.name[0]+' −'+euro(paid),en+site[1]+' · Paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
+      this.log(site[0]+' · 收到'+p.name[0]+'的'+(zh?zh+'費':'租金')+' +'+euro(paid),en+site[1]+' · From '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
     }
     canBless(kind){
       if(!spiritKinds.includes(kind)||this.players.some(q=>q!==this.active&&q.spirit?.kind===kind))return false;
@@ -512,11 +526,13 @@
         case 'plot':
           if(e.owner<0)return this.ask('buy',t.price);
           if(e.owner!==p.id)this.charge(t.i);
-          else if(e.landmark)this.log('回到自己的地標飯店','A night at your own landmark hotel');
+          else if(e.landmark)this.log(t.landmark?'回到自己的'+t.landmark[0]:'回到自己的地標飯店',
+            t.landmark?'Back at your own landmark · '+t.landmark[1]:'A night at your own landmark hotel');
           else if(e.level===3){
             e.landmark=true;
-            this.log('免費發展為地標飯店 · 經過 '+euro(this.rent(t.i,3))+'，停留 '+euro(this.rent(t.i)),
-              'Free landmark upgrade · Pass '+euro(this.rent(t.i,3))+' · Stay '+euro(this.rent(t.i)),p,0,'landmark');
+            const [zh,en]=t.landmark||['地標飯店',''];
+            this.log('免費發展為'+zh+' · 經過 '+euro(this.rent(t.i,3))+'，停留 '+euro(this.rent(t.i)),
+              'Free landmark upgrade'+(en?' · '+en:'')+' · Pass '+euro(this.rent(t.i,3))+' · Stay '+euro(this.rent(t.i)),p,0,'landmark');
           }
           else return this.developLot();
           break;
@@ -688,6 +704,6 @@
       return p.cash>=price+(kind==='build'?Math.floor(buffer*.6):buffer)&&this.cpuCommits();
     }
   }
-  scope.Paris={Game,board,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
+  return {chapter,Game,board,landmarks,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
     effectNames,effectText,jailIndex,bailPrice,lapBonus,luckLevel,luckDiscount};
-})(typeof module==='object'&&module.exports ? module.exports : window);
+});
