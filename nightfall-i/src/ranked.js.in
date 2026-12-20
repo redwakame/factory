@@ -37,7 +37,7 @@ async function send(path,token,body){
 }
 function lockUI(on){
  busy=on;
- for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player','#dispatch','#tutorial','#shareGame','#dataNotice'])$(sel).disabled=on;
+ for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player','#dispatch','#tutorial','#nf-pick','#shareGame','#dataNotice'])$(sel).disabled=on;
  $('#roomNav').inert=on;$('#play').setAttribute('aria-busy',String(on));
  $('#home').setAttribute('aria-busy',String(on));
 }

@@ -33,7 +33,15 @@ The separate `ranked/` page requires a configured referee service. Enter a nickn
 
 ### 大廳與預覽
 
-[大廳變更檔與套用說明](lobby/README.md) 針對獨立的 redwakame/play 倉庫。它在休閒遊戲上方加上「AI 挑戰」、雙語入口和可展開的資料保存說明。合併遊戲分支不會更新另一座倉庫。預覽測試不能替代正式網域驗收。
+[遊戲大廳的獨立 PR](https://github.com/redwakame/play/pull/6) 在原四款遊戲下方，將《巴黎聖誕篇》與《夜幕堡壘 I–VII》並排。大廳的資料保存說明分開標示第一代與其他各代。兩個倉庫各自審查，發布前請先確認遊戲與裁判均可用。
+
+第一代線上入口可直接選模式，也能按「選擇作品 I–VII」。可用方向鍵、Home 和 End 切換代別，按 Esc 回到第一代。選單不開局、不暫停已開始的計時，也不轉送暱稱、邀請或進度。初次開啟選單才載入封面。加上 `#series` 可直接檢視選單。
+
+- 第一代支援繁中與英文，無須邀請。II–VII 介紹為雙語，遊戲本體仍為原站的繁中邀請版。玩家自行點擊才會另開原版入口。既有挑戰、存檔與裁判各自獨立。
+- 難度是試評，操作量與交卷限制另列。英文導覽依場景重寫。新題本與各代新密語尚未啟用，請勿將正式密語、判定資料或邀請放進靜態檔。
+- 保留第一代原有的自包含離線版。線上選單從 `assets/` 載入本地封面，預覽時需一併提供該目錄。
+
+**Choosing a game.** Open **Browse games** from Nightfall I, or go to `ranked/?lang=en#series`. Use the arrow keys to explore, then press Esc to return. The guide is bilingual. Only the first game currently plays in English. Games II–VII open on their original site and require an invitation. Browsing does not start a run or stop a clock already in progress.
 
 從此目錄執行 `python3 -m http.server 8765 --bind 127.0.0.1`，再從同一台電腦開啟 `http://127.0.0.1:8765/ranked/?lang=zh` 或 `?lang=en`，可檢視入口及複製功能。此方式沒有計分服務。瀏覽器完整流程可使用下列測試或另接隔離的本機裁判。
 
@@ -59,7 +67,7 @@ The 1.3 update refreshes the sealed letter in both languages. Keep the two repor
 
 ## 首頁素材
 
-- `assets/nightfall-i.webp` 為大廳卡片用的 640 × 357 無字主視覺。繁中及英文皆可使用。大廳變更檔使用與社群分享相同的圖片。
+- `assets/nightfall-i.webp` 為大廳卡片用的 640 × 357 無字主視覺。繁中及英文皆可使用。大廳與社群分享使用同一張圖。第二到第七代的選單封面位於 `assets/series/`。
 - `assets/assistant.webp` 為 1672 × 941 遊戲首頁插畫。使用 OpenAI 圖像工具製作，呈現助理、銀鈴、鐘樓和燈陣的挑戰情境。
 - 關卡背景採用原有城堡圖 `assets/night.png` 的 WebP 版本 `assets/castle.webp`。
 
@@ -74,9 +82,10 @@ node tests/browser.cjs
 node tests/assistant.cjs
 node tests/ranked.cjs
 node tests/outreach.cjs
+node tests/series.cjs
 ```
 
-The default build also writes `ranked/index.html`. To test against a separate local referee, run `python3 build.py /path/to/output --local-judge` and serve the generated `ranked/` directory from the approved loopback origin. The local referee is a separate private service. Build-time parts come from `src/offline.js.in` and `src/ranked.js.in`. All production network calls are restricted to the configured judge origin. The offline builds use `connect-src 'none'`.
+The default build also writes `ranked/index.html`. To test against a separate local referee, run `python3 build.py /path/to/output --local-judge` and serve the output folder, including `ranked/` and `assets/`, from the approved loopback origin. The local referee is a separate private service. Build-time parts come from `src/offline.js.in` and `src/ranked.js.in`. Scoring requests go only to the configured judge. Cover images are served from the same site as the game. The offline builds use `connect-src 'none'`.
 
 The build produces `Nightfall-I-Dual.zip` (full game and invitation creator) and `Nightfall-I-Agent.zip` (standalone autonomous edition). In the full game, **Challenge my AI** lets you address and download a fresh copy of the standalone edition and its letter. The download uses a player template embedded at build time. It never exports the sender’s live page, saves, answers or reports. Names are labels only. No third-party integrations are required or implied.
 
@@ -84,6 +93,7 @@ Open the extracted `Nightfall-I.html` in desktop Firefox. Select **EN** in the u
 
 ## 驗收範圍
 
+- `tests/series.cjs` 在 Firefox 驗證七代封面、雙語介紹、鍵盤及焦點、六個原站入口、畫面寬度、開局前的儲存與網路隔離。測試不會拜訪原站或發出邀請。
 - `tests/outreach.cjs` 在 Firefox 以本機頁面測試繁中、英文與兩種寬度。覆蓋十種助理署名及通用版、TXT 內容、教學、分享、拒絕剪貼簿時的手動複製、語言優先順序與資料隔離。測試不讀取任何真實玩家資料。
 
 - `tests/ranked.cjs` 使用模擬回應，測試開局斷線、重新整理、沿用同局、回執取回及離線隔離。測試不連線正式服務。
@@ -96,4 +106,4 @@ Open the extracted `Nightfall-I.html` in desktop Firefox. Select **EN** in the u
 - 1.1 版以隔離的 Firefox 153 環境各跑 12 套題本，兩個模式共 24 局，每種模式各 6 局繁中和 6 局英文。另從 ZIP 解壓後，只取玩家介面提供的題面獨立驗算，兩種語言與兩種模式各跑一局。全部取得兩行回報，原版裁判預覽核對通過。測試未寫入主持人的正式紀錄。
 - 測試寬度涵蓋 320、375、390 及 1270 像素。測試未涵蓋實體手機、所有聊天服務或所有瀏覽器的本機檔案權限。
 
-本目錄只含玩家端素材、建置腳本與測試。主持人裁判、測試解答、個人遊戲紀錄與雲端憑證均未納入。另附大廳圖卡變更檔，未包含任何正式部署或自動合併步驟。
+本目錄只含玩家端素材、建置腳本與測試。主持人裁判、測試解答、個人遊戲紀錄與雲端憑證均未納入。未包含任何正式部署或自動合併步驟。

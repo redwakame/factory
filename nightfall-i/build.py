@@ -55,7 +55,7 @@ def render(decks, letters, player=None, judge=None):
     if judge:
         assert judge in (JUDGE, "http://127.0.0.1:8741") and player is None
         agent = read(SRC / "ranked-home.js")
-        styles.append("ranked.css")
+        styles.extend(["ranked.css", "series.css"])
     script = read(SRC / "game.js").replace("__DECKS__", decks)
     script = script.replace("/* ASSISTANT */", agent)
     script = script.replace("/* REPLY_PARSER */", read(SRC / "parser.js"))
@@ -63,6 +63,7 @@ def render(decks, letters, player=None, judge=None):
     script = parts(script, "ranked" if judge else "offline")
     if judge:
         script = script.replace("__API_ORIGIN__", json.dumps(judge))
+        script += "\n" + read(SRC / "series.js")
     assert "</script" not in script.lower()
     tokens = {
         "__ICONS__": read(ASSETS / "icons.svg"),
@@ -79,6 +80,10 @@ def render(decks, letters, player=None, judge=None):
         "__GAME__": script,
     }
     page = read(SRC / "main.html")
+    if judge:
+        # The collection is optional. Load its cover images only on demand.
+        page = page.replace("img-src data:;", "img-src data: 'self';")
+        page = page.replace("<script>__GAME__", read(SRC / "series.html") + "\n<script>__GAME__")
     for tag, value in tokens.items():
         assert tag in page
         page = page.replace(tag, value)
@@ -113,6 +118,11 @@ def build():
     questions = json.dumps([{"quiz": x["quiz"]} for x in items], separators=(",", ":"))
     endpoint = "http://127.0.0.1:8741" if sys.argv[2:] == ["--local-judge"] else JUDGE
     (ranked / "index.html").write_bytes(render(questions, letters, judge=endpoint))
+    if ranked.parent.resolve() != ROOT:
+        for art in [ASSETS / "nightfall-i.webp", *(ASSETS / "series").iterdir()]:
+            dest = ranked.parent / "assets" / art.relative_to(ASSETS)
+            dest.parent.mkdir(exist_ok=True, parents=True)
+            dest.write_bytes(art.read_bytes())
     payload = {"Nightfall-I.html": full, "START-HERE.txt": text_file(read(SRC / "START-HERE.txt"))}
     solo = {"Nightfall-I-Agent.html": agent}
     for lang, letter in letters.items():

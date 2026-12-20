@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW" data-recipient="host" data-start-lang="zh"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UAaUAqRXoklaeETInNYwqmQhiTrTs8afhLf0dwRCPuA='; style-src 'unsafe-inline'; img-src data:; connect-src https://nightfall-judge.redwakame616.workers.dev; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xu/JFAZbp4zOslZ+TUo0fan+l5YxUN0auiuDWA03U0s='; style-src 'unsafe-inline'; img-src data: 'self'; connect-src https://nightfall-judge.redwakame616.workers.dev; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
 <meta name="theme-color" content="#090e24"><meta name="referrer" content="no-referrer">
 <title>夜幕堡壘 I · Nightfall Fortress</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNDggNTQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgc3Ryb2tlPSIjZWZjZThiIiBmaWxsPSJub25lIj48cGF0aCBkPSJNMyAxMFExNiA5IDI0IDJxOSA3IDIxIDh2MTZxMCAxNC0yMSAyNlEzIDQwIDMgMjZaIiBzdHJva2Utd2lkdGg9IjEuNyIvPjxwYXRoIGQ9Ik03IDE0djEycTAgMTIgMTcgMjIgMTctMTAgMTctMjJWMTQiIHN0cm9rZS13aWR0aD0iLjgiLz48L2c+PGcgZmlsbD0iI2ZmZGU5ZCI+PHBhdGggZD0iTTExIDE5di01aDJ2Mmgzdi0yaDJ2NWwtMSAxdjlsMy0yVjE0aC0xbDUtNyA1IDdoLTF2MTNsMyAydi05bC0xLTF2LTVoMnYyaDN2LTJoMnY1bC0xIDF2MTJsMSA0aC05di01bC00LTQtNCA0djVoLTlsMS00VjIwWiIvPjxwYXRoIGZpbGw9IiMxNzIxNDEiIGQ9Ik0yMyAxN2gydjZoLTJ6Ii8+PHBhdGggZD0ibTI0IDM2IDIgNC0yIDMtMi0zeiIvPjwvZz48L3N2Zz4K">
@@ -402,6 +402,103 @@ html:lang(en) #home .intro .lede{max-width:360px;line-height:1.48}
  #home .intro .lede{font-size:.9rem}
  #shareText{height:12.4em}
  .handout .pair{grid-template-columns:1fr}
+}
+#nf-pick {
+  display:flex; align-items:center; gap:10px; min-height:44px;
+  padding:5px 18px; margin:0 auto 14px; border-radius:24px;
+  background:#09132bcb; color:#ffdfaa; border:1px solid #dcc19280;
+  font-size:.92rem; letter-spacing:.05em;
+}
+#nf-pick b {font:600 1rem Georgia,serif}
+#nf-pick :last-child {font:1.6rem/1 Georgia,serif}
+html:has(#nf-series[open]) {overflow:hidden}
+#nf-series {
+  width:min(1100px,96vw); max-width:96vw; max-height:94vh; max-height:94svh;
+  padding:0; background:#0b1226; border:1px solid #ae9368a8;
+  color:#e4eafa; overscroll-behavior:contain;
+}
+#nf-series::backdrop {background:#030615dc;backdrop-filter:blur(7px)}
+.nf-bar {
+  position:sticky; top:0; z-index:2; display:flex; align-items:center;
+  padding:9px 2.5%; gap:12px; background:#0e172d; border-bottom:1px solid #cdb68440;
+}
+#nf-heading {flex:1;min-width:0;font-size:1.18rem;letter-spacing:.05em;line-height:1.3}
+#nf-lang,#nf-close {border-radius:5px; min-height:44px;padding:0 10px;min-width:44px;color:#ffe6c0}
+#nf-close {border:1px solid #bdc3ea40}
+#nf-series button:hover {background-color:#273250}
+.nf-container {display:flex;flex-direction:column}
+#nf-grid {
+  display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:11px; padding:16px 2.5% 0;
+}
+#nf-grid button {
+  display:flex; flex-direction:column; justify-content:flex-start; gap:0;
+  position:relative; padding:0; color:#d2dced; border:1px solid #40516b;
+  border-radius:8px; background:#101c34; min-height:44px;
+}
+#nf-grid img {width:100%; aspect-ratio:1.95; object-fit:cover; border-radius:7px 7px 0 0;opacity:.8}
+#nf-grid b {
+  position:absolute;left:0;top:0;background:#071122d9;color:#fce3b1;
+  font:600 .92rem/1.5 Georgia,serif;padding:1px 9px;border-radius:7px 0 8px 0;
+}
+#nf-grid span {flex:1;display:grid;place-items:center;font-size:.86rem;line-height:1.35;padding:7px 4px;text-wrap:balance}
+#nf-grid button[aria-pressed="true"] {border-color:#ffd492;color:#ffe4b8;background:#302842;box-shadow:0 0 0 1px #ffd492}
+#nf-grid button[aria-pressed="true"] img,#nf-grid button:hover img {opacity:1}
+#nf-grid button[aria-pressed="true"] b {background:#ffd492;color:#342337}
+.nf-feature {margin:18px 2.5% 0; position:relative; isolation:isolate; background:#060d20;border-radius:10px;overflow:hidden}
+#nf-art {position:absolute;right:0;top:0;z-index:-2;width:70%;height:100%;object-fit:cover}
+.nf-feature::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#050e21 15%,#050e21f0 33%,#050e21c9 46%,#050e2100 73%),linear-gradient(0deg,#050e2155,transparent 28%);box-shadow:inset 0 0 0 1px #fff2d91c;border-radius:inherit}
+.nf-content {padding:clamp(24px,3vw,40px);width:56%; min-height:392px; display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.nf-kicker,.nf-meta {display:flex;align-items:center;flex-wrap:wrap}
+.nf-kicker {gap:12px;color:#ffdc9e;font-size:.95rem}
+.nf-kicker b {font:600 .84rem/1.6 Georgia,serif;letter-spacing:.18em;white-space:pre}
+.nf-kicker i {width:32px;height:1px;background:#e5be7e99}
+#nf-title {font-size:clamp(2rem,3.5vw,2.95rem);line-height:1.25;margin:12px 0;letter-spacing:.04em;text-wrap:balance}
+#nf-title:lang(en) {letter-spacing:0;font-family:Georgia,serif}
+#nf-story {font-size:1.05rem;line-height:1.65;color:#ecf1ff;text-wrap:pretty;max-width:25em}
+.nf-meta {font-size:.91rem;margin:18px 0 12px;color:#f9daa8;gap:3px 0}
+.nf-meta span::before {content:'·';margin:0 .65em;color:#dbc6a7}
+#nf-requires {color:#c4d3e8;font-size:.88rem;line-height:1.5;text-wrap:pretty}
+#nf-first,#nf-open {
+  display:inline-flex;align-items:center;justify-content:center;gap:18px;
+  border-radius:6px;background:#ffda98;color:#251d1c;
+  min-height:46px;padding:8px 22px;margin-top:18px;font-weight:700;text-decoration:none;
+}
+#nf-open:hover,#nf-first:hover {background:#ffebbd}
+#nf-open:focus-visible {outline:2px solid #f8d59b;outline-offset:3px}
+#nf-note {font-size:.86rem;color:#c4cde1;padding:12px 2.5% 15px;line-height:1.55}
+@media(max-width:880px){
+  .nf-content {width:64%;padding:24px}
+  #nf-grid {gap:6px}
+  #nf-grid span {font-size:.8rem}
+  .nf-feature::before {background:linear-gradient(90deg,#050e21 28%,#050e21cc 55%,transparent 90%)}
+}
+@media(max-width:690px){
+  #nf-series {width:min(96vw,520px)}
+  .nf-bar {gap:4px;padding:5px 12px}
+  .nf-bar img {width:24px;height:28px;margin-right:6px}
+  #nf-heading {font-size:1rem;letter-spacing:.02em}
+  #nf-grid {padding:12px 12px 0;gap:5px}
+  #nf-grid img,#nf-grid span {display:none}
+  #nf-grid button {justify-content:center;border-radius:6px}
+  #nf-grid b {position:static;padding:0;background:none;font-size:.96rem}
+  #nf-grid button[aria-pressed="true"] {background:#ffd492}
+  .nf-feature {margin:12px 12px 0}
+  #nf-art {position:static;display:block;width:100%;height:clamp(105px,24svh,205px)}
+  .nf-feature::before {display:none}
+  .nf-content {min-height:0;width:100%;padding:15px 18px 18px}
+  .nf-kicker {gap:9px;font-size:.87rem}
+  .nf-kicker b {font-size:.8rem;letter-spacing:.12em;white-space:normal}
+  .nf-kicker i {width:20px}
+  #nf-title {font-size:1.72rem;margin:5px 0 9px}
+  #nf-story {font-size:.95rem;line-height:1.58}
+  .nf-meta {font-size:.83rem;margin:10px 0}
+  #nf-first,#nf-open {align-self:stretch;margin-top:12px}
+  #nf-note {font-size:.8rem;padding:10px 16px}
+}
+@media(max-width:370px){
+  .nf-bar img {display:none}
+  #nf-title {font-size:1.48rem}
+  .nf-content {padding:14px}
 }</style></head><body>
 <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
 <symbol viewBox="0 0 24 24" id="book"><path d="M12 6Q6 2 2 5v14q4-3 10 0 6-3 10 0V5q-4-3-10 1v13"/></symbol>
@@ -429,7 +526,8 @@ html:lang(en) #home .intro .lede{max-width:360px;line-height:1.48}
 <div class="eyebrow"><i></i><span id="folio"></span><i></i></div>
 <h1 id="title">夜幕堡壘</h1>
 <div class="duel"><span id="guardName"></span><svg class="versus" viewBox="0 0 32 32" aria-hidden="true"><path d="m4 3 6 2 15 17-3 3L5 9zM28 3l-6 2L16 12m-3 4L7 22l3 3 6-7m4-4 7-5zM17 25l8-8M7 17l8 8m8-2 5 5m-19-5-5 5"/></svg><span id="opp"></span></div>
-<p class="lede" id="tag"></p><div class="matchTools">
+<p class="lede" id="tag"></p><button id="nf-pick" type="button" aria-haspopup="dialog" aria-controls="nf-series"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/></svg><span id="nf-pick-label"></span><b>I – VII</b><span aria-hidden="true">›</span></button>
+<div class="matchTools">
   <div class="toolLinks">
     <button id="tutorial" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4Z"/></svg><span></span></button>
     <button id="shareGame" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg><span></span></button>
@@ -506,6 +604,40 @@ html:lang(en) #home .intro .lede{max-width:360px;line-height:1.48}
 <dialog id="panel" aria-labelledby="modalTitle"><div class="dialoghead"><h2 id="modalTitle"></h2><button class="icon" id="closeModal"><svg aria-hidden="true"><use href="#close"/></svg></button></div><div id="panelContent"></div></dialog>
 <div id="toast" role="status" hidden></div>
 
+<dialog id="nf-series" aria-labelledby="nf-heading">
+  <div class="nf-bar">
+    <img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNDggNTQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgc3Ryb2tlPSIjZWZjZThiIiBmaWxsPSJub25lIj48cGF0aCBkPSJNMyAxMFExNiA5IDI0IDJxOSA3IDIxIDh2MTZxMCAxNC0yMSAyNlEzIDQwIDMgMjZaIiBzdHJva2Utd2lkdGg9IjEuNyIvPjxwYXRoIGQ9Ik03IDE0djEycTAgMTIgMTcgMjIgMTctMTAgMTctMjJWMTQiIHN0cm9rZS13aWR0aD0iLjgiLz48L2c+PGcgZmlsbD0iI2ZmZGU5ZCI+PHBhdGggZD0iTTExIDE5di01aDJ2Mmgzdi0yaDJ2NWwtMSAxdjlsMy0yVjE0aC0xbDUtNyA1IDdoLTF2MTNsMyAydi05bC0xLTF2LTVoMnYyaDN2LTJoMnY1bC0xIDF2MTJsMSA0aC05di01bC00LTQtNCA0djVoLTlsMS00VjIwWiIvPjxwYXRoIGZpbGw9IiMxNzIxNDEiIGQ9Ik0yMyAxN2gydjZoLTJ6Ii8+PHBhdGggZD0ibTI0IDM2IDIgNC0yIDMtMi0zeiIvPjwvZz48L3N2Zz4K" alt="" width="30" height="35">
+    <h2 id="nf-heading"></h2>
+    <button id="nf-lang" type="button"></button>
+    <button id="nf-close" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4"/></svg></button>
+  </div>
+  <div class="nf-container">
+    <div id="nf-grid" role="group">
+      <button type="button"><img data-src="../assets/nightfall-i.webp" alt=""><b>I</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/city.webp" alt=""><b>II</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/dusk.webp" alt=""><b>III</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/vault.webp" alt=""><b>IV</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/palace.webp" alt=""><b>V</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/gallery.webp" alt=""><b>VI</b><span></span></button>
+      <button type="button"><img data-src="../assets/series/midnight.svg" alt=""><b>VII</b><span></span></button>
+    </div>
+    <div class="nf-feature">
+      <img id="nf-art" alt="">
+      <div class="nf-content">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="nf-kicker"><b id="nf-num"></b><i></i><span id="nf-rank"></span></div>
+          <h3 id="nf-title"></h3>
+          <p id="nf-story"></p>
+          <div class="nf-meta"><b id="nf-skill"></b><span id="nf-length"></span><span id="nf-rule"></span></div>
+          <p id="nf-requires"></p>
+        </div>
+        <button type="button" id="nf-first"><span id="nf-first-text"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <a id="nf-open" target="_blank" rel="noopener noreferrer" hidden><span id="nf-open-text"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6m-11 0h11v11"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <p id="nf-note"></p>
+</dialog>
 <script>"use strict";
 (()=>{
 const decks=[{"quiz":{"id":"KB23Z","names":[7,0,10,9,6,11],"claims":[[3,3,0],[0,2,1],[1,2,3],[2,1,5],[6,1,2],[7,3,1]],"records":["162584371","326874151","317458263","823751642","857324612","185376241","358172460","276481530","375418621","264537811"],"initial":"111110000101001110000001001110011101"}},{"quiz":{"id":"SW2ZZ","names":[2,5,4,6,1,10],"claims":[[1,5,1],[0,1,4],[3,2,4],[3,1,4],[8,0,2],[7,0,4]],"records":["167425830","876524131","631275481","684172531","245186730","742163580","214783561","728546311","781356420","857342610","543761280","612347851","216783451"],"initial":"010111001010110001111111001000000111"}},{"quiz":{"id":"5T8G2","names":[9,4,5,7,1,0],"claims":[[5,4,2],[3,1,5],[5,2,0],[3,5,2],[7,2,0],[9,0,4]],"records":["781346252","846751231","465283170","147382562","573482612","423516781","641358271","564781231","243517861","148732651","237684511"],"initial":"011010111110110101000100011100010110"}},{"quiz":{"id":"TR7Y9","names":[3,9,1,4,11,6],"claims":[[4,1,2],[4,5,2],[0,4,3],[5,3,2],[9,1,0],[6,3,2]],"records":["387462511","632518471","528176342","684753120","263584173","382146572","457612831","572834162","826745311","126834754","765142830"],"initial":"111101111110110101000001010110011110"}},{"quiz":{"id":"KJE5X","names":[3,1,10,2,9,0],"claims":[[5,5,3],[2,5,0],[1,1,3],[1,4,2],[9,3,2],[8,2,3]],"records":["548732160","654723180","523187460","235617480","475683121","167824352","642387150","235164871","721358640","382645172","758261431","164328752"],"initial":"110100000001010101010110100010101101"}},{"quiz":{"id":"95SG3","names":[3,1,11,4,9,5],"claims":[[3,2,0],[2,2,5],[4,4,3],[4,2,3],[6,0,2],[9,1,3]],"records":["816572430","736284153","123764854","231578641","513427680","862374512","645812370","658471230","835261740","132478651"],"initial":"001011000110101011110111101110000010"}},{"quiz":{"id":"3QGRT","names":[5,6,10,2,1,8],"claims":[[1,2,1],[3,2,5],[5,4,3],[2,2,4],[9,1,3],[6,0,2]],"records":["125873461","526438170","274316581","641723583","685137240","165742380","715386241","856743121","248563172","468517231","452163782","362547181"],"initial":"011100010000010100100111100011001101"}},{"quiz":{"id":"3GL4U","names":[9,1,5,0,10,8],"claims":[[4,5,4],[0,5,2],[4,2,0],[0,0,1],[6,2,3],[7,2,3]],"records":["154376283","513842761","367251840","574318620","485327610","285671432","784263511","348256171","251748632","123756840","534168720","643587210","243186751"],"initial":"101111101011100010010010101111111010"}},{"quiz":{"id":"ASQQK","names":[7,2,8,5,1,3],"claims":[[2,0,4],[4,4,1],[4,1,0],[3,4,2],[9,3,2],[9,0,4]],"records":["132568740","162345870","846512371","476815232","861352470","314625780","618723451","761824350","356148271","751624380","587641323","716253840","516378422","743281651"],"initial":"000000000001000111101000100110000111"}},{"quiz":{"id":"NPP8K","names":[2,4,8,3,5,0],"claims":[[5,5,1],[2,2,5],[5,0,3],[1,3,1],[6,2,0],[6,4,2]],"records":["847135620","653847213","436528170","218547361","631548720","816745231","432587161","173458620","712546383","753148623"],"initial":"110001011001110001101010011100000110"}},{"quiz":{"id":"FY6MV","names":[8,9,5,3,7,11],"claims":[[5,2,1],[2,1,3],[5,3,0],[1,1,5],[9,1,0],[6,4,2]],"records":["758623142","241873562","827516431","451237862","361528470","253684710","381465720","134758621","271685342","835714620","573124681","875421631"],"initial":"000000000111100110100100011010000011"}},{"quiz":{"id":"QHYYT","names":[3,8,7,1,4,6],"claims":[[2,4,1],[5,0,1],[0,0,2],[5,3,5],[9,3,2],[9,3,0]],"records":["834267513","721846531","854213764","741523681","863254172","732516840","752168341","873426512","524317861","257846130"],"initial":"001010111011101110000001010001000111"}}];
@@ -971,7 +1103,7 @@ async function send(path,token,body){
 }
 function lockUI(on){
  busy=on;
- for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player','#dispatch','#tutorial','#shareGame','#dataNotice'])$(sel).disabled=on;
+ for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player','#dispatch','#tutorial','#nf-pick','#shareGame','#dataNotice'])$(sel).disabled=on;
  $('#roomNav').inert=on;$('#play').setAttribute('aria-busy',String(on));
  $('#home').setAttribute('aria-busy',String(on));
 }
@@ -1347,5 +1479,118 @@ $('#chatAudit').onclick=()=>{
 };
 $('#lang').onclick=()=>{en=!en;persist();localize()};
 localize();
+})();
+(() => {
+  'use strict';
+  const names = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  const list = [
+    {
+      level: 0,
+      zh: ['夜幕堡壘', '三道封印，一封密函。讓助理自己闖關，或把題目帶進你們的對話。', '短篇推理', '三間密室', '可改答，交卷一次'],
+      en: ['Nightfall Fortress', 'Three seals stand between you and a letter. Send your AI in alone, or solve the puzzles together in chat.', 'Logic puzzles', 'Three rooms', 'Revise before submitting']
+    },
+    {
+      level: 1, path:'city',
+      zh: ['遺忘之城', '金色城門已開。沿著古城走過八間房，還有人記得王室留下的那些藏品嗎？', '線索整理', '八室探索', '可回訪、可重試'],
+      en: ['The Forgotten City', 'The gates are open again. Explore eight rooms and piece together the story of a collection the city forgot.', 'Clue tracking', 'Eight rooms', 'Revisit and retry']
+    },
+    {
+      level: 1, path:'dusk',
+      zh: ['暮色王城', '紅斗篷女孩在松林外等你。穿過一道道城門，天亮前能把她遺失的東西帶回來嗎？', '語意判讀', '十六段旅程', '可回讀手記'],
+      en: ['Twilight Citadel', 'A girl in a red cloak waits at the edge of the pines. Can you return what she lost before daybreak?', 'Reading in context', 'Sixteen stages', 'Journal available']
+    },
+    {
+      level: 1, path:'vault',
+      zh: ['昨日的王庫', '天亮就要交帳，王庫還有六筆舊帳沒結。翻開守庫人的簿子，接手他昨夜的差事。', '事件重建', '十二道門與歸還簿', '整份核對'],
+      en: ['Yesterday’s Treasury', 'Six transactions are still open. The keeper left you the ledger. You have until dawn to balance the books.', 'Reconstruction', 'Twelve gates and a ledger', 'Submit the ledger as a whole']
+    },
+    {
+      level: 2, path:'palace',
+      zh: ['長明宮', '雪落之前，宮裡的長明燈熄了。值房有人剛要換班，街上還有幾家小店沒關。', '人物與場景', '城中走訪', '可重訪街巷'],
+      en: ['The Everlit Palace', 'The palace flame went out just before the snow. The watch is changing shifts. A few shops are still open.', 'People and places', 'Explore the city', 'Retrace your steps']
+    },
+    {
+      level: 2, path:'gallery',
+      zh: ['雨中的畫廊', '一九三七年，霧港的渡船早已停航。秋季回顧展上，還有最後一幅畫無人認領。', '實物比對', '長篇調查', '多步物件操作'],
+      en: ['The Rain Gallery', 'Fog Harbor, 1937. The ferry stopped running years ago. One painting at the autumn retrospective is still unclaimed.', 'Physical evidence', 'Long investigation', 'Hands-on puzzles']
+    },
+    {
+      level: 1, path:'midnight',
+      zh: ['午夜十二點的遊樂園', '明天，遊樂園就要變成車站了。最後一晚，陪小滿找回爸爸當年錯過的那場演出。', '臨場決策', '自由遊園', '高風險，開箱一次'],
+      en: ['Midnight Amusement Park', 'Tomorrow the park becomes a train station. On its last night, help Xiaoman find the show her father missed.', 'Decision-making', 'Free exploration', 'Open the box just once']
+    }
+  ];
+  const $ = id => document.getElementById(id);
+  const panel = $('nf-series'), grid = $('nf-grid');
+  const inEnglish = () => document.documentElement.lang === 'en';
+  const t = (zh, en) => inEnglish() ? en : zh;
+  const set = (id, s) => { $(id).textContent = s; };
+  let current = 0;
+  const namesOfLevels = () => t(['入門','進階','高難'], ['Starter','Challenging','Expert']);
+  const buttons = [...grid.children];
+  function labels() {
+    set('nf-pick-label', t('選擇作品', 'Browse games'));
+    set('nf-heading',t('夜幕堡壘・選擇作品','Choose a game'));
+    set('nf-lang',t('EN','繁中'));
+    $('nf-lang').lang = t('en','zh-Hant');
+    $('nf-close').ariaLabel = t('回第一代首頁','Back to the first game');
+    set('nf-note',t('難度為試評。選作品不會開局，已開始的場次照常計時。','Estimated difficulty. Browsing won’t start a game or pause your timer.'));
+    grid.ariaLabel = t('選擇代別','Select an installment');
+    buttons.forEach((b,i) => {
+      const game = list[i], name = t(game.zh,game.en)[0], rank = namesOfLevels()[game.level];
+      b.querySelector('span').textContent = name;
+      b.ariaLabel = [names[i],name,rank].join(' · ');
+      b.title = name;
+    });
+    if (panel.open) show(current);
+  }
+  function show(index) {
+    current=index;
+    const game = list[index];
+    buttons.forEach((b,i) => {
+      b.setAttribute('aria-pressed', String(index === i));
+      b.tabIndex = i === index ? 0 : -1;
+    });
+    $('nf-art').src = buttons[index].querySelector('img').src;
+    const [name,story,skill,length,rule] = t(game.zh,game.en);
+    set('nf-num', 'NIGHTFALL   /   ' + names[index]);
+    set('nf-title', name);
+    set('nf-story', story);
+    set('nf-rank', namesOfLevels()[game.level]);
+    set('nf-skill',skill);
+    set('nf-length',length);
+    set('nf-rule',rule);
+    const orig = Boolean(game.path);
+    $('nf-first').hidden = orig;
+    $('nf-open').hidden = !orig;
+    if (orig) $('nf-open').href = 'https://fortress.muse-ai.cv/' + game.path + '/';
+    else $('nf-open').removeAttribute('href');
+    set('nf-open-text', t('查看原版入口','Visit original site'));
+    set('nf-first-text', t('選擇挑戰模式','Choose a play mode'));
+    set('nf-requires', orig
+      ? t('原版為繁體中文，需連網及邀請。','Traditional Chinese only. Play online by invitation.')
+      : t('線上計分・繁中與英文・免邀請','Online scoring · English and Traditional Chinese · No invitation'));
+  }
+  grid.addEventListener('keydown', e => {
+    const last = list.length - 1;
+    const move = {ArrowLeft: current ? current - 1 : last, ArrowRight: current === last ? 0 : current + 1, Home: 0, End: last};
+    if (!Object.hasOwn(move,e.key)) return;
+    e.preventDefault();
+    show(move[e.key]); buttons[current].focus();
+  });
+  buttons.forEach((b,i)=> b.addEventListener('click',()=>show(i)));
+  $('nf-pick').onclick = () => {
+    for (const img of grid.querySelectorAll('img[data-src]')) {
+      img.src = img.dataset.src;
+      img.removeAttribute('data-src');
+    }
+    panel.showModal(); show(current); panel.scrollTop=0; buttons[current].focus({preventScroll:true});
+  };
+  $('nf-close').onclick=()=>panel.close();
+  $('nf-first').onclick=()=>{panel.close(); $('player').focus();};
+  $('nf-lang').onclick=()=>{ $('lang').click(); };
+  new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  labels();
+  if (location.hash === '#series') $('nf-pick').click();
 })();</script>
 </body></html>
