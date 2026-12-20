@@ -334,7 +334,7 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
   #speech.exchange .sticker{margin:0;font-size:14px}
 }
 
-/* Paris at night — the board is created only after a difficulty is selected. */
+/* The same game entry serves both routes. */
 #entry{
   --gold:#ffdc8e;
   position:relative;isolation:isolate;overflow:hidden;
@@ -344,31 +344,60 @@ header button{background:linear-gradient(#357565,#15574a);border-color:#082d25}
   justify-content:space-between;
   padding:max(2.2vh,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(2vh,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
 }
-.paris-night{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.paris-night img{
+.backdrop{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.backdrop img{
   display:block;position:absolute;width:min(111%,157vh);width:min(111%,157dvh);height:auto;left:50%;top:0;transform:translateX(-50%);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent);
   mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent)
 }
-.paris-night::after{
+.backdrop::after{
   content:"";position:absolute;inset:0;
   background:linear-gradient(transparent 76%,#08174140 83%,#081741 97%)
 }
 .entry-tools{position:absolute;z-index:2;inset:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) auto auto;display:flex;gap:8px}
 .entry-tools button{padding:0;width:46px;height:46px;border-radius:50%;border:1px solid #ffdf99;background:#10215bd9;
   box-shadow:inset 0 0 0 3px #354582,0 2px 5px #050e35a8;color:#fff4cb;font-size:17px}
-#entryTitle{display:grid;justify-items:center;line-height:1.1;font-family:Georgia,"Noto Serif CJK TC","Songti TC",serif}
-#series,#choose{display:flex;align-items:center;justify-content:center;color:var(--gold);gap:.7em;text-shadow:0 2px 4px #091145}
-#series{font-size:clamp(16px,3.1vh,36px);letter-spacing:.28em;font-weight:900}
-#series::before,#series::after,#choose::before,#choose::after{
-  content:"";width:3.2em;height:9px;
-  clip-path:polygon(0 40%,80% 40%,90% 0,100% 50%,90% 100%,80% 60%,0 60%);background:linear-gradient(90deg,transparent,currentColor)}
-#series::after,#choose::after{transform:scaleX(-1)}
-#chapter{margin-top:.07em;font-size:min(8.1vw,8.6vh);letter-spacing:.055em;color:#fff7ce;
+#entryTitle,#choose{display:flex;align-items:center;justify-content:center;gap:.5em}
+#entryTitle{
+  font:900 min(7.2vh,7vw)/1.05 Georgia,"Noto Serif CJK TC","Songti TC",serif;
+  letter-spacing:.095em;color:#fff7ce;
   -webkit-text-stroke:1px #ffe298;text-shadow:0 .035em #ebb55b,0 .065em #99523a,0 .095em #522448,0 .14em .12em #0a143b;
-  font-weight:900}
-html[lang=en] #chapter{letter-spacing:-.035em;font-style:italic;font-size:min(7vw,8.45vh)}
-html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase;letter-spacing:.22em}
+}
+html[lang=en] #entryTitle{letter-spacing:-.035em;font-style:italic}
+#choose{color:var(--gold);text-shadow:0 2px 4px #091145}
+#entryTitle::before,#entryTitle::after,#choose::before,#choose::after{
+  content:"";width:1.4em;height:10px;
+  clip-path:polygon(0 40%,80% 40%,90% 0,100% 50%,90% 100%,80% 60%,0 60%);background:linear-gradient(90deg,transparent,var(--gold))}
+#entryTitle::after,#choose::after{transform:scaleX(-1)}
+.destinations{width:min(100%,720px);display:grid;justify-items:center;gap:clamp(7px,1.4vh,16px)}
+.map-picker{width:min(100%,590px);min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.map-picker>button{width:44px;border-radius:50%;font-size:28px;background:#061737e8;color:var(--gold);box-shadow:none}
+#mapPrompt{grid-column:1/-1;color:#ffedb9;font-weight:900;font-size:clamp(17px,2.5vh,24px);line-height:1.1;
+  text-shadow:0 1px 4px #070d2f,0 1px 12px #080d21;letter-spacing:.04em}
+#chapters{
+  position:relative;grid-column:2;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 14px)/2);gap:14px;
+  padding:9px 5px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none
+}
+#chapters button{
+  position:relative;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;gap:5%;
+  height:clamp(66px,10vh,108px);padding:4px 9% 4px 3%;border:2px solid #cfeaff;border-radius:18px;
+  background:radial-gradient(ellipse at 17% 100%,#4380d4,transparent 60%),linear-gradient(145deg,#20337d,#0c1b4e);
+  box-shadow:inset 0 0 0 2px #14255755,0 4px #091635,0 5px 9px #04143e80;
+  color:#fff9e7;text-shadow:0 2px 3px #0d173c;text-align:left;line-height:1.05
+}
+#chapters #egypt{
+  background:radial-gradient(ellipse at 20% 100%,#ffbe5c,transparent 63%),linear-gradient(155deg,#c96e32,#763324 65%,#522328);
+  text-shadow:0 2px 3px #522328
+}
+#chapters button>span:first-child{flex:none;width:36%;height:100%}
+#chapters svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #0c193655)}
+#chapters b{font-size:clamp(22px,3.8vh,35px);font-weight:950}
+#chapters small{display:block;font-size:clamp(15px,2.1vh,20px);color:#fff4d2;margin-top:.26em}
+#chapters i{display:none;position:absolute;right:6px;top:6px;border-radius:50%;width:1.38em;height:1.38em;background:#ffe486;
+  color:#30210d;font-style:normal;font-weight:1000;font-size:clamp(16px,2.7vh,22px);line-height:1.38;text-shadow:none;text-align:center}
+#chapters button[aria-pressed=true]{border-color:#fff6aa;box-shadow:0 0 0 3px #ffb423,inset 0 0 13px #ffd5567d,0 6px 6px #04143e98}
+#chapters button[aria-pressed=true] i{display:block}
+#chapters button:focus-visible{outline:3px dashed white;outline-offset:-6px}
 .departure{width:min(96%,125vh,1060px);display:grid;justify-items:center;gap:clamp(9px,1.6vh,20px)}
 #choose{font-size:clamp(16px,2.25vh,26px);font-weight:800;letter-spacing:.065em}
 .modes{display:flex;justify-content:space-between;width:100%;gap:12px}
@@ -402,36 +431,30 @@ html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase
   .modes svg{width:32px;height:32px}
   #choose{display:none}
   #gameFacts{font-size:14px}
-  #chapter,html[lang=en] #chapter{font-size:8vh}
 }
 @media (max-aspect-ratio:6/5){
   #entry{min-height:540px;padding-top:max(env(safe-area-inset-top),5vh);padding-bottom:max(env(safe-area-inset-bottom),3vh)}
-  .paris-night img{top:43%;width:min(110%,128vh);transform:translate(-50%,-50%);
+  .backdrop img{top:43%;width:min(110%,128vh);transform:translate(-50%,-50%);
     -webkit-mask-image:linear-gradient(transparent,#000 17% 83%,transparent);mask-image:linear-gradient(transparent,#000 17% 83%,transparent)}
-  .paris-night::after{background:none}
+  .backdrop::after{background:none}
   .entry-tools{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));justify-content:space-between}
-  #chapter{font-size:min(12vw,8vh)}
-  html[lang=en] #chapter{font-size:min(10.2vw,7vh)}
   .departure{width:min(96%,660px)}
   .modes button{flex:1;padding:.45em .6em;font-size:23px}
   #choose{position:static;width:auto;font-size:17px}
   html[lang=en] #choose{max-width:none}
   #choose::before,#choose::after{width:1.8em}
-  .paris-night::before{content:'';position:absolute;inset:0;
+  .backdrop::before{content:'';position:absolute;inset:0;
     background:radial-gradient(1px 1px at 14% 17%,#ffecbb 65%,transparent),radial-gradient(1.4px 1.4px at 62% 53%,#fff9ccaa 55%,transparent),
       radial-gradient(1px 1px at 37% 75%,#ffffffb0 50%,transparent);
     background-size:101px 141px,179px 151px,123px 108px}
   @media (prefers-reduced-motion:no-preference){
-    .paris-night::before{animation:starlight 3s ease-in-out infinite alternate}
+    .backdrop::before{animation:starlight 3s ease-in-out infinite alternate}
     @keyframes starlight{from{opacity:.4}to{opacity:1}}
   }
 }
 @media (max-aspect-ratio:6/5) and (max-width:630px){
   #entry{padding-top:max(calc(env(safe-area-inset-top) + 24px),6vh)}
-  .paris-night img{top:39%}
-  #series{font-size:18px}
-  #series::before,#series::after{width:1.5em}
-  #chapter{margin-top:.22em}
+  .backdrop img{top:39%}
   .departure{width:min(92%,400px);gap:clamp(8px,1.8vh,18px)}
   .modes{flex-direction:column;gap:clamp(11px,1.9vh,20px)}
   .modes button{padding:clamp(6px,1.25vh,14px) 1em;gap:.85em;font-size:clamp(20px,3vh,27px);border-radius:17px}
@@ -439,11 +462,11 @@ html[lang=en] #series{font-size:clamp(14px,2.55vh,30px);text-transform:uppercase
 }
 
 @media (max-aspect-ratio:4/5) and (min-height:760px){
-  .paris-night img{top:43%}
+  .backdrop img{top:43%}
   #entry{padding-bottom:max(6vh,env(safe-area-inset-bottom))}
 }
 @media (max-aspect-ratio:6/5) and (min-width:631px) and (min-height:850px){
-  .paris-night img{top:46%}
+  .backdrop img{top:46%}
   #entry{padding-bottom:max(7vh,env(safe-area-inset-bottom))}
 }
 
@@ -556,3 +579,63 @@ dialog header{gap:6px}
 .creator strong{color:#115748;font-size:18px}
 .creator p{margin:5px 0 10px}
 #feedback{margin-top:5px;background:transparent;color:#12584c;text-decoration:underline;text-underline-offset:3px}
+
+/* The Egypt theme uses the same board controls and the same ownership colours. */
+html[data-map=egypt]{--bar:linear-gradient(#086064,#073a47);background:#052c38}
+html[data-map=egypt] #entry{background:linear-gradient(#073149,#125771 47%,#042638 85%)}
+html[data-map=egypt] .backdrop::after{background:linear-gradient(transparent 76%,#04263850 85%,#042638 99%)}
+html[data-map=egypt] .entry-tools :is(button,a){
+  background:linear-gradient(#07444cf7,#022337f7);box-shadow:inset 0 0 0 3px #307072,0 2px 5px #04193988;
+}
+html[data-map=egypt] #game{background:#edd7ac}
+html[data-map=egypt] #board{background:#f5d899}
+html[data-map=egypt] #game header button{background:linear-gradient(#227877,#0a5154);border-color:#042630;box-shadow:inset 1px 1px #80bfb2,inset -1px -1px #0a3139}
+html[data-map=egypt] .tricolor{
+  background:radial-gradient(circle at center,#c2992d 0 8%,transparent 9%),linear-gradient(#d6272d 33%,#fff 33% 67%,#171722 67%);
+}
+@media(min-width:921px) and (min-height:561px){html[data-map=egypt] .cash{font-size:clamp(23px,min(2.43vw,4.8vh),48px)}}
+@media(max-aspect-ratio:6/5){
+  html[data-map=egypt] .backdrop::after{background:none}
+  #entryTitle{font-size:min(5.6vh,10vw)}
+  .destinations{width:100%;gap:clamp(8px,1.6vh,19px)}
+  .map-picker{max-width:490px}
+  #chapters{padding:8px 5px;gap:10px;grid-auto-columns:calc((100% - 10px)/2)}
+  #chapters button{height:clamp(62px,10vh,90px);gap:4%;padding:4px 10% 4px 0;border-radius:14px}
+  #chapters b{font-size:clamp(19px,5.9vw,30px)}
+  #chapters small{font-size:clamp(14px,3.9vw,19px)}
+  #chapters i{font-size:14px;top:3px;right:3px}
+  #chapters button>span:first-child{width:41%}
+  .backdrop img{top:46%}
+}
+@media(max-height:580px) and (min-aspect-ratio:6/5){
+  #entryTitle{font-size:min(6vw,7.2vh)}
+  .destinations{gap:4px}
+  .map-picker{width:min(79%,520px)}
+  #mapPrompt{font-size:16px}
+  #chapters{padding:6px 5px}
+  #chapters button{height:clamp(48px,14vh,65px);border-radius:12px}
+  #chapters b{font-size:19px}
+  #chapters small{font-size:14px;margin-top:.08em}
+  #chapters i{font-size:15px}
+  #chapters button>span:first-child{width:28%}
+}
+@media(max-aspect-ratio:6/5) and (max-height:700px){
+  .destinations{gap:5px}
+  .backdrop img{top:49%;width:102%}
+  .departure{gap:7px}
+  .modes{gap:10px}
+  .modes button{padding:4px .8em}
+  .modes svg{width:1.5em;height:1.5em}
+}
+/* Four regional models unlock on the next visit to a desert hotel. */
+button[data-go=gallery]{color:#064846;border-color:#9c8452;background:linear-gradient(#fff9de,#f5d899);gap:.6em}
+.atlas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.atlas button{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 3px;border-radius:12px;line-height:1.25;
+  background:radial-gradient(ellipse at 50% 20%,#fffce6,#f5d8a0 65%,#edc284);border:1px solid #bd8642;color:#442815}
+.atlas svg{width:100%;height:clamp(78px,13vh,126px);filter:drop-shadow(0 3px 2px #68370826)}
+.atlas span{font-weight:700;font-size:14px;color:#125056}
+.atlas b{font-size:16px}
+.atlas small{font-size:13px;margin-top:auto;font-weight:600}
+.site svg{width:68px;height:68px}
+html[data-map=egypt] #flight{max-width:94%;white-space:normal;background:#07424ef7}
+html[data-map=egypt] #flight span{min-width:0}

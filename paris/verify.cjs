@@ -3,7 +3,44 @@
 // Run offline with node paris/verify.cjs. The engine receives a reproducible
 // random stream; no browser storage or network access is required.
 const assert = require('node:assert/strict');
-const {Paris:{Game,board,districts,types,labels,prices,events,ownerTags,luckLevel}} = require('./engine.js');
+const {Paris, Egypt} = require('./engine.js');
+assert.deepEqual(Egypt.districts.map(d=>d[1]),['Cairo','Giza','Luxor','Aswan']);
+assert.equal(Egypt.euro(1800),'E£1,800');
+assert.equal(Paris.euro(1800),'€1,800');
+assert.deepEqual(Egypt.board.map(t=>t.price),Paris.board.map(t=>t.price));
+for(const deck of ['chance','fate']){
+  const outcomes=cards=>cards.map(c=>c.choices.map(({effect,amount})=>[effect,amount]));
+  assert.deepEqual(outcomes(Egypt.events[deck]),outcomes(Paris.events[deck]));
+  for(const lang of [0,1]){
+    const titles=new Set(Paris.events[deck].map(c=>c.title[lang]));
+    for(const card of Egypt.events[deck])assert.ok(!titles.has(card.title[lang]));
+  }
+}
+// A landmark changes the visual and the two rents, never the book value.
+for(const d of [0,1,2,3]){
+  const g=new Egypt.Game(()=>0),i=10*d+4;
+  g.road.clear();g.walkers.clear();g.pickup=null;
+  g.estate[i]={owner:0,level:3,kind:'hotel'};
+  const before=g.worth(g.active),rent=g.rent(i);
+  g.active.pos=i-2;
+  g.roll(2);
+  assert.ok(g.land());
+  assert.equal(g.estate[i].landmark,true);
+  assert.equal(g.worth(g.active),before);
+  for(const l of [0,1])assert.ok(g.notice[l].includes(Egypt.landmarks[d][l]));
+  assert.equal(Paris.board[i].landmark,null);
+  g.turn=1;
+  assert.equal(g.fee(i,true),rent);
+  assert.equal(g.fee(i),3*rent);
+  g.charge(i,true);
+  assert.ok(g.logs[0].text[0].includes(Egypt.landmarks[d][0]));
+}
+for(const rules of [Paris, Egypt]){
+  console.log('Testing',rules.chapter);
+  verify(rules);
+}
+
+function verify({Game,board,districts,types,labels,prices,events,ownerTags,luckLevel}) {
 const N=board.length;
 const tiles=kind=>board.filter(t=>t.kind===kind);
 const plot=tiles('plot').find(t=>t.i>3).i;
@@ -667,7 +704,7 @@ test('each seat keeps its own direction until a second Reverse, including wraps 
     assert.equal(p.reverse,0);
     assert.deepEqual(g.roll(),[39,0]);
     assert.ok(g.land());
-    assert.equal(p.totals.lap,1800);
+    assert.equal(p.totals.lap,0); // Reversing twice near Start never visits the halfway point.
     sameSeatAgain(g);
     assert.deepEqual(g.ahead(2),[1,2]);
     assert.equal(g.backwards,false);
@@ -1480,56 +1517,144 @@ test('round limit, skip eliminated seats and last survivor',()=>{
   assert.equal(h.ranking()[0].id,0);
 });
 
-test('all four players start together without a bonus and earn exactly one for reaching or passing Start',()=>{
-  for(const seat of [0,1,2,3]){
-    for(const route of ['depart','land','pass','blocked','reverse','fly']){
-      const g=clean();
-      assert.ok(g.players.every(q=>q.pos===0&&q.cash===8000&&q.totals.lap===0));
-      assert.equal(board[0].kind,'start');
-      g.turn=seat;
-      const p=g.active;
-      if(route==='land'||route==='blocked')p.pos=38;
-      if(route==='pass')p.pos=39;
-      if(route==='blocked')g.blocks.set(39,seat);
-      if(route==='reverse'){
-        p.pos=1;
-        assert.ok(g.use('reverse'));
-      }
-      if(route==='fly'){
-        p.pos=39;
-        assert.ok(g.use('flight',0));
-      }
-      assert.ok(g.roll());
-      assert.ok(g.land());
-      assert.equal(g.land(),false);
-      const paid=route==='pass'||route==='land';
-      assert.equal(p.pos,{depart:2,land:0,pass:1,blocked:39,reverse:39,fly:2}[route]);
-      assert.equal(p.cash,paid?9800:8000);
-      assert.equal(p.totals.lap,paid?1800:0);
-      assert.equal(g.logs.filter(entry=>entry.category==='lap').length,Number(paid));
-      assert.ok(g.players.every(q=>q===p||q.pos===0&&q.cash===8000&&q.totals.lap===0));
+// Give the active seat a fixed pair of legal dice. Keep all four seats in
+// rotation, but have the other three skip their shops between these throws.
+function travel(g,steps,destination){
+  if(g.phase==='end')sameSeatAgain(g);
+  g.road.clear();
+  const first=Math.min(6,steps-1);
+  const dice=[first,steps-first];
+  assert.ok(dice.every(n=>n>=1&&n<=6));
+  g.rng=()=>dice.length?(dice.shift()-.5)/6:0;
+  assert.equal(g.roll().at(-1),destination);
+  assert.ok(g.land());
+  assert.equal(g.land(),false);
+  if(g.phase==='offer'){
+    assert.ok(['shop','buy'].includes(g.offer.kind));
+    assert.ok(g.decide(false));
+  }
+  assert.equal(g.active.pos,destination);
+}
+
+test('every seat can pass or land on both checkpoints in either direction and earn one bonus per lap',()=>{
+  for(const seat of [0,1,2,3])for(const dir of [1,-1])for(const extra of [0,1]){
+    const g=clean();
+    g.turn=seat;
+    const p=g.active;
+    assert.ok(g.players.every(q=>q.pos===0&&q.cash===8000&&!q.lapReady&&q.totals.lap===0));
+    if(dir<0)assert.ok(g.use('reverse'));
+    for(const lap of [1,2]){
+      travel(g,lap===1?10:10-extra,wrap(dir*10));
+      assert.equal(p.lapReady,false);
+      travel(g,10+extra,20+dir*extra);
+      assert.equal(p.lapReady,true);
+      assert.equal(p.jail,0);
+      travel(g,10-extra,wrap(dir*30));
+      assert.equal(p.cash,8000+(lap-1)*1800);
+      travel(g,10+extra,wrap(dir*extra));
+      assert.equal(p.cash,8000+lap*1800);
+      assert.equal(p.totals.lap,lap*1800);
+      assert.equal(p.lapReady,false);
+      assert.equal(g.logs.filter(e=>e.category==='lap'&&e.id===seat).length,lap);
+      assert.ok(g.players.every(q=>q===p||q.cash===8000&&!q.lapReady&&q.totals.lap===0));
     }
+    sameSeatAgain(g);
+    p.reverse=1;
+    assert.ok(g.use('reverse'));
+    travel(g,4,wrap(dir*(extra-4)));
+    assert.equal(p.totals.lap,3600);
   }
 });
 
-test('forward laps pay once; reversing across Start or visiting jail does not',()=>{
-  const g=clean(), p=g.active;
-  const startCash=p.cash;
-  landOn(g,1);
-  assert.equal(p.cash,startCash+1800);
-  assert.equal(p.totals.lap,1800);
-  assert.equal(g.land(),false);
-  assert.equal(p.cash,startCash+1800);
-  const h=clean();
-  h.active.pos=1;
-  assert.ok(h.use('reverse'));
-  assert.deepEqual(h.roll(),[0,39]);
-  assert.ok(h.land());
-  assert.equal(h.active.totals.lap,0);
-  const j=clean();
-  landOn(j,20);
-  assert.equal(j.active.jail,0);
-  assert.equal(j.active.pos,20);
+test('roadblocks before the halfway point or Start cannot count spaces beyond the stop',()=>{
+  for(const dir of [1,-1]){
+    const g=clean(),p=g.active;
+    if(dir<0)assert.ok(g.use('reverse'));
+    travel(g,10,wrap(dir*10));
+    g.blocks.set(20-dir,1);
+    travel(g,12,20-dir);
+    assert.equal(p.lapReady,false);
+    travel(g,11,wrap(dir*30));
+    assert.equal(p.lapReady,true);
+    g.blocks.set(wrap(-dir),1);
+    travel(g,12,wrap(-dir));
+    assert.equal(p.totals.lap,0);
+    assert.equal(p.lapReady,true);
+    travel(g,2,wrap(dir));
+    assert.equal(p.totals.lap,1800);
+    assert.equal(p.lapReady,false);
+  }
+});
+
+test('flying or being sent to jail never substitutes for walking to a checkpoint',()=>{
+  for(const how of ['flight','arrest']){
+    const g=clean(),p=g.active;
+    if(how==='flight')assert.ok(g.use('flight',2));
+    else{
+      g.arrest();
+      assert.ok(g.release('wait'));
+    }
+    assert.equal(p.pos,20);
+    assert.equal(p.lapReady,false);
+    travel(g,10,30);
+    travel(g,10,0);
+    assert.equal(p.cash,8000);
+    assert.equal(p.totals.lap,0);
+  }
+  const g=clean(),p=g.active;
+  travel(g,10,10);
+  travel(g,10,20);
+  sameSeatAgain(g);
+  assert.ok(g.use('flight',0));
+  assert.equal(p.cash,8000);
+  assert.equal(p.totals.lap,0);
+  assert.ok(p.lapReady);
+});
+
+test('spirit scoring and actual payouts agree on halfway eligibility in both directions',()=>{
+  for(const dir of [1,-1])for(const ready of [false,true]){
+    const g=clean(),p=g.active;
+    if(dir<0)assert.ok(g.use('reverse'));
+    p.pos=wrap(-dir*4);
+    p.lapReady=ready;
+    g.bless('luck');
+    assert.equal(g.landingScore(4),ready?1800:0);
+    assert.equal(p.lapReady,ready);
+    // Three lands on a vacant lot, four lands on Start. Only prefer Start when eligible.
+    const dice=[0,.2,0,.2,.2];
+    g.rng=()=>dice.shift();
+    assert.equal(g.roll().length,ready?4:3);
+    assert.ok(g.land());
+    assert.equal(p.cash,ready?9800:8000);
+    assert.equal(p.totals.lap,ready?1800:0);
+  }
+});
+
+test('seed 40 reverse opening can buy the seventh lot after crossing Start on round six',()=>{
+  const g=new Game(seeded(40)),p=g.active;
+  assert.ok(g.use('reverse'));
+  const lastTurn=6*g.players.length; // Human turn in round seven.
+  for(let turn=0;turn<=lastTurn;turn++){
+    const player=g.turn===0;
+    const target=player?0:g.cpuPrepare();
+    if(g.phase==='roll'){
+      assert.ok(g.roll(target));
+      if(g.roadEvent)assert.ok(g.chooseRoad(player?'stop':g.cpuRoad()));
+      assert.ok(g.land());
+      if(player){
+        const n=g.round-1;
+        assert.equal(p.pos,[28,25,17,11,7,38,33][n]);
+        assert.equal(g.offer.kind,'buy');
+        assert.equal(g.offer.price,[1500,1250,1400,900,850,1250,1100][n]);
+        assert.equal(p.totals.lap,n<5?0:1800);
+        if(n===6)assert.equal(p.cash,2790);
+      }
+      while(g.phase==='offer')assert.ok(g.decide(player?true:g.cpuChoice()));
+    }
+    if(turn<lastTurn)assert.ok(g.next());
+  }
+  assert.equal(g.plots(p).length,7);
+  assert.equal(p.cash,1690);
 });
 
 test('road choices, blocked double input, reactive use and red lights',()=>{
@@ -1706,3 +1831,4 @@ test('seeded full games with CPU control of all seats',()=>{
   assert.ok(spiritsCollected.every(n=>n>0),'each seat should encounter a spirit');
   console.log({runs,turns,wins,spiritsCollected,trades,meanWorth:worth.map(n=>Math.round(n/runs)),early,spaceTypes:coverage.size});
 });
+}
