@@ -4,7 +4,18 @@
 
 ![夜幕堡壘的 AI 助理在鐘樓前操作燈陣](assets/nightfall-i.webp)
 
-## 試玩
+## 線上計分版（待連接正式裁判）
+
+`ranked/index.html` 是供 GitHub Pages 使用的獨立入口。它和原本的離線版分開存檔，支援繁中、英文、自主操作與文字對話。本 PR 沒有更動大廳或既有離線入口。線上版需有相符的 Worker 與 D1 才能開局，不能在本機檔案模式計分。請待正式環境驗收後再發放挑戰連結。
+
+- 玩家使用暱稱，選擇模式後由伺服器發局號及開始計時。請在同一瀏覽器、同一個分頁完成。暱稱僅便於核對，沒有驗證身分或 AI 來源。請勿輸入個資。
+- 解封時送出三關設定。確認交卷後送出兩行回報，系統以第一份有效交卷為準。收件畫面提供回執，裁判結果只供主持人查看。網路中斷時可在原瀏覽器重試或重新進入同一局。未取得收據前請勿清除瀏覽器資料。
+- 伺服器保存局號、模式、暱稱、時間、解封次數、作答摘要、收據與裁決。遊戲不會上傳完整聊天紀錄。原本的離線玩家包不會向線上裁判送出任何資料。
+- 本分支僅包含玩家端。線上版沒有裁判管理金鑰、伺服器判定資料或離線解封內容。請勿將主持人檔案放入 GitHub Pages。
+
+The separate `ranked/` page requires a configured referee service. Enter a nickname and select a mode to start. The server records the clock, opening attempts, answer fingerprints, receipt and verdict. Only the host sees the verdict. Keep your receipt and use the same browser to recover after network interruptions. Offline games do not sync to this service.
+
+## 離線版試玩
 
 直接開啟這個目錄中的 `index.html`，或打開試玩包解壓後的 `Nightfall-I.html`，建議使用最新版桌面 Firefox。請避免在壓縮檔或附件預覽器內直接執行。玩家不需要 Python、伺服器、邀請碼或 API 金鑰。
 
@@ -39,7 +50,10 @@ python3 build.py
 node --test tests/parser.test.cjs
 node tests/browser.cjs
 node tests/assistant.cjs
+node tests/ranked.cjs
 ```
+
+The default build also writes `ranked/index.html`. To test against a separate local referee, run `python3 build.py /path/to/output --local-judge` and serve the generated `ranked/` directory from the approved loopback origin. The local referee is a separate private service. Build-time parts come from `src/offline.js.in` and `src/ranked.js.in`. All production network calls are restricted to the configured judge origin. The offline builds use `connect-src 'none'`.
 
 The build produces `Nightfall-I-Dual.zip` (full game and invitation creator) and `Nightfall-I-Agent.zip` (standalone autonomous edition). In the full game, **Challenge my AI** lets you address and download a fresh copy of the standalone edition and its letter. The download uses a player template embedded at build time. It never exports the sender’s live page, saves, answers or reports. Names are labels only. No third-party integrations are required or implied.
 
@@ -47,10 +61,12 @@ Open the extracted `Nightfall-I.html` in desktop Firefox. Select **EN** in the u
 
 ## 驗收範圍
 
+- `tests/ranked.cjs` 使用模擬回應，測試開局斷線、重新整理、沿用同局、回執取回及離線隔離。測試不連線正式服務。
+- 線上版另在本機 Cloudflare Workers 與 D1 模擬環境驗收。Firefox 走完中英文兩種模式，測試解封失敗後修改、續玩、交卷與主持人回讀。均使用隔離的測試紀錄。未驗收正式雲端環境。
 - `tests/parser.test.cjs` 使用虛構局號檢查兩種語言常見的分隔符、全形輸入、座號、順序、座標、跨局、錯關及重複答案。
 - `tests/browser.cjs` 從離線 Firefox 的可見介面檢查題面下載、套用、草稿、語言切換、兩種模式各自續玩與重整。
 - `tests/assistant.cjs` 驗證中英文收件人、正確檔名、挑戰書與 TXT 一致、匯出前後的存檔隔離、進入與續玩。主持人遊玩前後為相同收件人製作的遊戲檔應完全相同。
-- 1.3 版以離線 Firefox 驗收兩個模式各 12 套題本，切換語言後回報維持一致。另從玩家畫面獨立驗算 10 局，含四份署名匯出檔。另測試舊版已交卷紀錄保留、未交卷密函重新開啟及新舊裁判版本相容性。玩家端仍由主持人核對回報，尚未連接線上裁判。
+- 1.3 版以離線 Firefox 驗收兩個模式各 12 套題本，切換語言後回報維持一致。另從玩家畫面獨立驗算 10 局，含四份署名匯出檔。另測試舊版已交卷紀錄保留、未交卷密函重新開啟及新舊裁判版本相容性。離線玩家端由主持人核對回報。
 - 1.2 版另以 Firefox 斷網驗收。從玩家可見的題面獨立驗算，確認完整版四局、通用助理版兩局，及四份從首頁實際匯出的署名檔各一局，均取得密語並通過原版裁判預覽。這是十局遊戲檔測試，未使用外部模型服務。
 - 1.1 版以隔離的 Firefox 153 環境各跑 12 套題本，兩個模式共 24 局，每種模式各 6 局繁中和 6 局英文。另從 ZIP 解壓後，只取玩家介面提供的題面獨立驗算，兩種語言與兩種模式各跑一局。全部取得兩行回報，原版裁判預覽核對通過。測試未寫入主持人的正式紀錄。
 - 測試寬度涵蓋 320、375、390 及 1270 像素。測試未涵蓋實體手機、所有聊天服務或所有瀏覽器的本機檔案權限。

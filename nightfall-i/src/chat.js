@@ -140,7 +140,7 @@ $('#chatHelp').onclick=()=>modal(t('一般 AI 對話','AI chat'),
   el('h4',t('貼回回答，再前往下一關','Apply each reply, then move on')),
   el('p',t('把 AI 回覆原樣貼回，按「套用回答」。若格式有誤，請 AI 依原格式重送。燈陣每次都從初始盤面重算。','Paste the reply and choose Apply reply. If the format is invalid, ask the AI to send the same answer in the requested format. Each lantern reply starts from the original grid.')),
   el('h4',t('密室與交卷','Vault and final report')),
-  el('p',t('三關完成後到密室。可以把三關回答一起複製給 AI 複核，內容不含密語。依 AI 的決定修正或交卷。遊戲不會上傳任何內容，請私下交給主持人核對。','Use the vault to copy all three replies for an AI review. The copy excludes the passphrase. Follow the AI’s decision to revise or submit. Nothing is uploaded. Give the host the report privately.')),
+/* EDITION_CHAT */
   button(t('繼續','Continue'),()=>panel.close(),'primary'));
 
 function editReply() {

@@ -1,0 +1,142 @@
+// @part RANDOM
+const apiOrigin=__API_ORIGIN__;
+const nonce=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>v.toString(16).padStart(2,'0')).join('');
+// @part STORAGE
+const rootKey='Nightfall.I.ranked.1.3.'+apiOrigin;
+// @part ZH
+ ['線上計分','選擇模式，伺服器建立局號後開始計時。回首頁和休息都會計時。裁判核收第一份有效交卷時停止計時，同局無法改交。'],
+ ['交卷與隱私','解封時送出三關設定，交卷時送出兩行回報。伺服器保存參賽暱稱、模式、時間、解封次數、作答摘要、收據與裁決。請勿填寫真名、密碼或聯絡方式。勝負由主持人公布。'],
+// @part EN
+ ['Online scoring','Choosing a mode starts the clock when the server registers the run. Breaks count. The first verified submission stops the clock and locks the run.'],
+ ['Privacy','Opening the letter sends your three answers. Submitting sends your report. The referee records your alias, mode, times, attempts, answer fingerprints, receipt and result. Never enter credentials or contact details. Only the host sees the verdict.'],
+// @part CHAT
+  el('p',t('密室可以複製三關答案請 AI 複核。依 AI 的決定修正或交卷。解封時只送出三關設定，確認交卷後裁判自動收件。','Use the vault to copy all three replies for review. Let the AI decide when to submit. Opening the letter sends the settings, and confirmation delivers the report to the referee.')),
+// @part RUN
+const heading=a=>'Nightfall I | '+a.id;
+let clockOffset=0;
+function tick(){
+ if(active&&inPlay)write('#elapsed',duration((active.finished||Date.now()+clockOffset)-active.start))
+}
+setInterval(tick,1000);
+async function send(path,token,body){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch(apiOrigin+'/api/v1/'+path,{
+    method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+    cache:'no-store',signal:controller.signal,
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify(body)
+  });
+  if(!response.ok)throw response.status;
+  const r=await response.json();
+  if(!r.id||!Number.isInteger(r.attempts))throw Error();
+  return r;
+ }finally{clearTimeout(timer)}
+}
+function lockUI(on){
+ busy=on;
+ for(const sel of ['#leave','#lang','#enter','#enterChat','#new','#archive','#finalize','#rulesBtn','#player'])$(sel).disabled=on;
+ $('#roomNav').inert=on;$('#play').setAttribute('aria-busy',String(on));
+ $('#home').setAttribute('aria-busy',String(on));
+}
+function showIssue(error){
+ const hint=error===422?t('回報與該局解封紀錄不符。未封存，請重新解封。','The report did not match this run. Reopen the letter and try again.'):
+   error===429?t('操作太頻繁，請稍後再試。','Please wait a moment and retry.'):
+   error===401||error===409?t('局號或版本不符。請回原瀏覽器查詢。','Check the run and edition in the original browser.'):
+   error===400?t('請檢查暱稱或輸入格式。','Check the nickname or response format.'):
+   t('無法確認收件狀態。請保留本分頁，連線恢復後再按一次，系統會核對同一局。','Could not confirm the request. Keep this tab open and retry when connected. The same run will be checked.');
+ modal(t('裁判連線','Referee connection'),el('p',hint),button(t('知道了','OK'),()=>panel.close(),'primary'))
+}
+function seal(r){
+ if(!r.receipt||!r.finished||!r.report?.startsWith(heading(active)+'\n'))throw Error();
+ Object.assign(active,{letter:r.report.split('\n')[1],receipt:r.receipt,finished:r.finished,tries:r.attempts});
+ delete active.token;delete active.pendingOpen;delete active.openId;
+ results=[record(),...results.filter(x=>x.id!==r.id)].slice(0,20);
+ inPlay=true;persist();localize();window.scrollTo(0,0);tone(523.25);
+}
+$('#unseal').onclick=async()=>{
+ if(busy||active.finished||active.letter)return;
+ lockUI(true);active.failed=false;review();
+ const answers=[active.holder,seq(6).map(i=>+active.truth.includes(i)).join(''),active.order,active.bad,lights().press];
+ const stamp=JSON.stringify(answers);
+ if(active.pendingOpen?.stamp!==stamp)active.pendingOpen={stamp,request:nonce(16)};
+ persist();
+ try{
+  const request=active.pendingOpen.request;
+  const r=await send('open',active.token,{id:active.id,request,answers});
+  if(r.id!==active.id)throw Error();
+  if(r.finished)return seal(r);
+  if(r.report && !r.report.startsWith(heading(active)+'\n'))throw Error();
+  active.letter=r.report?.split('\n')[1]||'';active.letterEdition=letterEdition;
+  active.tries=r.attempts;active.failed=!active.letter;
+  active.openId=request;delete active.pendingOpen;
+  persist();update();
+  if(active.letter){tone(392,2);tone(493.88,2);tone(587.33,2)}else tone(130,.8);
+ }catch(error){showIssue(error)}
+ finally{lockUI(false);if(!active.finished)review()}
+};
+// @part ENTRY
+async function startMode(mode){
+ if(busy)return;
+ if(!window.isSecureContext || location.protocol==='file:'){
+  return modal(t('線上計分','Online scoring'),el('p',t('請從遊戲網站開啟線上計分版。離線遊玩請用原版 HTML。','Open the online edition on its website. Use the original HTML for offline play.')))
+ }
+ if(!stored)return modal(t('無法存檔','Storage unavailable'),el('p',t('請允許此網站儲存進度後重新整理，避免遺失局號。','Allow site storage and reload before starting a scored run.')));
+ const previous=pending(mode)?runs[mode]:null;
+ const key=rootKey+'.starting.'+mode;
+ lockUI(true);
+ try{
+  // Persist the capability before sending so a lost start response can be retried.
+  let draft=previous||JSON.parse(localStorage.getItem(key)||'null');
+  if(!draft){
+   const player=$('#player').value.trim();
+   if(!player||/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u.test(player)){$('#player').disabled=false;$('#player').focus();notice(t('請填寫有效的參賽暱稱。','Enter a valid nickname to start.'));return}
+   draft={player,token:nonce(32)};
+   localStorage.setItem(key,JSON.stringify(draft));
+  }
+  const {player,token}=draft;
+  const r=await send('start',token,{game:'NF1',edition:letterEdition,mode,player});
+  if((previous && r.id!==previous.id)||r.mode!==mode||!Object.hasOwn(deckById,r.book))throw Error();
+  clockOffset=r.serverNow-Date.now();
+  active=runs[mode]=previous||{mode,player,token,book:r.book,id:r.id,tab:0,holder:-1,truth:[],order:'',bad:-1,moves:[],letter:'',failed:false};
+  Object.assign(active,{start:r.started,finished:r.finished||0,tries:r.attempts});
+  if(mode==='chat')drafts.clear();
+  $('#gridnotes').open=false;
+  if(r.finished)seal(r);else{persist();lockUI(false);enter()}
+  if(stored)localStorage.removeItem(key);
+ }catch(error){if(error===400)localStorage.removeItem(key);showIssue(error)}
+ finally{lockUI(false)}
+}
+// @part FINAL
+$('#new').onclick=()=>{
+ const pick=mode=>confirmDialog(t('放棄這一局？','Abandon this run?'),
+   runs[mode].id+t(' 將無法續玩。裁判仍保留未交卷紀錄。',' will no longer be resumable. The referee keeps the unfinished record.'),
+   t('放棄本局','Abandon run'),'confirmNew',()=>{runs[mode]=null;persist();home()});
+ const choices=Object.keys(runs).filter(pending);
+ if(choices.length===1)return pick(choices[0]);
+ const pair=el('div',null,'pair');
+ for(const mode of choices)pair.append(button(modeName(mode),()=>{panel.close();pick(mode)}));
+ modal(t('選擇要放棄的模式','Select a run to abandon'),pair);
+};
+$('#finalize').onclick=()=>{
+ if(!active.letter||active.finished||busy)return;
+ confirmDialog(t('正式交卷？','Submit this report?'),
+   t('兩行回報將交給裁判。收件後不能改交，勝負由主持人公布。','Both lines will be sent to the referee. This locks the run. The host announces the result.'),
+   t('確認送出','Confirm submission'),'confirmFinal',async()=>{
+    if(busy||!active.letter||active.finished)return;
+    lockUI(true);
+    try{
+     const r=await send('submit',active.token,{id:active.id,request:active.openId,report:record().text});
+     if(r.id!==active.id)throw Error();
+     seal(r);
+    }catch(error){
+     if(error===422){active.letter='';persist();review()}
+     showIssue(error)
+    }finally{lockUI(false)}
+   })
+};
+function record(){return {mode:active.mode,id:active.id,player:active.player,receipt:active.receipt,text:heading(active)+'\n'+active.letter,elapsed:Math.max(0,active.finished-active.start),tries:active.tries,finished:active.finished}}
+function statline(r){return [r.player,modeName(r.mode),duration(r.elapsed),t('解封嘗試 ','Attempts ')+r.tries,r.receipt].join(' · ')}
+// @part LABELS
+ write('#stamp',t('已收件','RECEIVED')+' · '+r.receipt);write('#rtit',t('正式回報','Final report'));
+ write('#rdesc',t('裁判已封存本局，請保留收據。勝負由主持人公布。','Your run is sealed. Keep this receipt. The host announces the result.'));
