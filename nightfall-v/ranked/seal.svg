@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 68">
+ <defs>
+  <radialGradient id="silk" cx=".5" cy=".57" r=".6">
+   <stop stop-color="#ffeac4"/><stop offset=".28" stop-color="#fdb969"/>
+   <stop offset=".58" stop-color="#ce5e34"/><stop offset="1" stop-color="#682532"/>
+  </radialGradient>
+  <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1">
+   <stop stop-color="#fff0be"/><stop offset=".48" stop-color="#ffd383"/><stop offset="1" stop-color="#b28150"/>
+  </linearGradient>
+ </defs>
+ <g stroke="url(#gold)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7" fill="#171e2c">
+  <path d="M22 9q5-15 10 0M17 8h20v6H17z"/>
+  <path d="M17 12 7 19v19l10 9h20l10-9V19l-10-7Z" fill="url(#silk)"/>
+  <path d="M23 13 17 22v19l6 6m8-34 6 9v19l-6 6M7 19l10 3h20l10-3M7 38l10 3h20l10-3" stroke="#803b24" stroke-width="1.35" fill="none"/>
+  <path d="M27 9Q13 17 2 14q6 7 25 4 19 3 25-4-11 3-25-5ZM17 46h20v4H17Z"/>
+  <path d="m27 50 3 4-3 4-3-4zM27 58v8m-2-7-1 5m5-5 1 5"/>
+ </g>
+ <path d="m27 24 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff1c1"/>
+</svg>
