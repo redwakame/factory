@@ -146,6 +146,11 @@
     const { id, mm, gloss, kind } = item;
     return { id, mm, gloss, kind, sold: item.sold === true, value: appraise(id, mm, gloss) };
   }
+  function creditRescue(state, pearl) {
+    if (pearl?.kind !== 'relief' || pearl.sold) return;
+    state.coins += pearl.value;
+    pearl.sold = true;
+  }
   function restore(raw) {
     const s = initial();
     if (!raw || typeof raw !== 'object') return s;
@@ -160,6 +165,8 @@
       if (p?.id === id) s.collection[id] = p;
     }
     s.last = restorePearl(raw.last);
+    // Older saves could leave a free rescue unsold. Settle it once on restore.
+    creditRescue(s, s.last);
     return s;
   }
 
@@ -186,12 +193,18 @@
     if (!pearl) return null;
     if (kind === 'daily') state.daily = date;
     state.coins -= prices[kind];
-    state.count++;
+
     const best = state.collection[pearl.id];
     if (!best || pearl.value > best.value) state.collection[pearl.id] = { ...pearl };
     // Gifts are display pieces. Reopening an old link cannot mint coins or
     // overwrite a still-sellable pearl from the recipient's own session.
-    if (kind !== 'gift') state.last = pearl;
+    if (kind !== 'gift') {
+      state.count++;
+      state.last = pearl;
+      // Apply the rescue in the same operation as the draw, even if the
+      // animation is skipped or the tab is closed before the result appears.
+      creditRescue(state, pearl);
+    }
     save(state);
     return pearl;
   }

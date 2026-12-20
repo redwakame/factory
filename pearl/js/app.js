@@ -26,6 +26,8 @@
     unlocked: ['首次收藏', 'New discovery'], kept: ['已收進珠寶盒', 'In your collection'],
     saved: ['已入帳，圖鑑照樣保留。', 'Coins added. Your collection stays intact.'],
     sale: ['下一次開蚌前可賣出，售出仍保留圖鑑。', 'Sell before your next dive. Your collection keeps a copy.'],
+    rescued: ['低保蚌已自動換成貝幣，珍珠仍保留在圖鑑。', 'Your rescue pearl was sold automatically. It stays in your collection.'],
+    paid: ['已入帳', 'Credited'],
     display: ['禮物珍珠已收藏，僅供珍藏。', 'A keepsake for your collection. Gifts can’t be sold.'],
     albumTitle: ['天鵝絨珠寶盒', 'My velvet jewel box'], albumCard: ['珠寶盒圖卡', 'Album card'],
     albumHelp: ['輕點珍珠查看鑑定卡。每種保留估價最高的一顆。', 'Tap a pearl for its appraisal. Each slot holds your most valuable find of that kind.'],
@@ -40,7 +42,7 @@
     download: ['下載 PNG', 'Save PNG'], share: ['分享圖卡', 'Share image'],
     longPress: ['也可以長按圖片儲存。', 'You can also hold the image to save it.'],
     close: ['關閉', 'Close'], rules: ['玩法與機率', 'How to play & odds'],
-    earn: ['每次撬開一顆蚌。選淺海蚌再賣珠，穩賺貝幣。剩不到 10 枚就有免費低保蚌。每日潮汐蚌依裝置日期，午夜刷新。', 'Open one shell at a time. Sell a pearl from the shallows for a guaranteed profit. Below 10 coins, a free rescue shell appears. The daily shell resets at local midnight.'],
+    earn: ['每次撬開一顆蚌。選淺海蚌再賣珠，穩賺貝幣。剩不到 10 枚時可開免費低保蚌，開出的珍珠會自動換成貝幣。每日潮汐蚌依裝置日期，午夜刷新。', 'Open one shell at a time. Sell a pearl from the shallows for a guaranteed profit. Below 10 coins, open a free rescue shell. Its pearl sells automatically. The daily shell resets at local midnight.'],
     chance: ['淺海、珊瑚、深海的稀有珠機率依序為 8%、30%、60%，傳說珠為 0.2%、0.5%、2%。每種蚌都有 0.1% 的機會出現極光傳說珠，已計入傳說機率。', 'Shallows, coral and deep sea shells have 8%, 30% and 60% odds of a rare pearl, and 0.2%, 0.5% and 2% odds of a legendary. Every shell has a 0.1% chance of an Aurora, included in the legendary odds.'],
     festivals: ['節慶珠在 12/24 至 1/6、1/20 至 2/20 出現，禮物蚌除外。錯過時，非節慶月份的 15 日也可以試試每日蚌。', 'Find festive pearls Dec 24–Jan 6 and Jan 20–Feb 20, except in gifts. Missed one? Try the daily shell on the 15th outside the festive windows.'],
     storage: ['進度只存在此瀏覽器。若無法儲存，重整後進度會消失。貝幣只供遊戲使用。', 'Progress stays in this browser. If storage is blocked, it lasts until you reload. Coins have no cash value.']
@@ -236,9 +238,11 @@
     show('returnGift', !!incoming);
     show('sell', !incoming);
     $('sell').disabled = current.sold;
-    text('sell', current.sold ? t('sold') : t('sell') + ' +' + current.value);
+    const rescued = current.kind === 'relief';
+    text('sell', rescued ? t('paid') + ' +' + current.value :
+      current.sold ? t('sold') : t('sell') + ' +' + current.value);
     text('next', t(incoming ? 'own' : 'next'));
-    text('saleHint', t(incoming ? 'display' : current.sold ? 'saved' : 'sale'));
+    text('saleHint', t(incoming ? 'display' : rescued ? 'rescued' : current.sold ? 'saved' : 'sale'));
     const size = $('mm').textContent, name = local(gem.name);
     post('xResult', en()
       ? 'I found ' + name + ' (' + size + ') in Pearl Crack! What’s hiding in your shell?'
@@ -392,8 +396,10 @@
     show('previous', !incoming && !current && !!state.last);
     $('open').disabled = $('shell').disabled = !!current;
     const action = opening ? 'working' : incoming ? 'receive' : relief ? 'relief' : 'open';
-    $('open').querySelector('span').textContent = t(action);
-    $('shell').setAttribute('aria-label', done ? local(E.catalog[current.id].name) : t(action));
+    const actionLabel = action === 'open'
+      ? t(action) + ' · ' + E.prices[kind] + (en() ? ' coins' : ' 貝幣') : t(action);
+    $('open').querySelector('span').textContent = actionLabel;
+    $('shell').setAttribute('aria-label', done ? local(E.catalog[current.id].name) : actionLabel);
     for (const id of shells) {
       $(id).setAttribute('aria-pressed', String(id === selected));
       $(id).disabled = opening || E.prices[id] > state.coins;

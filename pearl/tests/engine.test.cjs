@@ -108,7 +108,10 @@ test('selling once preserves the best appraisal, and a free shell restores buyin
   assert.equal(s.coins, 0);
   assert.equal(game.open(s, 'shallow'), null);
   const p = game.open(s, 'relief');
-  assert.ok(game.sell(s));
+  assert.ok(p.sold);
+  assert.equal(game.sell(s), false);
+  assert.equal(game.open(s, 'relief'), null);
+  assert.equal(game.open(game.load(), 'relief'), null);
   assert.ok(s.coins >= game.prices.shallow);
   assert.equal(s.coins, p.value);
   assert.ok(s.collection[p.id].value >= p.value);
@@ -152,7 +155,7 @@ test('the same wrapped gift works across dates and cannot replace a sellable pea
   assert.deepEqual(gift, game.open(s, 'gift', { ...offered, date: '2026-12-31' }));
   assert.ok(s.collection[gift.id]);
   assert.equal(s.last, mine);
-  assert.equal(s.count, 3);
+  assert.equal(s.count, 1);
   assert.equal(s.coins, 110);
   assert.ok(game.sell(s));
   assert.equal(s.coins, 110 + mine.value);
@@ -169,4 +172,44 @@ test('unavailable and damaged storage cannot block an offline session', t => {
   global.localStorage.setItem = () => { throw new Error('Storage unavailable'); };
   assert.ok(game.open(s, 'deep'));
   assert.deepEqual(game.load(), s);
+});
+
+
+test('rescue settles once at every low balance and the next regular shell costs coins', t => {
+  const game = session(t);
+  for (let balance = 0; balance < game.prices.shallow; balance++) {
+    const s = game.load();
+    s.coins = balance;
+    const before = s.count;
+    const rescue = game.open(s, 'relief', { date, seed: 'rescue' + balance });
+    const reloaded = game.load();
+    assert.equal(reloaded.coins, balance + rescue.value);
+    assert.equal(reloaded.count, before + 1);
+    assert.equal(game.open(reloaded, 'relief'), null);
+    assert.equal(game.sell(reloaded), false);
+    assert.ok(game.open(reloaded, 'shallow'));
+    assert.equal(game.load().coins, balance + rescue.value - game.prices.shallow);
+  }
+});
+
+test('an unsold rescue from the previous version survives a reload without double credit', t => {
+  const last = E.draw('relief', {date, seed:'old'});
+  const game = session(t, JSON.stringify({ coins: 2, last, collection: { [last.id]: last } }));
+  const s = game.load();
+  assert.equal(s.coins, 2 + last.value);
+  assert.ok(s.collection[last.id]);
+  assert.equal(game.sell(s), false);
+  assert.equal(game.open(s, 'relief'), null);
+  game.save(s);
+  assert.deepEqual(game.load(), s);
+});
+
+test('regular pearls can be sold once, including after a gift is opened', t => {
+  const game = session(t);
+  const s = game.load();
+  const p = game.open(s, 'shallow', {date});
+  game.open(s, 'gift', {seed: 'Friend12'});
+  assert.equal(game.sell(s), true);
+  assert.equal(game.sell(game.load()), false);
+  assert.equal(game.load().coins, 110 + p.value);
 });
