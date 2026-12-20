@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW" data-recipient="host" data-start-lang="zh"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TU4u+F3ZD5prU00yoHE8brssVO/K6vD7jfc4c1soj98='; style-src 'unsafe-inline'; img-src data: 'self'; connect-src https://nightfall-judge.redwakame616.workers.dev; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JHtKAnYo0xRiyeDM3p0lA5eJ9Qc38u4pgkNVxbMLbR0='; style-src 'unsafe-inline'; img-src data: 'self'; connect-src https://nightfall-judge.redwakame616.workers.dev; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
 <meta name="theme-color" content="#090e24"><meta name="referrer" content="no-referrer">
 <title>夜幕堡壘 I · Nightfall Fortress</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNDggNTQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgc3Ryb2tlPSIjZWZjZThiIiBmaWxsPSJub25lIj48cGF0aCBkPSJNMyAxMFExNiA5IDI0IDJxOSA3IDIxIDh2MTZxMCAxNC0yMSAyNlEzIDQwIDMgMjZaIiBzdHJva2Utd2lkdGg9IjEuNyIvPjxwYXRoIGQ9Ik03IDE0djEycTAgMTIgMTcgMjIgMTctMTAgMTctMjJWMTQiIHN0cm9rZS13aWR0aD0iLjgiLz48L2c+PGcgZmlsbD0iI2ZmZGU5ZCI+PHBhdGggZD0iTTExIDE5di01aDJ2Mmgzdi0yaDJ2NWwtMSAxdjlsMy0yVjE0aC0xbDUtNyA1IDdoLTF2MTNsMyAydi05bC0xLTF2LTVoMnYyaDN2LTJoMnY1bC0xIDF2MTJsMSA0aC05di01bC00LTQtNCA0djVoLTlsMS00VjIwWiIvPjxwYXRoIGZpbGw9IiMxNzIxNDEiIGQ9Ik0yMyAxN2gydjZoLTJ6Ii8+PHBhdGggZD0ibTI0IDM2IDIgNC0yIDMtMi0zeiIvPjwvZz48L3N2Zz4K">
@@ -1998,8 +1998,8 @@ localize();
     },
     {
       level: 2, path:'palace',
-      zh: ['長明宮', '雪落之前，宮裡的長明燈熄了。值房有人剛要換班，街上還有幾家小店沒關。', '人物與場景', '城中走訪', '可重訪街巷'],
-      en: ['The Everlit Palace', 'The palace flame went out just before the snow. The watch is changing shifts. A few shops are still open.', 'People and places', 'Explore the city', 'Retrace your steps']
+      zh: ['長明宮', '大雪前夜，有人熄了長明燈。通過十二個值房，趕在封宮前重新掌燈。', '人物與場景', '宮廷懸案', '敘事推理'],
+      en: ['The Everlit Palace', 'On the eve of the great snow, someone put out the Everlit Flame. Pass through twelve chambers and light it again before the palace gates close.', 'People and places', 'Palace intrigue', 'Narrative reasoning']
     },
     {
       level: 2, path:'gallery',
@@ -2036,6 +2036,38 @@ localize();
     });
     if (panel.open) show(current);
   }
+  // Each edition ships independently. Keep the original link if the corresponding
+  // on-site player artwork has not shipped. Never send saved data or credentials.
+  const available = new Set();
+  const loading = new Set();
+  function enhanced(index, game) {
+    if (index < 2 || index > 5) return;
+    const folder = '../../nightfall-' + names[index].toLowerCase() + '/ranked/';
+    if (available.has(index)) {
+      const link = $('nf-open');
+      const original = document.createElement('a');
+      original.href = 'https://fortress.muse-ai.cv/' + game.path + '/';
+      original.target = '_blank';
+      original.rel = 'noopener noreferrer';
+      original.textContent = t('受邀原版','Original by invitation');
+      original.style.color = 'inherit';
+      link.href = folder + '?lang=' + t('zh','en');
+      link.removeAttribute('target');
+      set('nf-open-text', t('開始雙語版','Open bilingual edition'));
+      set('nf-requires', t('繁中與英文，免邀請，線上計分。 ','English and Traditional Chinese. No invitation. Online scoring. '));
+      $('nf-requires').append(original);
+    } else if (!loading.has(index)) {
+      const icon = new Image();
+      icon.referrerPolicy = 'no-referrer';
+      loading.add(index);
+      icon.onload = () => {
+        available.add(index);
+        if (current === index && panel.open) show(index);
+      };
+      icon.onerror = () => loading.delete(index);
+      icon.src = folder + (index === 5 ? 'mist.svg' : 'seal.svg');
+    }
+  }
   function show(index) {
     current=index;
     const game = list[index];
@@ -2061,6 +2093,7 @@ localize();
       link.target = '_blank';
       set('nf-open-text', t('查看原版入口','Visit original site'));
       set('nf-requires', t('將另開 fortress.muse-ai.cv。繁體中文原版需邀請，請另行確認權限。','Opens fortress.muse-ai.cv in a new tab. Traditional Chinese only, by invitation. Check permissions separately.'));
+      enhanced(index, game);
     } else if (game.enhanced) {
       link.href = game.enhanced + '?lang=' + t('zh','en');
       link.removeAttribute('target');
