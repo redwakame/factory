@@ -465,6 +465,11 @@
     const accent = japan ? '#d92c4b' : egypt ? '#126392' : '#087957';
     const emblem = japan ? sakura(0,0,1.15,'#ffb4c4',gilt,'#a11f4a') :
       egypt ? jewel(0,0,0,.88) : sparkle(0,0,.90);
+    if (event === 'summon') {
+      return path('M-9 -12H9V12H-9Z',gilt) + paint('M-7 -10H7V10H-7Z','#205170') +
+        path('M-5 -2C-5 -9 5 -9 5 -2Q5 2 2 3Q2 5 6 5Q-5 9 -5 -2Z','#89ede1',ink,1) +
+        oval(-2,-2,1,1.4,ink) + oval(2,-2,1,1.4,ink) + sparkle(8,-11,.92);
+    }
     if (event === 'chance') {
       // A choice of two cards.
       const card = path('M-8 -11H8V11H-8Z',accent) +
@@ -538,6 +543,12 @@
     const right = (...args) => arm(id,place,true,...args);
     const prop = keepsake(place,event);
     switch (event) {
+      case 'summon':
+        return left(16,54,20,72,true) + right(84,58,79,71) +
+          group(86,49,-9,1,prop) + hand(id,83,59);
+      case 'summoned':
+        return left(43,73,29,77) + right(88,43,81,62,true) +
+          line('M92 31L95 25M82 30V24',bronze,2.3);
       case 'shield':
       case 'chance':
         return left(44,66,27,76) + right(80,76,80,71) +
@@ -693,6 +704,18 @@
       ['巴黎新地標，本喵的貓跳台。','Paris’s newest landmark? My cat tree.'],
       ['飯店升地標，成本零元！','One hotel, one landmark, zero cost!'],
       ['我的午睡地點變地標了！','My napping spot’s a landmark!']
+    ],
+    summon: [
+      ['鈴鐺一響，神靈就跟我跑！','Jingle, jingle! Come run with me!'],
+      ['本喵的窗台還有一個位子。','Room for one more on my windowsill.'],
+      ['鐵塔亮燈了，跟我走吧！','The tower’s all lit up. Follow me!'],
+      ['可麗餅分你一半，一起走吧。','Come along! I’ll split my crêpe.']
+    ],
+    summoned: [
+      ['欸！雪地裡只剩我的腳印？','Hey! Just my paw prints in the snow?'],
+      ['喵？說好一起窩壁爐邊的！','But I saved you a spot by the fire!'],
+      ['神靈也有聖誕假期？','Spirits get Christmas off?'],
+      ['我才剛倒好兩杯熱可可。','I just poured two hot chocolates.']
     ],
     transfer: [
       ['接好！我叼了隻倒楣鬼來！','Catch! I fetched you a Jinx!'],
@@ -877,6 +900,18 @@
       ['守護神，帶了泥磚嗎？','Got the mud bricks, Keeper?'],
       ['守護神，蓋好再叫我。','Wake me when it’s done, Keeper.']
     ],
+    summon: [
+      ['神靈，來比賽滑沙！','Hey, spirit! Race you down the dune!'],
+      ['神靈，來屋頂吹涼風吧。','Join me on the roof for a breeze.'],
+      ['商隊要出發了，還缺個嚮導！','My caravan needs a guide!'],
+      ['神靈，來樹蔭下吃椰棗。','Join me for dates in the shade!']
+    ],
+    summoned: [
+      ['汪？沙丘上那個是海市蜃樓？','Was that a mirage on the dune?'],
+      ['連神靈都比本喵溜得快！','Even spirits sneak off faster than me!'],
+      ['兩張駱駝票，現在怎麼辦？','What do I do with two camel tickets?'],
+      ['只剩我跟獅身人面像了。','Just me and the Sphinx now.']
+    ],
     transfer: [
       ['倒楣鬼快遞，駱駝到府！','Jinx delivery by camel!'],
       ['倒楣鬼換個屋頂曬太陽吧。','Jinx needs a sunnier rooftop.'],
@@ -1039,7 +1074,7 @@
     flight: [
       ['追著櫻花飛，耳朵借我當翅膀！','Ears up! Flying with the petals!'],
       ['飛過京都的屋瓦，真美。','Kyoto’s tiled roofs look lovely below.'],
-      ['這條捷徑連新幹線也追不上。','Faster than the bullet train!'],
+      ['這趟航班連新幹線也追不上。','Even the bullet train can’t catch this flight!'],
       ['睡醒就能到，這張票真好。','A ticket straight to nap time.']
     ],
     gift: [
@@ -1059,6 +1094,18 @@
       ['守護神看家，我去看夜櫻。','Keeper’s home. Off to see the blooms!'],
       ['看來守護神也喜歡町家。','The Keeper likes townhouses too.'],
       ['守護神來了，我去泡溫泉。','The Keeper’s here. Time for a hot spring.']
+    ],
+    summon: [
+      ['神靈，賞櫻的位子我占好啦！','I saved us a spot under the blossoms!'],
+      ['神靈，跟本喵去看夜櫻。','Come see the cherry blossoms by moonlight.'],
+      ['鳥居這邊！我帶路。','Over here by the shrine gate!'],
+      ['帶了兩顆飯糰，缺個旅伴。','Two rice balls, one spare seat!']
+    ],
+    summoned: [
+      ['等等！賞櫻墊還沒收啊！','Wait! Help me fold the picnic mat!'],
+      ['咦？只剩櫻花陪本喵了。','Just the petals to keep me company.'],
+      ['神靈比特快車還準時走！','Right on time, just like the express!'],
+      ['多一份糰子？那我就不客氣了。','Extra dumplings? Don’t mind if I do.']
     ],
     transfer: [
       ['倒楣鬼搭上你的特快車囉！','Jinx is on your express train!'],

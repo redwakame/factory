@@ -13,8 +13,8 @@
       musicInfo:['兩首原創配樂輪播，左岸搖擺與星街圓舞曲。','Two original tracks alternate, Left Bank Swing and Starlight Waltz.']
     },
     {
-      route:['金字塔沙道','Desert pass'],
-      tip:['抄近路，一步跨過四格','Skip four spaces at a fork'],
+      route:['金字塔環線','Pyramid loop'],
+      tip:['沿階梯環繞金字塔','Follow the terraced desert trail'],
       rules:Egypt, city:['埃及','Egypt'], theme:['金字塔篇','Pyramids'], name:['埃及金字塔篇','Pyramids of Egypt'],
       gallery:'Egyptian landmarks', scenery:egyptScenery, badge:'pyramids', symbol:'pyramids', weather:['沙塵暴','Sandstorm'],
       guide:['穿亞麻衫、戴藍金項圈的黃金獵犬就是你！','You’re Goldie in linen with a blue and gold collar!'],
@@ -23,7 +23,7 @@
     },
     {
       route:['櫻花電車','Sakura line'],
-      tip:['經過車站，可提早下車','Hop off early at a station'],
+      tip:['沿雙環鐵道走訪四座車站','Visit four stations on the twin loops'],
       rules:Japan, city:['日本','Japan'], theme:['櫻花篇','Sakura'], name:['日本櫻花篇','Cherry Blossoms in Japan'],
       gallery:'Japanese landmarks', scenery:japanScenery, badge:'fuji', symbol:'sakura', weather:['櫻吹雪','Petal flurry'],
       guide:['穿著靛藍櫻花和服的黃金獵犬就是你！','You’re Goldie in the indigo cherry blossom kimono!'],
@@ -72,7 +72,7 @@
   const menu=[['bag','道具','Items'],['home','地產','Lots'],['map','地圖','Map'],
     ['coin','帳本','Ledger'],['book','手冊','Guide']];
   const mood={chance:'laugh',fate:'shock',barrier:'smug',blocked:'shock',taxi:'happy',sweep:'angry',bail:'happy',
-    keeper:'happy',upgrade:'laugh',transfer:'smug',receive:'shock',landmark:'happy',
+    keeper:'happy',upgrade:'laugh',transfer:'smug',receive:'shock',landmark:'happy',summon:'happy',summoned:'shock',
     swap:'happy',swapped:'smug',steal:'laugh',stolen:'angry',fizzle:'cry',
     shield:'smug',reverse:'laugh',flight:'happy',gift:'happy',luck:'laugh',jinx:'cry',
     jail:'shock',rent:'smug',fee:'cry',build:'happy',buy:'happy',release:'happy',redlight:'shock'};
@@ -149,6 +149,7 @@
     mystery:['停在這格才翻牌，獲得 '+euro(360)+' 紅包或一件隨機道具。全場只有一張，沒人領就原地保留。','Land here to reveal '+euro(360)+' or one random item. This is the only card on the street. It stays here until claimed.']
   };}
   const itemHelp={
+    summon:['選一位路上或對手身邊的神靈，立即換成你的夥伴。','Call a spirit from the road or a rival to replace your companion.'],
     swap:['挑一件自己的道具，跟對手換另一種。','Trade one of your items for a different item from a rival.'],
     steal:['指定一名對手，搶走一件你選的道具。','Pick a rival and snatch one item of your choice.'],
     transfer:['把倒楣鬼送給對手，換回對方的神靈。雙方保留剩餘回合，換回的神靈本回合就生效。對手沒有神靈時，只送出倒楣鬼。','Give Jinx to a rival and take their spirit, if any. Both keep their remaining turns. Your new spirit is active this turn.'],
@@ -238,15 +239,14 @@
       text('先擲骰走到或經過第 21 格，再走回起點領 '+amount+'。順逆向皆可。','Roll to or past #21, then return to Start for '+amount+' in either direction.');
   }
   function routeGuide(){
-    const {shortcuts,stations}=destination.rules;
-    const list=places=>places.map(i=>'#'+(i+1)).join(' · ');
-    if(shortcuts.length){
-      const gates=shortcuts.map(([a,b])=>'#'+(a+1)+' ↔ #'+(b+1)).join(' ／ ');
-      return text('金色沙道 '+gates+'。岔口還有步數時，能用一步跨過中間四格，剩下的照走。跳過的格子不收費，也不觸發路障或事件。',
-        'Golden passes '+gates+'. With steps left at a fork, take the pass in one step and keep moving. The four spaces you skip cost no tolls and trigger no blocks or events.');
+    const {chapter,stations}=destination.rules;
+    if(chapter==='egypt')return text('沿金字塔階梯逐格前進。順走或逆走，都會經過開羅、吉薩、路克索和亞斯文。',
+      'Follow the terraced loop one space at a time. Both directions take you through Cairo, Giza, Luxor and Aswan.');
+    if(stations.length){
+      const list=stations.map(i=>'#'+(i+1)).join(' · ');
+      return text('電車站 '+list+'。沿鐵道逐格前進，剛好停在車站時，照常買地、升級或付租。',
+        'Stations at '+list+'. Follow the tracks one space at a time. Land on a station to buy, upgrade or pay rent as usual.');
     }
-    if(stations.length)return text('電車站 '+list(stations)+'。擲骰後可在沿途第一站下車，放棄剩下的步數。下車照常買地、升級或付租。',
-      'Stops at '+list(stations)+'. Get off at the first station on your route and forfeit the remaining steps. Buy, upgrade or pay rent as usual.');
     return text('巴黎只有一條環線。把地標蓋在對手必經的路上，路過也能收費。','Paris has a single loop. Build landmarks where rivals have to pass to collect tolls.');
   }
   function rules(){
@@ -259,13 +259,15 @@
       para(text('三級建築下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
        'Land on your level 3 property again to make it a crowned landmark for free. Rivals passing it pay the level 3 rent. Landing there costs triple instead. Other lots only charge for landing.'))+
       para(text('機會在第 '+deckNumber('chance')+' 格，命運在第 '+deckNumber('fate')+' 格。點棋盤上的定位鈕就能找到。停在神靈腳下，牠會取代你原本的神靈，跟著你接下來的三回合。路過不觸發。',
-       'Find Chance on #'+deckNumber('chance')+' and Fate on #'+deckNumber('fate')+'. Tap a map shortcut to locate a space. Land on a spirit to take it along for your next three turns, replacing any current companion. Passing by has no effect.'))+
+       'Find Chance on #'+deckNumber('chance')+' and Fate on #'+deckNumber('fate')+'. Tap a map pin to locate a space. Land on a spirit to take it along for your next three turns, replacing any current companion. Passing by has no effect.'))+
       para(text('每局神靈隨機出現，路上和已附身的合計最多兩位。每兩輪換位，放路障就能留住牠，先停到的人先接走。',
        'Spirits start in random spots. At most two are in play, including companions. Street spirits move every two rounds. A roadblock holds one in place for whoever lands there first.'))+
       para(text('四人走完算一輪。路上只有一張驚喜卡，停在那格才翻牌，紅包 '+euro(360)+' 或隨機道具一件。沒人領就留在原地，有人領走才在下一輪補一張。',
        'One round is a turn for each active player. Land on the mystery card for '+euro(360)+' or a random item. It stays put until claimed. A new card appears next round only if someone took it.'))+
       '<details><summary>'+text('查看三位神靈的效果','Reveal all three spirits')+'</summary>'+
       banner('keeper',labels.keeper[lang])+banner('luck',labels.luck[lang])+banner('jinx',labels.jinx[lang])+'</details>'+
+      para(text('選新手開局時，你的每種一般道具多一件，另有 3 張請神卡。路上的神靈跟你 3 回合，從對手請來的保留剩餘回合，都從當回合算起。原本的神靈會離開。切換難度不補發。',
+        'Start on Beginner for one extra of each regular item and three Spirit Calls. Call a street spirit for three turns or take a rival’s spirit for its remaining turns, counting this turn. Your old companion leaves. Switching modes won’t deal more items.'))+
       para(text('紅底金框是你的地，藍貓、綠狐、紫熊是對手。按地權看租金，點頭像查狀態，拖曳地圖探索，按 ◎ 回到角色。',
        'Your lots are red with gold trim. Blue, green and purple belong to the cat, fox and panda. Tap Owners for rent, portraits for status. Drag the map and tap ◎ to recenter.'))+
       para(text('擲骰前能連用多件道具，同一種也可以。想蓋房可用遙控雙骰，或在自己土地放路障。路障擋下第一個經過的人。機會二選一，命運直接揭曉。',
@@ -394,14 +396,18 @@
   }
   function itemList(store){
     const p=game.players[0];
-    return Object.keys(prices).map(k=>{
-      const cost=game.shopPrice(k),passive=['shield','bail'].includes(k);
+    const items=Object.keys(prices);
+    if(!store&&game.easy)items.unshift('summon');
+    return items.map(k=>{
+      const cost=store?game.shopPrice(k):0,passive=['shield','bail'].includes(k);
       const valid=game.canUse(k)&&(k!=='sweep'||p.spirit?.kind==='jinx'||game.obstacles().length)
         &&(k!=='transfer'||p.spirit?.kind==='jinx')
         &&(!['swap','steal'].includes(k)||game.players.some(q=>game.trades(k,q.id).length));
       const key=store?'shop-'+k:'use-'+k;
       return '<div class="row">'+icon(k)+'<div><b>'+effectNames[k][lang]+' × '+p[k]+'</b><br>'+
-        itemHelp[k][lang]+(!store&&game.misfires.has(k)?
+        itemHelp[k][lang]+(k==='summon'&&p.summon&&!p.jail&&!valid?
+          '<strong>'+text(' 目前沒有可請的神靈。',' No spirits available right now.')+'</strong>':'')+
+        (!store&&game.misfires.has(k)?
           '<strong class="debit">'+text(' 本回合失效，下回合可再用。',' Blocked until your next turn.')+'</strong>':
           !store&&p.spirit?.kind==='jinx'&&['barrier','reverse','flight','gift','swap','steal'].includes(k)?
           '<strong class="debit">'+text(' 20% 機率失效，這類道具會保留到下回合。',' 20% misfire risk. If it fails, keep this item and try it next turn.')+'</strong>':'')+
@@ -460,7 +466,7 @@
       case 'tile':{
         const t=board[i],e=g.estate[i],road=g.road.get(i),block=g.blocks.get(i);
         let body=block!=null?card(icon('barrier'),g.players[block].name[lang]+text('設的路障','’s roadblock')):'';
-        if(destination.rules.stations.includes(i)||destination.rules.shortcuts.some(pair=>pair.includes(i)))body+=note(routeGuide());
+        if(destination.rules.stations.includes(i))body+=note(routeGuide());
         const visitor=g.walkers.get(i);
         if(visitor)body+=banner(visitor,labels[visitor][lang])+note(text('停在這格就附身三回合，路過不觸發。','Land here to gain this spirit for three turns. Passing by has no effect.'));
         if(g.pickup?.i===i)body+=banner('mystery',labels.mystery[lang]);
@@ -520,6 +526,25 @@
       '<div class="options recipients">'+options+'</div>'+
       button(give?'rival-swap-'+id:'use-'+key,text('上一步','Back')));
   }
+  function summonPanel(){
+    const current=game.active.spirit;
+    const choices=game.summonTargets().map(({kind,space,owner,left})=>{
+      const from=owner==null?text('路上第 '+(space+1)+' 格','Space '+(space+1)):
+        text(game.players[owner].name[0]+'身邊','With '+game.players[owner].name[1]);
+      const duration=text('含本回合共 '+left+' 回合',left===1?'This turn only':left+' turns including this one');
+      const effect={
+        luck:text('本回合租金減免 ','Rent discount this turn: ')+luckDiscount({spirit:{kind,left}})+'%',
+        keeper:text('買地或停回自己的地，免費升一級','One free level when you buy or revisit a lot'),
+        jinx:text('租金多付 40%，可搭配指定轉移卡','Pay 40% more rent. You can pass Jinx to a rival.')
+      }[kind];
+      return button('summon-'+kind,icon(kind)+'<span><b>'+labels[kind][lang]+'</b><br>'+from+' · '+duration+'<br>'+effect+'</span>');
+    });
+    return show(text('想請哪位神靈？','Who will join you?'),
+      note(text('選一位，消耗 1 張請神卡。','Choose one spirit to spend one Spirit Call.')+
+        (current?text(' 目前的'+labels[current.kind][0]+'會離開。',' Your current companion, '+labels[current.kind][1]+', will leave.') : ''))+
+      '<div class="options recipients summons">'+choices.join('')+'</div>'+
+      button('bag',text('返回道具箱','Back to items')));
+  }
   function selectItem(key){
     const g=game;
     if(key==='transfer')return show(text('把倒楣鬼送給誰？','Who gets Jinx?'),
@@ -532,17 +557,13 @@
     const taxi=key==='taxi',targets=g.targets(),ahead=g.ahead(12);
     const options=Array.from({length:taxi?11:12},(_,j)=>{
       const n=j+(taxi?2:1);
-      const index=taxi&&g.snow?Math.ceil(n/2)-1:n-1;
-      const i=ahead[index];
-      const block=taxi?ahead.slice(0,index).find(j=>g.blocks.has(j)):null;
-      const target=block??i;
+      const i=ahead[n-1];
+      const target=taxi?g.route(n).at(-1):i;
       const sign=g.blocks.has(target)?'barrier':g.road.get(target);
-      const alt=taxi?g.alternativePath(n):null;
-      const mark=(sign?icon(sign):'')+(alt?'<small class="alt-target">'+text('或','or')+' #'+(alt.path.at(-1)+1)+'</small>':'');
+      const mark=sign?icon(sign):'';
       return button((taxi?'taxi-':'apply-barrier-')+(taxi?n:i),'<b>'+n+'</b><span>'+place(target)+'</span>'+mark,taxi||targets.includes(i));
     }).join('');
     show(effectNames[key][lang],para(itemHelp[key][lang])+
-      (taxi&&destination.rules.chapter!=='paris'?note(text('有兩個落點時，選好點數後再決定走法。','If you see two stops, pick the dice first, then choose a route.')):'')+
       (g.backwards?note(text('↶ 依逆時針方向選格','↶ Choose a space counterclockwise')):'')+(taxi&&g.snow?note(destination.weather[lang]+text('中，步數減半後無條件進位。',' · Move half the total, rounded up.')):'')+
       '<div class="list choices">'+options+'</div>'+button('bag',text('返回道具箱','Back to items')));
   }
@@ -556,44 +577,14 @@
   }
   // This small rail diagram and the playable board use the same coordinates.
   function routeBadge(){
-    const {board:spaces,stations,shortcuts}=destination.rules;
+    const {board:spaces,stations}=destination.rules;
     const point=i=>spaces[i].x+','+spaces[i].y*.63;
     const w=Math.max(...spaces.map(t=>t.x));
-    const marks=[0,...stations,...shortcuts.flat()];
+    const marks=[0,...stations];
     return '<svg viewBox="-2 -11 '+(w+4)+' 22" aria-hidden="true">'+
       '<polygon points="'+spaces.map(t=>point(t.i)).join(' ')+'" fill="#273458" stroke="#fff5d9" stroke-linejoin="round" stroke-width="1.1"/>'+
-      shortcuts.map(([a,b])=>'<path d="M'+point(a)+' L'+point(b)+'" stroke="#ffc941" stroke-width="1.05"/>').join('')+
-      marks.map(i=>'<circle cx="'+spaces[i].x+'" cy="'+(spaces[i].y*.63)+'" r="1.2" fill="'+(i===0?'#52efb8':stations.length?'#ff7996':'#ffcd50')+'" stroke="#1c2041" stroke-width=".4"/>').join('')+
+      marks.map(i=>'<circle cx="'+spaces[i].x+'" cy="'+(spaces[i].y*.63)+'" r="1.2" fill="'+(i===0?'#52efb8':'#ff7996')+'" stroke="#1c2041" stroke-width=".4"/>').join('')+
       '</svg><span><b>'+destination.route[lang]+'</b> '+destination.tip[lang]+'</span>';
-  }
-  function tripDetails(path){
-    const g=game,i=path.at(-1),t=board[i],e=g.estate[i],details=[];
-    const hazard=path.find(j=>g.road.has(j));
-    if(hazard!=null)details.push('#'+(hazard+1)+' '+roads[g.road.get(hazard)][lang]);
-    if(g.blocks.has(i))details.push(text('路障攔停','Roadblock'));
-    if(t.price&&e.owner<0)details.push(text('地價 ','Lot ')+euro(t.price));
-    if(e.owner===g.turn)details.push(text('自己的地','Your lot'));
-    const {rent,passes}=g.quoteRoute(path);
-    if(rent||passes)details.push(text('預估租費 ','Est. rent ')+euro(rent));
-    if(passes)details.push(text('免租券 × ','Rent passes × ')+passes);
-    if(g.active.lapReady&&path.includes(0))details.push(text('起點 +','Start +')+euro(destination.rules.lapBonus));
-    return details.length?'<small>'+details.join(' · ')+'</small>':'';
-  }
-  let finishRoute;
-  function routePrompt(option){
-    const pass=option.kind==='shortcut';
-    const title=pass?text('要走沙道捷徑嗎？','Take the desert pass?'):text('要在哪裡下車？','Where will you get off?');
-    const hint=pass?
-      text('從第 '+(option.from+1)+' 格直達第 '+(option.to+1)+' 格，只用一步。','Go from #'+(option.from+1)+' to #'+(option.to+1)+' in one step.'):
-      text('提前下車會放棄剩下的步數。','Get off early and give up your remaining steps.');
-    const choice=(key,label,path)=>button('route-'+key,'<b>'+label+'</b><span>'+place(path.at(-1))+'</span>'+tripDetails(path));
-    const main=pass?text('走大路','Main road'):text('繼續搭車','Stay on board');
-    const alt=pass?text('抄近路','Desert pass'):text('這站下車','Get off here');
-    const hazard=[...game.path,...option.path].some(i=>game.road.has(i));
-    show(title,'<div class="trip-dice">'+game.dice.map(die).join('')+'<span>'+hint+'</span></div>'+
-      '<div class="trip-choices">'+choice('main',main,game.path)+choice('alt',alt,option.path)+'</div>'+
-      (hazard?note(text('途中有紅燈或施工，落點和租費可能改變。','A light or roadworks could change the stop and the cost.')):''),true);
-    return new Promise(resolve=>{finishRoute=resolve;});
   }
   let finishRoad,turnMark=0;
   function roadPrompt(){
@@ -665,7 +656,7 @@
       if(!mood[k]){await pause(270);continue;}
       const face=$('speech');
       if(e.target!=null){
-        const reply={transfer:'receive',swap:'swapped',steal:'stolen'}[k];
+        const reply={transfer:'receive',swap:'swapped',steal:'stolen',summon:'summoned'}[k];
         const dialogue=sticker(p,k)+sticker(game.players[e.target],reply);
         if(!game.turn){
           show(effectNames[k][lang],'<div class="exchange">'+dialogue+'</div>'+note(textLine)+
@@ -699,7 +690,7 @@
     map.escorting=escort;
     if(reduce.matches)await wait(100);
     else{
-      // Give the long desert arc more screen time without adding dice steps.
+      // Keep motion smooth across the longer edges of each circuit.
       const times=[0];
       const beat=Math.min(1160,180+points.length*84)/(points.length-1);
       for(let i=1;i<points.length;i++){
@@ -744,16 +735,6 @@
     const f=$('flight');
     f.innerHTML=mascot(p.id,true)+g.dice.map(die).join('')+'<span>'+g.dice.reduce((a,b)=>a+b)+'</span>';
     f.hidden=false;map.follow(board[from]);await pause(540);f.hidden=true;
-    const option=g.routeOption();
-    if(option){
-      const alternate=g.turn?g.cpuRoute():await routePrompt(option);
-      g.chooseRoute(alternate);
-      if(alternate){
-        set('status',p.name[lang]+' · '+(option.kind==='shortcut'?text('走沙道捷徑','Desert pass'):text('車站下車','Station stop')));
-        sound('star');
-        await pause(450);
-      }
-    }
     if(g.roadEvent){
       if(g.turn)g.chooseRoad(g.cpuRoad());
       else await roadPrompt();
@@ -876,11 +857,11 @@
   }
   function start(easy){
     if(!ready||game)return;
-    game=new Game();game.easy=easy;
+    game=new Game(Math.random,36,easy);
     $('entry').hidden=true;
     $('game').hidden=false;
     busy=false;map.game=game;map.owners=false;
-    // Frame both opening routes on phones without moving the starting tile.
+    // Frame both directions on phones without moving the starting tile.
     map.zoom=Math.min(1,$('board').clientWidth/435);
     map.follow({x:!destination.rules.landmarks&&$('board').clientWidth<590?2.12:1.1,y:1});refresh();
     $('roll').focus({preventScroll:true});
@@ -924,9 +905,6 @@
   $('content').onclick=async e=>{
     const b=e.target.closest('button');if(!b||b.disabled||!$('popup').open)return;
     const [act,num,param,take]=b.dataset.go.split('-'),i=Number(num);
-    if(act==='route'&&finishRoute&&(num==='main'||num==='alt')){
-      const resume=finishRoute;finishRoute=null;close();resume(num==='alt');return;
-    }
     if(act==='road'&&finishRoad&&game.chooseRoad(num)){
       const resume=finishRoad;finishRoad=null;close();resume();return;
     }
@@ -953,10 +931,12 @@
         break;
       }
       case 'use':
-        if(['swap','steal'].includes(num))tradePanel(num);
+        if(num==='summon')summonPanel();
+        else if(['swap','steal'].includes(num))tradePanel(num);
         else if(['flight','barrier','taxi','transfer'].includes(num))selectItem(num);
         else applyItem(num);
         break;
+      case 'summon':applyItem('summon',num);break;
       case 'rival':tradePanel(num,Number(param));break;
       case 'give':tradePanel('swap',i,param);break;
       case 'take':applyItem(param==='none'?'steal':'swap',i,param==='none'?null:param,take);break;

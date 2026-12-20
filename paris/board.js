@@ -3,7 +3,7 @@
   'use strict';
   let {board,colors,euro,labels,ownerTags}=window.Paris;
   let egypt=false,japan=false,hasLandmarks=false,revision=0,sprites={};
-  let stations=[],shortcuts=[],stops=[],routeWidth=20,top=-10,bottom=10;
+  let stations=[],routeWidth=20,top=-10,bottom=10;
   const banks=new Map();
   const washes=['#ff9c8c','#96ceff','#80dfa9','#d9a7f7'];
   const badge=id=>ownerTags[id][document.documentElement.lang==='en'?1:0];
@@ -80,8 +80,6 @@
     hasLandmarks=!!rules.landmarks;
     ({board,colors,euro,labels,ownerTags}=rules);
     stations=rules.stations;
-    shortcuts=rules.shortcuts;
-    stops=stations.concat(shortcuts.flat());
     routeWidth=board[20].x;
     top=Math.min(...board.map(t=>t.y));
     bottom=Math.max(...board.map(t=>t.y));
@@ -257,7 +255,6 @@
     board.forEach(t=>c.lineTo(x(t),y(t)));c.closePath();
     c.strokeStyle='#817350';c.lineWidth=cell*1.24+1;c.stroke();
     c.strokeStyle='#fff6d8';c.lineWidth=cell*1.18;c.stroke();
-    if(egypt)sandLanes(c,x,y,cell,true);
     for(const t of board){
       const owner=g.estate[t.i].owner;
       const bg=colors[owner]||(tileStyles[t.kind]||['#ffefd1'])[0];
@@ -295,10 +292,10 @@
       }
       image(c,t.kind,cx,cy+size*.5,size);
     }
-    const special=stops.map(i=>{
+    const special=stations.map(i=>{
       const t=board[i],size=clamp(cell*1.75,big?14:10,25);
       const [a,b]=stopPoint(t,x(t),y(t),cell,true);
-      routeSign(c,a,b,size);
+      stationSign(c,a,b,size);
       return {i,x:a,y:b};
     });
     const markers=[];
@@ -524,73 +521,30 @@
       c.lineWidth=u*.27;c.strokeStyle='#7e5448';c.stroke();
       c.setLineDash([]);
     }
-    if(egypt)sandLanes(c,t=>X(t.x),t=>Y(t.y),u,false);
     c.restore();
   }
-  const laneBend=2.36;
   function interpolate(a,b,t){
-    const x=a.x+(b.x-a.x)*t;
-    let y=a.y+(b.y-a.y)*t;
-    if(shortcuts.some(([i,j])=>a.i===i&&b.i===j||a.i===j&&b.i===i)){
-      // The board projects y at half scale. Convert the control point
-      // displacement to board units, then apply the quadratic basis.
-      y-=Math.sign(a.y)*laneBend*4*t*(1-t);
-    }
-    return {x,y};
+    return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
   }
-  function sandLanes(c,x,y,unit,tiny){
-    c.save();c.lineCap='round';
-    for(const [a,b] of shortcuts){
-      const p=board[a],q=board[b];
-      // Bend into unowned desert, away from the terrace lots.
-      const cx=(x(p)+x(q))/2,cy=(y(p)+y(q))/2-Math.sign(p.y)*unit*laneBend;
-      c.beginPath();c.moveTo(x(p),y(p));c.quadraticCurveTo(cx,cy,x(q),y(q));
-      for(const [scale,color] of [[.57,'#895016'],[.48,'#fff5c6'],[.40,'#f8b323']]){
-        c.strokeStyle=color;c.lineWidth=Math.max(1.5,scale*unit);c.stroke();
-      }
-      c.setLineDash([unit*.23,unit*.24]);
-      c.lineWidth=Math.max(1.2,unit*.12);
-      c.strokeStyle=tiny?'#974100':'#aa5b0c';c.stroke();
-      c.setLineDash([]);
-    }
-    c.restore();
-  }
-  // The same vermilion tram and amber fork are used from the tiny radar
-  // through to the zoomed-in board. Never replace the plot or its owner.
-  function routeSign(c,x,y,size){
+  // Tram signs identify ordinary lots on the Sakura line.
+  function stationSign(c,x,y,size){
     c.save();c.translate(x,y);c.scale(size/40,size/40);
     c.lineJoin='round';c.lineCap='round';
     c.beginPath();c.arc(0,0,18.9,0,Math.PI*2);
-    c.fillStyle=japan?'#fffbed':'#ffe069';c.fill();
-    c.lineWidth=2.6;c.strokeStyle=japan?'#871e30':'#803c0d';c.stroke();
-    if(japan){
-      c.fillStyle='#da2e35';c.beginPath();c.roundRect(-12,-12,24,23,5);c.fill();
-      c.strokeStyle='#892135';c.lineWidth=1.5;c.stroke();
-      c.fillStyle='#fff5dc';c.fillRect(-5,-11,10,2);c.fillRect(-10,-7,20,9);
-      c.fillStyle='#306281';c.fillRect(-9,-6,8,7);c.fillRect(1,-6,8,7);
-      c.fillStyle='#fff2a3';c.fillRect(-9,5,4,3);c.fillRect(5,5,4,3);
-      c.strokeStyle='#492337';c.lineWidth=2.7;c.beginPath();
-      c.moveTo(-8,14);c.lineTo(-5,10);c.lineTo(5,10);c.lineTo(8,14);
-      c.moveTo(-8,-14);c.lineTo(8,-14);c.stroke();
-    }else{
-      c.beginPath();c.arc(0,0,15.75,0,2*Math.PI);
-      c.strokeStyle='#fff7ba';c.lineWidth=2.3;c.stroke();
-      c.strokeStyle='#75340c';c.lineWidth=4;c.beginPath();
-      c.moveTo(0,12);c.lineTo(0,2);c.lineTo(-8,-6);
-      c.moveTo(0,2);c.lineTo(8,-6);c.stroke();
-      for(const side of [-1,1])poly(c,[[side*11,-9],[side*10,0],[side*2,-8]],'#75340c','#75340c',1.6);
-    }
+    c.fillStyle='#fffbed';c.fill();
+    c.lineWidth=2.6;c.strokeStyle='#871e30';c.stroke();
+    c.fillStyle='#da2e35';c.beginPath();c.roundRect(-12,-12,24,23,5);c.fill();
+    c.strokeStyle='#892135';c.lineWidth=1.5;c.stroke();
+    c.fillStyle='#fff5dc';c.fillRect(-5,-11,10,2);c.fillRect(-10,-7,20,9);
+    c.fillStyle='#306281';c.fillRect(-9,-6,8,7);c.fillRect(1,-6,8,7);
+    c.fillStyle='#fff2a3';c.fillRect(-9,5,4,3);c.fillRect(5,5,4,3);
+    c.strokeStyle='#492337';c.lineWidth=2.7;c.beginPath();
+    c.moveTo(-8,14);c.lineTo(-5,10);c.lineTo(5,10);c.lineTo(8,14);
+    c.moveTo(-8,-14);c.lineTo(8,-14);c.stroke();
     c.restore();
   }
-  // Place each fork on the quadratic curve itself. The mini-map has
-  // a steeper projection and needs wider spacing for its route markers.
   function stopPoint(t,x,y,u,tiny=false){
-    const dir=-Math.sign(t.y);
-    if(japan)return [x,y+u*dir*(tiny?1.32:.87)];
-    const pair=shortcuts.find(ends=>ends.includes(t.i));
-    const to=board[pair.find(i=>i!==t.i)],v=tiny?.235:.18;
-    return [x+(to.x-t.x)*u*v,
-      y+((to.y-t.y)*(tiny?.64:.5)+dir*laneBend*2*(1-v))*v*u];
+    return [x,y-u*Math.sign(t.y)*(tiny?1.32:.87)];
   }
   function pathTile(c,t,x,y,u,owner,token,blockOwner,backwards){
     const [bg,mark]=tileStyles[t.kind]||[japan?'#ffede5':egypt?'#fff4d5':'#ffefd9',''];
@@ -657,12 +611,8 @@
   function pinLayout(t,x,y,u){
     if(hasLandmarks){
       const [nx,ny]=inward(t);
-      // The southern bend curves against the street normal. Move the pin
-      // sideways there so it cannot cover the fork on the neighbouring lot.
-      const nearFork=egypt&&(t.i===5||t.i===8);
-      const shift=stops.includes(t.i)?2.32:nearFork?2.12:1.06;
-      const dx=egypt&&t.i===28?.87:0;
-      return {px:x+(nx*shift+dx)*u,py:y+ny*u*shift,size:clamp(u*.84,24,90)};
+      const shift=stations.includes(t.i)?2.32:1.06;
+      return {px:x+nx*shift*u,py:y+ny*u*shift,size:clamp(u*.84,24,90)};
     }
     const corner=Math.abs(t.y)===1;
     const size=clamp(u*(corner?.82:.96),26,96);
@@ -934,13 +884,13 @@
       }
       const pins=mapPins(g);
       const signs=[];
-      for(const i of stops){
+      for(const i of stations){
         const t=board[i],x=X(t.x),y=Y(t.y);
         if(!visible(x,y))continue;
         const [px,py]=stopPoint(t,x,y,u),size=clamp(u*.79,20,68);
         c.beginPath();c.moveTo(x+(px-x)*.42,y+(py-y)*.42);c.lineTo(px,py);
-        c.lineWidth=3;c.strokeStyle=japan?'#871e30':'#803c0d';c.stroke();
-        routeSign(c,px,py,size);
+        c.lineWidth=3;c.strokeStyle='#871e30';c.stroke();
+        stationSign(c,px,py,size);
         signs.push({px,py,size});
         const half=Math.max(11,size*.5);
         this.hits.unshift({i,bounds:[px-half,py-half,px+half,py+half]});

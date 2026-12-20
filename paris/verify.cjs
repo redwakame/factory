@@ -69,7 +69,7 @@ for(const rules of [Egypt,Japan]){
 const actors={};
 require('node:vm').runInNewContext(require('node:fs').readFileSync(
   require('node:path').join(__dirname,'mascots.js'),'utf8'),{window:actors});
-const reactions='chance fate barrier blocked taxi sweep bail keeper upgrade transfer receive landmark swap swapped steal stolen fizzle shield reverse flight gift luck jinx jail rent fee build buy release redlight'.split(' ');
+const reactions='chance fate barrier blocked taxi sweep bail keeper upgrade transfer receive summon summoned landmark swap swapped steal stolen fizzle shield reverse flight gift luck jinx jail rent fee build buy release redlight'.split(' ');
 for(let id=0;id<4;id++){
   const outfits=new Set();
   for(const {chapter} of chapters){
@@ -120,8 +120,8 @@ function checkLot(e,owner,level,landmark=false){
 }
 
 // Keep random road encounters out of targeted rule checks.
-function clean(limit) {
-  const g=new Game(seeded(64),limit);
+function clean(limit,easy=false) {
+  const g=new Game(seeded(64),limit,easy); // Standard inventory unless testing the Beginner deal.
   g.road.clear();
   g.walkers.clear();
   g.pickup=null;
@@ -224,187 +224,176 @@ test('board indexing, bilingual labels, jail and distinct owner tags',()=>{
   for(const lang of [0,1])assert.equal(new Set(ownerTags.map(x=>x[lang])).size,4);
 });
 
-// Derive expected paths from the map rules, independently of Game.route().
-test('all origins, directions and dice totals offer only legal alternatives and retain the main route by default',()=>{
+test('only the Beginner player gets the opening extras and three Spirit Calls',()=>{
+  const hard=clean(),easy=clean(36,true);
+  for(const p of easy.players){
+    const base=hard.players[p.id];
+    assert.equal(base.summon,0);
+    assert.equal(p.summon,p.id===0?3:0);
+    for(const k of Object.keys(prices))assert.equal(p[k],base[k]+Number(!p.id));
+    assert.equal(p.cash,base.cash);
+  }
+  assert.ok(!Object.hasOwn(prices,'summon'));
+  assert.ok(!easy.trades('swap',1).includes('summon'));
+  assert.equal(easy.canUse('summon'),false);
+  easy.walkers.set(plot,'keeper');
+  easy.active.jail=1;
+  assert.equal(easy.use('summon','keeper'),false);
+  easy.active.jail=0;
+  easy.easy=false;
+  assert.equal(easy.use('summon','keeper'),false);
+  easy.easy=true;
+  assert.equal(easy.use('summon','missing'),false);
+  assert.equal(easy.active.summon,3);
+  easy.turn=1;
+  easy.active.summon=1;
+  assert.equal(easy.canUse('summon'),false);
+});
+
+test('calling the Hearthkeeper before landing gives a free level on empty or freshly purchased land',()=>{
+  for(const owned of [true,false])for(const build of [true,false]){
+    const g=clean(36,true),p=g.active;
+    if(owned)g.estate[plot].owner=0;
+    const funds=build?types.cafe.cost:0;
+    p.cash=(owned?0:board[plot].price)+funds;
+    g.walkers.set(plot,'keeper');
+    g.blocks.set(plot,0);
+    assert.ok(g.use('summon','keeper'));
+    assert.equal(g.walkers.size,0);
+    assert.equal(g.blocks.has(plot),true);
+    assert.equal(p.summon,2);
+    assert.equal(g.use('summon','keeper'),false);
+    landOn(g,plot);
+    if(!owned)assert.ok(g.decide(true));
+    checkLot(g.estate[plot],0,1);
+    assert.equal(p.cash,funds);
+    assert.ok(g.offer.blessed);
+    assert.equal(g.offer.price,types.cafe.cost);
+    assert.ok(g.decide(build));
+    assert.equal(g.phase,'end');
+    checkLot(g.estate[plot],0,build?2:1);
+    assert.equal(p.cash,0);
+    assert.ok(g.next());
+    assert.deepEqual(p.spirit,{kind:'keeper',left:2});
+  }
+});
+
+test('call each rival’s companion without copying, swapping, refreshing or paying a start bonus',()=>{
+  for(const seat of [1,2,3])for(const kind of ['keeper','luck','jinx'])for(const left of [1,2,3]){
+    const g=clean(36,true),p=g.active,q=g.players[seat];
+    p.spirit={kind:kind==='keeper'?'jinx':'keeper',left:2};
+    q.spirit={kind,left};
+    q.out=true;
+    assert.equal(g.use('summon',kind),false);
+    q.out=false;
+    assert.deepEqual(g.summonTargets(),[{kind,left,owner:seat}]);
+    assert.ok(g.use('summon',kind));
+    assert.equal(q.spirit,null);
+    assert.deepEqual(p.spirit,{kind,left});
+    assert.equal(g.logs[0].target,seat);
+    assert.equal(p.summon,2);
+    assert.equal(p.cash,8000);
+    assert.equal(g.canUse('summon'),false);
+    checkMap(g);
+    g.finish();
+    assert.ok(g.next());
+    assert.deepEqual(p.spirit,left===1?null:{kind,left:left-1});
+  }
+});
+
+test('changing difficulty never refills cards and multiple calls cannot overdraw',()=>{
+  const g=clean(36,true);
+  for(const kind of ['luck','jinx','keeper']){
+    g.walkers.set(plot,kind);
+    assert.ok(g.use('summon',kind));
+    g.easy=false;
+    g.easy=true;
+  }
+  g.walkers.set(plot,'luck');
+  assert.equal(g.use('summon','luck'),false);
+  assert.equal(g.active.summon,0);
+  assert.equal(g.active.spirit.kind,'keeper');
+  assert.equal(g.walkers.get(plot),'luck');
+});
+
+// Expected paths come from board numbering, independently of the movement code.
+test('every origin, direction and dice total follows consecutive spaces for humans and CPUs',()=>{
   for(let origin=0;origin<N;origin++)for(const dir of [1,-1])for(let sum=2;sum<=12;sum++){
-    const main=Array.from({length:sum},(_,k)=>wrap(origin+dir*(k+1)));
-    let alternate=null;
-    if(chapter==='egypt'){
-      // The jump replaces exactly one step. Ending on the entrance is too early.
-      const prefix=[origin,...main.slice(0,-1)];
-      const cut=prefix.findIndex(i=>[4,24].includes(i-(dir<0?5:0)));
-      if(cut!==-1){
-        const from=prefix[cut],to=from+dir*5;
-        const path=main.map((i,k)=>k<cut?i:wrap(i+dir*4));
-        alternate={kind:'shortcut',from,to,path};
-      }
-    }else if(chapter==='japan'){
-      const station=main.slice(0,-1).findIndex(i=>i%10===5);
-      if(station!==-1)alternate={kind:'station',from:main.at(-1),to:main[station],path:main.slice(0,station+1)};
-    }
-    for(const take of [false,true]){
+    const expected=Array.from({length:sum},(_,k)=>wrap(origin+dir*(k+1)));
+    for(const seat of [0,1,2,3]){
       const g=clean();
-      g.active.pos=origin;
-      if(dir<0)assert.ok(g.use('reverse'));
-      assert.deepEqual(g.roll(sum),main);
-      assert.deepEqual(g.routeOption(),alternate,chapter+' '+origin+' '+dir+' × '+sum);
-      assert.equal(g.chooseRoute('false'),false);
-      assert.equal(g.chooseRoute(take),Boolean(alternate));
-      assert.equal(g.chooseRoute(!take),false);
-      assert.deepEqual(g.path,take&&alternate?alternate.path:main);
-      assert.equal(g.active.pos,origin);
-      assert.equal(g.active.cash,8000);
-      assert.equal(g.active.taxi,1);
+      g.turn=seat;
+      const p=g.active, tickets=p.taxi;
+      p.pos=origin;
+      p.backwards=dir===-1;
+      assert.deepEqual(g.roll(sum),expected);
+      assert.equal(p.taxi,tickets-1);
+      assert.equal(p.pos,origin);
+      assert.ok(g.land());
+      assert.equal(p.pos,expected.at(-1));
     }
   }
 });
 
-if(chapter!=='paris'){
-  // Place obstacles on either side of the junction. Bypassed spaces must
-  // not trigger their obstacles, prizes or rent.
-  const station=chapter==='japan';
-  const entry=dir=>station?5:dir===1?4:9;
-  test('alternate paths skip player blocks, retain earlier blocks and recompute road events',()=>{
-    for(const dir of [1,-1]){
-      const from=entry(dir),skipped=from+dir,origin=from-dir*3;
-      const destination=station?from:from+dir*6;
-      const prepare=()=>{
-        const g=clean();
-        g.active.pos=origin;
-        if(dir<0)assert.ok(g.use('reverse'));
-        return g;
-      };
-      const early=prepare();
-      early.blocks.set(from-dir*2,2);
-      assert.deepEqual(early.roll(5),[from-dir*2]);
-      assert.equal(early.routeOption(),null);
-      assert.equal(early.chooseRoute(true),false);
-      assert.ok(early.land());
-      assert.equal(early.active.pos,from-dir*2);
-      const skip=prepare();
-      skip.pickup={i:skipped,kind:'kit'};
-      skip.blocks.set(skipped,1);
-      assert.equal(skip.roll(5).at(-1),skipped);
-      assert.ok(skip.chooseRoute(true));
-      assert.equal(skip.path.at(-1),destination);
-      assert.ok(skip.land());
-      assert.equal(skip.active.pos,destination);
-      assert.equal(skip.blocks.get(skipped),1);
-      assert.equal(skip.pickup.i,skipped);
-      // The road hazard after the turn vanishes from the chosen trip.
-      const hazard=prepare();
-      hazard.road.set(skipped,'redlight');
-      hazard.roll(5);
-      assert.ok(hazard.chooseRoute(true));
-      assert.equal(hazard.roadEvent,null);
-      assert.ok(hazard.land());
-      assert.equal(hazard.road.get(skipped),'redlight');
-      const before=prepare();
-      before.road.set(from-dir*2,'barrier');
-      before.roll(5);
-      assert.ok(before.chooseRoute(true));
-      assert.equal(before.roadEvent.i,from-dir*2);
-      assert.ok(before.chooseRoad('stop'));
-      assert.ok(before.land());
-      assert.equal(before.active.pos,from-dir*2);
-      if(!station){
-        const exit=from+dir*5;
-        for(const obstruction of ['block','road']){
-          const g=prepare();
-          if(obstruction==='block')g.blocks.set(exit,2);
-          else g.road.set(exit,'barrier');
-          g.roll(5);
-          assert.ok(g.chooseRoute(true));
-          if(obstruction==='road'){
-            assert.equal(g.roadEvent.i,exit);
-            assert.ok(g.chooseRoad('stop'));
-          }
-          assert.ok(g.land());
-          assert.equal(g.active.pos,exit);
-          assert.ok(!g.blocks.has(exit)&&!g.road.has(exit));
-        }
-      }
-    }
-  });
-
-  test('half speed, CPU route decisions and road choices use the same remaining distance',()=>{
-    for(const seat of [1,2,3])for(const alternate of [true,false]){
-      const g=clean();
-      g.turn=seat;
-      g.snow=1;
-      g.active.pos=entry(1)-2;
-      const stop=station?5:9;
-      g.estate[alternate?stop:entry(1)+1].owner=seat;
-      g.pickup={i:alternate?stop:entry(1)+1,get kind(){assert.fail('CPU inspected the hidden prize');}};
-      assert.equal(g.roll(5).length,3);
-      assert.equal(g.routeOption().path.at(-1),stop);
-      assert.equal(g.cpuRoute(),alternate);
-      assert.ok(g.chooseRoute(alternate));
-      assert.equal(g.path.length,alternate&&station?2:3);
-    }
+test('a seven from Start always reaches #8, and adverse weather shortens the same path',()=>{
+  for(const seat of [0,1,2,3])for(const snow of [0,1]){
     const g=clean();
-    g.road.set(3,'redlight');
-    g.roll(7);
-    assert.ok(g.routeOption());
-    assert.ok(g.chooseRoad('stop'));
-    assert.equal(g.routeOption(),null);
-    assert.equal(g.chooseRoute(true),false);
+    g.turn=seat;
+    g.snow=snow;
+    const last=snow?4:7;
+    g.pickup={i:5,kind:'kit'};
+    assert.deepEqual(g.roll(7),snow?[1,2,3,4]:[1,2,3,4,5,6,7]);
     assert.ok(g.land());
-    assert.equal(g.active.pos,3);
-  });
+    assert.equal(g.active.pos,last);
+    assert.equal(g.pickup.i,5);
+    if(!snow)assert.equal(g.offer.kind,chapter==='egypt'?'card':'buy');
+  }
+});
 
-  test('only traveled landmarks charge rent, including stops at stations and shortcut exits',()=>{
-    for(const dir of [1,-1])for(const take of [true,false]){
-      const g=clean(),p=g.active;
-      const from=entry(dir),skipped=from+dir,destination=station?from:from+dir*5;
-      p.pos=from-dir*2;
-      if(dir<0)assert.ok(g.use('reverse'));
-      g.estate[skipped]={owner:1,level:3,kind:'hotel',landmark:true};
-      g.estate[destination]={owner:2,level:3,kind:'hotel',landmark:true};
-      g.roll(station?4:3);
-      assert.ok(g.chooseRoute(take));
-      assert.ok(g.land());
-      const expected1=take?0:g.rent(skipped,3)*(station?1:3);
-      const expected2=take?g.rent(destination):station?g.rent(destination,3):0;
-      assert.equal(g.players[1].totals.rent,expected1);
-      assert.equal(g.players[2].totals.rent,expected2);
-      assert.equal(p.totals.fees,expected1+expected2);
-      assert.equal(p.cash,8000-expected1-expected2);
-      assert.equal(g.chooseRoute(!take),false);
-      assert.equal(g.land(),false);
-    }
-  });
-
-  test('only actual crossings count for the halfway marker and Start after a route choice',()=>{
-    for(const marker of [0,20])for(const dir of [1,-1])for(const take of [false,true]){
-      const g=clean(),p=g.active;
-      p.lapReady=marker===0;
-      // A station before the marker can cut the route short. The reverse
-      // shortcut, conversely, can reach the marker four steps sooner.
-      p.pos=wrap(marker+(station?-6*dir:dir===1?-1:10));
-      if(dir<0)assert.ok(g.use('reverse'));
-      g.roll(6);
-      assert.ok(g.chooseRoute(take));
-      const crossing=station?!take:dir===1||take;
-      assert.equal(g.path.includes(marker),crossing);
-      assert.ok(g.land());
-      assert.equal(p.lapReady,marker===20?crossing:!crossing);
-      assert.equal(p.totals.lap,marker===0&&crossing?1800:0);
-      assert.equal(p.cash,8000+p.totals.lap);
-    }
-  });
-}
+test('the middle of each district cannot be skipped to avoid a block, hazard or landmark toll',()=>{
+  for(const i of [5,15,25,35])for(const dir of [1,-1]){
+    const prepare=()=>{
+      const g=clean();
+      g.active.pos=wrap(i-dir*3);
+      g.active.backwards=dir===-1;
+      g.active.shield=0;
+      return g;
+    };
+    const block=prepare();
+    block.blocks.set(i,1);
+    assert.equal(block.roll(7).at(-1),i);
+    assert.ok(block.land());
+    assert.equal(block.active.pos,i);
+    assert.ok(!block.blocks.has(i));
+    if(!board[i].price)continue;
+    const hazard=prepare();
+    hazard.road.set(i,'redlight');
+    hazard.roll(7);
+    assert.equal(hazard.roadEvent.i,i);
+    assert.ok(hazard.chooseRoad('stop'));
+    assert.ok(hazard.land());
+    assert.equal(hazard.active.pos,i);
+    assert.ok(!hazard.road.has(i));
+    const toll=prepare();
+    toll.estate[i]={owner:1,level:3,kind:'hotel',landmark:true};
+    toll.roll(7);
+    assert.ok(toll.land());
+    assert.equal(toll.active.totals.fees,toll.rent(i,3));
+    assert.equal(toll.players[1].totals.rent,toll.rent(i,3));
+    assert.equal(toll.active.pos,wrap(i+dir*4));
+    assert.equal(toll.land(),false);
+  }
+});
 
 test('quoted tolls, passes and rent agree with actual arrival after a change of spirit',()=>{
   for(const kind of ['jinx','luck','keeper'])for(const shield of [0,1,2]){
     const g=clean(),p=g.active;
-    const stop=chapter==='japan'?5:chapter==='egypt'?11:7;
+    const stop=6;
     p.shield=shield;
     g.estate[1]={owner:1,level:3,kind:'hotel',landmark:true};
     g.estate[stop]={owner:2,level:1,kind:'house'};
     g.walkers.set(stop,kind);
-    g.roll(7);
-    if(chapter!=='paris')assert.ok(g.chooseRoute(true));
+    g.roll(stop);
     assert.equal(g.path.at(-1),stop);
     const estimate=g.quoteRoute(g.path);
     assert.equal(p.cash,8000);
@@ -1549,7 +1538,7 @@ test('keeper allows one optional paid upgrade, with no refund, double charge or 
 
 test('beginner CPUs take 75% of eligible purchases and paid upgrades, without reducing human or hard actions',()=>{
   for(const seat of [0,1,2,3])for(const kind of ['buy','build'])for(const roll of [.2499,.25]){
-    const g=clean();
+    const g=clean(36,true);
     g.turn=seat;
     if(kind==='build')g.estate[plot].owner=seat;
     landOn(g,plot);
@@ -1571,7 +1560,7 @@ test('beginner CPUs take 75% of eligible purchases and paid upgrades, without re
 
 test('one beginner decision covers all hostile cards, including fallback roadblocks and sweeps',()=>{
   for(const action of ['swap','steal','barrier','transfer'])for(const roll of [.2499,.25]){
-    const g=clean();
+    const g=clean(36,true);
     g.turn=1;
     const p=g.active;
     p.taxi=p.gift=0;
@@ -1589,7 +1578,7 @@ test('one beginner decision covers all hostile cards, including fallback roadblo
 
 test('beginner odds cover gifts, precision dice, defensive sweeps, reversing and flight',()=>{
   for(const seat of [1,2,3])for(const action of ['gift','taxi','sweep','reverse','flight'])for(const roll of [.2499,.25]){
-    const g=clean();
+    const g=clean(36,true);
     g.turn=seat;
     const p=g.active;
     p.pos=0;
@@ -2081,7 +2070,6 @@ function simulate(seed){
     const target=g.cpuPrepare();
     if(g.phase==='roll'){
       assert.ok(g.roll(target),'roll failed for seed '+seed);
-      if(g.routeOption())assert.ok(g.chooseRoute(g.cpuRoute()));
       if(g.roadEvent)assert.ok(g.chooseRoad(g.cpuRoad()));
       const prior=g.active.spirit;
       assert.ok(g.land());
