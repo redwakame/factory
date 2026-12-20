@@ -1,6 +1,8 @@
 // Run from the repository root on Node 22.7+ with node cat/verify_cat.js
 import assert from 'node:assert/strict';
-import { SIGNS, ROLES, COLORS, layout, fortune, shareText, luckyLink } from './fortune.js';
+import { SIGNS, ROLES, COLORS, layout, fortune, shareText } from './fortune.js';
+import { blend } from './studio.js';
+// Test-only imports for regression checks on previously shared Hue Note URLs.
 import { fnv1a, seededHex } from '../color/color-math.js';
 import { dayAt, parseMode } from '../color/game.js';
 
@@ -41,71 +43,73 @@ for (const [sign, indices] of [
   console.log('PASS color indices', first, sign, indices.join(','));
 }
 
-// Each role must reach six distinct readings. Revisiting an index must produce the same pair.
-const readings = new Map();
-for (const sign of Object.keys(SIGNS)) {
-  for (let offset = 0; offset < 31; offset++) {
-    const date = new Date(Date.UTC(2026, 11, 18 + offset)).toISOString().slice(0, 10);
-    const cards = layout(date, sign);
-    assert.deepEqual(new Set(cards), new Set(order));
-    cards.forEach((role, position) => {
-      const draw = fortune(date, sign, position);
-      const suffix = `${date}|${sign}|${role}`;
-      const index = fnv1a('fortune-cat|text|' + suffix) % 6;
-      const key = role + index;
-      assert.equal(draw.role, role);
-      assert.deepEqual(draw.color, COLORS[fnv1a('fortune-cat|color|' + suffix) % 16]);
-      if (readings.has(key)) assert.deepEqual(draw.text, readings.get(key));
-      readings.set(key, draw.text);
-    });
-  }
-}
-assert.equal(readings.size, 30);
-for (const lang of ['zh', 'en']) {
-  const lines = Array.from(readings.values(), t => t[lang].trim());
-  assert.ok(lines.every(Boolean));
-  assert.equal(new Set(lines).size, 30);
-}
-console.log('PASS 12 signs, 5 roles, 30 distinct bilingual readings');
-
-const sample = [first, 'aries', 1];
 const url = 'https://redwakame.github.io/factory/cat/';
-const closeZh = '感謝試玩！更多遊戲：https://play.muse-ai.cv/ ｜意見交流歡迎在 X 標記 @adarobot666';
-const closeEn = 'Thanks for playing! More games: https://play.muse-ai.cv/ · Feedback & chat on X: @adarobot666';
-assert.equal(shareText(...sample, 'zh'),
-  '🐱 占卜小貓｜牡羊座・愛情運\n🔮 今日幸運色：珊瑚紅 #F27A6B\n小貓也幫你留了一張牌，換你抽抽看！\n' + url + '\n' + closeZh);
-assert.equal(shareText(...sample, 'en'),
-  '🐱 Fortune Cat | Aries · Love\n🔮 Lucky color today: Coral #F27A6B\nFortune Cat saved a card for you, too. Draw yours!\n' + url + '\n' + closeEn);
-const coral = 'https://redwakame.github.io/factory/color/?mode=lucky&hex=F27A6B';
-assert.equal(shareText(...sample, 'zh', 'color'),
-  '🐱 占卜小貓給我的幸運色是珊瑚紅！\n🎨 給你五次機會，來《拾色帖》調出我的幸運色！\n' + coral + '\n' + closeZh);
-assert.equal(shareText(...sample, 'en', 'color'),
-  '🐱 Fortune Cat picked Coral for me!\n🎨 Can you match my lucky color in five tries on Hue Note?\n' + coral + '\n' + closeEn);
-
-for (const sign of Object.keys(SIGNS)) {
-  for (let pos = 0; pos < 5; pos++) {
-    const { color } = fortune(first, sign, pos);
-    for (const lang of ['zh', 'en']) {
-      const draw = shareText(first, sign, pos, lang, 'draw');
-      const match = shareText(first, sign, pos, lang, 'color');
-      assert.equal(draw.split('\n').at(-2), url);
-      const target = new URL(match.split('\n').at(-2));
-      assert.equal(target.origin + target.pathname, 'https://redwakame.github.io/factory/color/');
-      assert.deepEqual([...target.searchParams.keys()], ['mode', 'hex']);
-      const challenge = parseMode(target.search);
-      assert.equal(challenge.kind, 'lucky');
-      assert.equal(dayAt(midnight(second), challenge).target, color.hex);
-      assert.ok(match.includes(color[lang]));
+const dateAt = offset => new Date(Date.UTC(2026, 11, 18 + offset)).toISOString().slice(0, 10);
+for (const lang of ['zh', 'en']) {
+  const meanings = new Set();
+  const scenes = new Set();
+  const cautions = new Set();
+  const headlines = new Set();
+  for (let offset = 0; offset < 31; offset++) {
+    const date = dateAt(offset);
+    const tomorrow = dateAt(offset + 1);
+    const outlooks = new Set();
+    const notes = new Set();
+    for (const sign of Object.keys(SIGNS)) {
+      const cards = layout(date, sign);
+      assert.deepEqual(new Set(cards), new Set(order));
+      const next = layout(tomorrow, sign);
+      cards.forEach((role, position) => {
+        const draw = fortune(date, sign, position);
+        const { color, headline, outlook, text, caution, note, meaning } = draw;
+        assert.deepEqual(draw, fortune(date, sign, position));
+        assert.equal(draw.role, role);
+        assert.deepEqual(color, COLORS[fnv1a('fortune-cat|color|' + date + '|' + sign + '|' + role) % 16]);
+        assert.notEqual(outlook[lang], fortune(tomorrow, sign, next.indexOf(role)).outlook[lang]);
+        for (const field of [headline, outlook, text, caution, note, meaning]) {
+          assert.ok(field[lang].trim());
+          assert.ok(lang === 'zh' ? /\p{Script=Han}/u.test(field[lang]) : /[a-z]/i.test(field[lang]));
+        }
+        assert.ok(outlook[lang].length >= 28);
+        outlooks.add(outlook[lang]);
+        notes.add(note[lang]);
+        scenes.add(text[lang]);
+        cautions.add(caution[lang]);
+        meanings.add(meaning[lang]);
+        headlines.add(headline[lang]);
+        if (offset > 0) return;
+        const personal = shareText(date, sign, position, lang);
+        const invite = shareText(date, sign, position, lang, 'friend');
+        for (const item of [color.hex, SIGNS[sign][lang], ROLES[role][lang], headline[lang]]) {
+          assert.ok(personal.includes(item));
+          assert.ok(!invite.includes(item));
+        }
+        for (const msg of [personal, invite]) {
+          assert.equal(msg.split('\n').at(-2), url + (lang === 'en' ? '?lang=en' : ''));
+          assert.match(msg, /https:\/\/play\.muse-ai\.cv\/.*@adarobot666/);
+          assert.doesNotMatch(msg, /\/color\/|mode=lucky/);
+        }
+      });
     }
+    assert.equal(outlooks.size, 60);
+    assert.equal(notes.size, 60);
   }
+  assert.equal(headlines.size, 30);
+  assert.equal(scenes.size, 30);
+  assert.equal(cautions.size, 30);
+  assert.equal(meanings.size, 16);
+  console.log('PASS', lang, '31 days × 60 readings, 30 scenes & cautions, 16 meanings, personal & private invites');
 }
-console.log('PASS both invitations in both languages for all 60 draws, same swatch after midnight');
-const link = luckyLink(...sample);
-assert.equal(link, '../color/?mode=lucky&hex=F27A6B&sign=aries&role=love&d=2026-12-18');
-const mode = parseMode(new URL(link, url).search);
+
+assert.equal(blend('#F27A6B', '#688eff'), '#C4819C');
+assert.equal(blend('#FFFFFF', '#ffffff'), '#FFFFFF');
+console.log('PASS paint blending');
+
+// Old links already sent to friends still work, even on a later day.
+const mode = parseMode('?mode=lucky&hex=F27A6B&sign=aries&role=love&d=2026-12-18');
 assert.equal(dayAt(midnight(first), mode).target, '#F27A6B');
 assert.equal(dayAt(midnight(second), mode).key, 'huenote:lucky:2026-12-19:F27A6B');
-console.log('PASS zh/en shares and lucky-color link to Hue Note');
+console.log('PASS legacy lucky link');
 
 for (const [date, one, two] of [
   [first, '#27B7B9', '#D53970'],

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#161536">
-  <title>占卜小貓｜今天的幸運色</title>
-  <meta name="description" content="選一個星座，讓小貓替你洗牌。抽一張今日運勢，試著調出你的幸運色！">
+  <title>占卜小貓｜今日運勢與幸運色</title>
+  <meta name="description" content="選一個星座，讓小貓替你洗牌。看今日運勢和小提醒，再用幸運色畫張小卡。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://redwakame.github.io/factory/cat/">
   <meta property="og:title" content="占卜小貓 Fortune Cat">
-  <meta property="og:description" content="抽一張今日運勢，挑戰調出你的幸運色。Draw a card and mix your lucky color.">
+  <meta property="og:description" content="抽一張今日運勢，用幸運色畫張小卡。Draw a fortune and paint a lucky postcard.">
   <meta property="og:image" content="https://redwakame.github.io/factory/cat/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -78,7 +78,7 @@
             <circle cx="8" cy="1" r="3.3" fill="white"/>
             <path d="M-7 16q7 4 13-1" fill="none" stroke="#ffc579" stroke-linecap="round" stroke-width="2.5"/>
           </g>
-          <g id="paw" stroke="#492843" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <g id="kittenPaw" stroke="#492843" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
             <path fill="url(#fur)" d="M-23 9C-32-12-14-25 0-20 10-29 31-13 22 10 16 25-17 24-23 9Z"/>
             <path d="M-10 16q-3-5-1-10M2 19Q0 12 3 8" fill="none" stroke="#d49b7d" stroke-width="2.6"/>
           </g>
@@ -184,8 +184,8 @@
           <use href="#twinkle" transform="translate(243 253) scale(.54)"/>
         </g>
         <path d="M225 272q37 15 70 0l-3 9q-33 12-64 0Z" stroke="#4c2c4e" stroke-width="3" fill="url(#gold)"/>
-        <g class="left-paw"><use href="#paw" transform="translate(197 250) rotate(10)"/></g>
-        <g class="right-paw"><use href="#paw" transform="translate(323 250) rotate(-10)"/></g>
+        <g class="left-paw"><use href="#kittenPaw" transform="translate(197 250) rotate(10)"/></g>
+        <g class="right-paw"><use href="#kittenPaw" transform="translate(323 250) rotate(-10)"/></g>
         <g fill="#ffdf8c" class="glint">
           <use href="#twinkle" transform="translate(154 251) scale(.8)"/>
           <use href="#twinkle" transform="translate(387 257) scale(.6)"/>
@@ -230,26 +230,41 @@
     </section>
 
     <section id="result" hidden aria-labelledby="prompt">
-      <div class="reading">
-        <p id="message"></p>
-        <div class="color-info">
-          <div id="chip"></div>
-          <div><p data-en="Lucky color today">今日幸運色</p><strong id="colorName"></strong> <code id="hex"></code></div>
+      <article class="reading" aria-labelledby="headline">
+        <div class="interpretation">
+          <p class="overline" data-en="Your daily reading">今日運勢</p>
+          <h2 id="headline"></h2>
+          <p id="outlook"></p>
+          <p id="message"></p>
+          <div class="caution-line">
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true"><path d="M15 2a10 10 0 1 0 7 14A9 9 0 0 1 15 2Z"/><path d="m19 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>
+            <p><strong data-en="Watch for this">今日留心</strong><span id="caution"></span></p>
+          </div>
         </div>
-      </div>
-      <a class="primary" id="mixLink"><span data-en="Mix my lucky color">挑戰調出幸運色</span>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-      </a>
+        <section class="lucky" aria-labelledby="colorName">
+          <div class="color-info">
+            <div id="chip" aria-hidden="true"></div>
+            <div><p data-en="Your lucky color">今日幸運色</p><strong id="colorName"></strong> <code id="hex"></code></div>
+          </div>
+          <p id="meaning"></p>
+        </section>
+        <aside class="cat-aside">
+          <img src="./mark.svg" alt="" width="36" height="36">
+          <strong id="noteTitle"></strong>
+          <p id="catNote"></p>
+        </aside>
+      </article>
+
       <fieldset class="invite">
-        <legend data-en="Invite a friend">送給朋友的邀請</legend>
+        <legend data-en="Share a little luck">把好運傳出去</legend>
         <div class="invite-options">
           <label>
             <input type="radio" name="invite" value="draw" id="inviteDraw" checked>
-            <span data-en="Draw a card">邀朋友抽一張</span>
+            <span data-en="My reading">曬我的運勢</span>
           </label>
           <label>
-            <input type="radio" name="invite" value="color" id="inviteColor">
-            <span data-en="Mix my color">挑戰我的幸運色</span>
+            <input type="radio" name="invite" value="friend" id="inviteFriend">
+            <span data-en="Invite a friend">邀朋友抽牌</span>
           </label>
         </div>
         <p id="destination" aria-live="polite"></p>
@@ -260,13 +275,51 @@
           </button>
           <button id="copy">
             <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 4q0-1-2-1H5q-2 0-2 2v9q0 2 2 2"/></svg>
-            <span data-en="Copy">複製邀請</span>
+            <span data-en="Copy">複製文字</span>
           </button>
           <a id="post" target="_blank" rel="noopener noreferrer" data-en="Post on X">分享到 X</a>
         </div>
         <p id="copyStatus" role="status"></p>
         <pre id="shareText" hidden></pre>
+        <a id="follow" href="https://x.com/adarobot666" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3h5.9l5.5 7.3L19.8 3H22l-7.6 8.6L22 22h-5.9l-6-7.9L3.3 22H1l8-9.3L2 3Zm3.2 1.6L17 20.4h1.9L7 4.6H5.2Z"/></svg>
+          <span data-en="Follow @adarobot666">追蹤 @adarobot666</span>
+        </a>
       </fieldset>
+
+      <section class="paint-invite" aria-labelledby="paintTitle">
+        <h2 id="paintTitle" data-en="Paint with your lucky color?">想用幸運色畫一張小卡嗎？</h2>
+        <p id="paintHint"></p>
+        <button class="primary" type="button" id="openStudio" aria-controls="studio" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 16-4-4L18 2q4-1 3 3L12 16ZM3 20c3 0-1-6 5-6 4 0 4 9-5 6Z"/></svg>
+          <span data-en="Mix colors & doodle">來玩調色塗鴉</span>
+        </button>
+        <div id="studio" hidden>
+          <div class="brush-color"><span id="paintDot"></span><span data-en="Brush">筆色</span><code id="ink" aria-live="polite"></code>
+            <button id="resetColor" data-en="Lucky color">還原幸運色</button>
+          </div>
+          <div id="paints">
+            <button data-paint="#fff9e8"><i></i><span data-en="Cream">奶白</span></button>
+            <button data-paint="#ff8f92"><i></i><span data-en="Coral">珊瑚</span></button>
+            <button data-paint="#ffcf54"><i></i><span data-en="Gold">蜜黃</span></button>
+            <button data-paint="#688eff"><i></i><span data-en="Blue">海藍</span></button>
+            <button data-paint="#403063"><i></i><span data-en="Plum">夜紫</span></button>
+          </div>
+          <p id="paintGuide" data-en="Tap to mix in a color. Draw or stamp paws on the card.">點顏料混色，在卡片上畫畫或蓋貓掌。</p>
+          <div class="canvas-wrap">
+            <canvas id="paper" width="960" height="660" tabindex="0" aria-describedby="paintGuide"></canvas>
+            <span id="cursor" aria-hidden="true" hidden></span>
+          </div>
+          <div class="paint-tools">
+            <button id="pen" aria-pressed="true" data-en="Pen">畫筆</button>
+            <button id="paw" aria-pressed="false" data-en="Paw">貓掌</button>
+            <button id="undo" data-en="Undo" disabled>上一步</button>
+            <button id="clearArt" data-en="Clear" disabled>清空</button>
+          </div>
+          <button id="saveArt" class="primary" data-en="Save my card">儲存幸運小卡</button>
+          <button id="closeStudio" class="plain" data-en="Back to my reading">回到今日運勢</button>
+        </div>
+      </section>
     </section>
     <button id="change" class="plain" hidden data-en="Choose another sign">改選其他星座</button>
     <p id="storageNotice" hidden data-en="Storage is unavailable. Draws last only until this page is reloaded.">無法儲存到這個瀏覽器，重新整理後將失去抽牌紀錄。</p>
@@ -277,9 +330,8 @@
     <span id="moreGames" hidden data-en="More games">更多遊戲</span>
     <nav class="game-links" aria-labelledby="moreGames">
       <a href="../" data-en="Mystery Box">謎匣</a>
-      <a href="../color/" data-en="Hue Note">拾色帖</a>
       <a href="../personality/starlight-supermarket/" data-en="Starlight Supermarket">星光超市</a>
-      <a href="../paris/" id="parisLink" data-en="World Tour · Christmas in Paris">環遊世界・巴黎聖誕篇</a>
+      <a href="../paris/" id="parisLink" data-en="World Tour">環遊世界</a>
     </nav>
     <div class="credit">
       <span data-en="A-Bin’s AI Lab">阿斌的 AI 實驗工廠</span>
@@ -293,7 +345,8 @@
     <ol>
       <li data-en="Choose a zodiac sign. Wait for the shuffle or skip it, then tap one of the five cards.">選擇星座，等小貓洗好牌或跳過洗牌，再點選五張牌中的一張。</li>
       <li data-en="Each sign gets one card a day in this browser. Come back at midnight in Taipei (UTC+8) to draw again.">每個星座每天可在這個瀏覽器抽一張。台北時間 00:00 換日後可以再抽。</li>
-      <li data-en="Take your lucky color to Hue Note and see how closely you can match it. It won’t affect your daily streak.">帶著幸運色去《拾色帖》試試調色，不會影響正式題連勝。</li>
+      <li data-en="See your daily reading, a word of caution and the meaning of your lucky color. You can share the highlights or send a plain invitation.">看看今天的運勢、留心的事與幸運色寓意。你可以分享判語和幸運色，也可以只傳抽牌邀請。</li>
+      <li data-en="Want to paint? Your lucky color is on the brush. Mix in a dab of paint, then draw or stamp paws. Save the card before changing signs or leaving.">想畫畫就打開調色塗鴉，畫筆已沾上你的幸運色。點顏料混色，畫畫或蓋貓掌。改選星座或離開前，記得先存圖。</li>
     </ol>
     <form method="dialog"><button class="primary" data-en="Got it">知道了</button></form>
   </dialog>
