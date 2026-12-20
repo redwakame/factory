@@ -37,6 +37,8 @@ async function checkGame(page, index, language) {
   assert.ok(label.startsWith(numbers[index] + ' ') && label.includes(title) && label.includes(rank));
   await page.locator('#nf-art').evaluate(img => img.decode());
   assert.equal(await page.locator('#nf-art').evaluate(img => img.currentSrc), art[index]);
+  const upgraded=index>=2 && index<=5 && page.viewportSize().width>=600;
+  if(upgraded)await page.waitForSelector('#nf-requires a');
   const requires = await page.innerText('#nf-requires');
   assert.match(await page.innerText('#nf-note'), english ? /estimated difficulty/i : /難度為試評/);
   assert.equal(await page.isVisible('#nf-first'), index === 0);
@@ -54,6 +56,11 @@ async function checkGame(page, index, language) {
     assert.equal(await link.getAttribute('href'), '../../nightfall-ii/ranked/?lang=' + language);
     assert.equal(await link.evaluate(a => a.href), city + language);
     assert.equal(await link.getAttribute('target'), null);
+  } else if (upgraded) {
+    assert.equal(await link.getAttribute('href'),'../../nightfall-'+numbers[index].toLowerCase()+'/ranked/?lang='+language);
+    assert.equal(await link.getAttribute('target'),null);
+    assert.match(requires,english?/no invitation/i:/免邀請/);
+    assert.equal(await page.getAttribute('#nf-requires a','href'),'https://fortress.muse-ai.cv/'+games[index]+'/');
   } else {
     assert.match(requires, english ? /invitation/i : /邀請/);
     assert.match(requires, english ? /Traditional Chinese/i : /繁體中文/);
@@ -83,6 +90,13 @@ async function exercise(browser, language, width) {
     if (req.method() === 'GET' && req.resourceType() === 'image' && art.includes(req.url())) {
       loaded.add(req.url());
       return route.fulfill({path:resolve(__dirname,'../assets',req.url().slice(assets.length))});
+    }
+    const crest = /^https:\/\/redwakame\.github\.io\/factory\/nightfall-(iii|iv|v|vi)\/ranked\/(seal|mist)\.svg$/.exec(req.url());
+    if (crest && req.method()==='GET' && req.resourceType()==='image') {
+      assert.ok(!req.headers().referer);
+      const available = width >= 600;
+      if (!available) return route.fulfill({status:404,body:''});
+      return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>'});
     }
     blocked.push(req.url());
     return route.abort();

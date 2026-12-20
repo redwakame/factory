@@ -24,8 +24,8 @@
     },
     {
       level: 2, path:'palace',
-      zh: ['長明宮', '雪落之前，宮裡的長明燈熄了。值房有人剛要換班，街上還有幾家小店沒關。', '人物與場景', '城中走訪', '可重訪街巷'],
-      en: ['The Everlit Palace', 'The palace flame went out just before the snow. The watch is changing shifts. A few shops are still open.', 'People and places', 'Explore the city', 'Retrace your steps']
+      zh: ['長明宮', '大雪前夜，有人熄了長明燈。通過十二個值房，趕在封宮前重新掌燈。', '人物與場景', '宮廷懸案', '敘事推理'],
+      en: ['The Everlit Palace', 'On the eve of the great snow, someone put out the Everlit Flame. Pass through twelve chambers and light it again before the palace gates close.', 'People and places', 'Palace intrigue', 'Narrative reasoning']
     },
     {
       level: 2, path:'gallery',
@@ -62,6 +62,38 @@
     });
     if (panel.open) show(current);
   }
+  // Each edition ships independently. Keep the original link if the corresponding
+  // on-site player artwork has not shipped. Never send saved data or credentials.
+  const available = new Set();
+  const loading = new Set();
+  function enhanced(index, game) {
+    if (index < 2 || index > 5) return;
+    const folder = '../../nightfall-' + names[index].toLowerCase() + '/ranked/';
+    if (available.has(index)) {
+      const link = $('nf-open');
+      const original = document.createElement('a');
+      original.href = 'https://fortress.muse-ai.cv/' + game.path + '/';
+      original.target = '_blank';
+      original.rel = 'noopener noreferrer';
+      original.textContent = t('受邀原版','Original by invitation');
+      original.style.color = 'inherit';
+      link.href = folder + '?lang=' + t('zh','en');
+      link.removeAttribute('target');
+      set('nf-open-text', t('開始雙語版','Open bilingual edition'));
+      set('nf-requires', t('繁中與英文，免邀請，線上計分。 ','English and Traditional Chinese. No invitation. Online scoring. '));
+      $('nf-requires').append(original);
+    } else if (!loading.has(index)) {
+      const icon = new Image();
+      icon.referrerPolicy = 'no-referrer';
+      loading.add(index);
+      icon.onload = () => {
+        available.add(index);
+        if (current === index && panel.open) show(index);
+      };
+      icon.onerror = () => loading.delete(index);
+      icon.src = folder + (index === 5 ? 'mist.svg' : 'seal.svg');
+    }
+  }
   function show(index) {
     current=index;
     const game = list[index];
@@ -87,6 +119,7 @@
       link.target = '_blank';
       set('nf-open-text', t('查看原版入口','Visit original site'));
       set('nf-requires', t('將另開 fortress.muse-ai.cv。繁體中文原版需邀請，請另行確認權限。','Opens fortress.muse-ai.cv in a new tab. Traditional Chinese only, by invitation. Check permissions separately.'));
+      enhanced(index, game);
     } else if (game.enhanced) {
       link.href = game.enhanced + '?lang=' + t('zh','en');
       link.removeAttribute('target');
