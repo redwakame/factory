@@ -2,10 +2,11 @@
 (function (scope, makeRules) {
   const node=typeof module==='object' && module.exports;
   scope.Paris=makeRules('paris', (node?require('./events.js'):scope).ParisEvents);
+  scope.Japan=makeRules('japan', (node?require('./japan-events.js'):scope).JapanEvents);
   scope.Egypt=makeRules('egypt', (node?require('./egypt-events.js'):scope).EgyptEvents);
 })(typeof module==='object'&&module.exports ? module.exports : window, function (chapter, events) {
   'use strict';
-  const egypt=chapter==='egypt';
+
   const corners=[[0,0],[0,-10],[10,-10],[10,0],[0,0]];
   const points = [];
   for (let i = 1; i < corners.length; i++) {
@@ -18,30 +19,47 @@
     }
   }
 
-  const districts=egypt?
-    [['開羅','Cairo'],['吉薩','Giza'],['路克索','Luxor'],['亞斯文','Aswan']]:
-    [['艾菲爾','Eiffel'],['香榭大道','Champs-Élysées'],['蒙馬特','Montmartre'],['瑪黑','Le Marais']];
-  const landmarks=egypt?[
-    ['開羅塔','Cairo Tower'],['吉薩大金字塔','Great Pyramid of Giza'],
-    ['路克索神殿','Luxor Temple'],['亞斯文高壩','Aswan High Dam']
-  ]:null;
+  const {districts,landmarks,currency,market,streetNames,buildings}={
+    paris:{
+      currency:'€',market:['聖誕市集','Holiday market'],
+      districts:[['艾菲爾','Eiffel'],['香榭大道','Champs-Élysées'],['蒙馬特','Montmartre'],['瑪黑','Le Marais']],
+      landmarks:null,
+      streetNames:[
+        ['花市','Flowers'],['河岸','Quay'],['劇院','Opera'],['廣場','Plaza'],['公園','Park'],['小巷','Lane'],
+        ['書店','Bookshop'],['麵包坊','Bakery'],['畫廊','Gallery']
+      ],
+      buildings:[['巴黎小屋','Townhouse'],['精品公寓','Apartments'],['大飯店','Grand hotel']]
+    },
+    egypt:{
+      currency:'E£',market:['露天市集','Bazaar'],
+      districts:[['開羅','Cairo'],['吉薩','Giza'],['路克索','Luxor'],['亞斯文','Aswan']],
+      landmarks:[['開羅塔','Cairo Tower'],['吉薩大金字塔','Great Pyramid of Giza'],['路克索神殿','Luxor Temple'],['亞斯文高壩','Aswan High Dam']],
+      streetNames:[
+        ['香料街','Spice Lane'],['駱駝驛站','Camel Post'],['陶藝坊','Pottery'],['廣場','Square'],
+        ['棕櫚園','Palm Grove'],['織毯街','Weaver Row'],['燈飾街','Lantern Lane'],['茶館','Tea House'],['珠寶坊','Jewellers']
+      ],
+      buildings:[['泥磚小屋','Mudbrick house'],['庭院別墅','Courtyard villa'],['沙漠飯店','desert hotel']]
+    },
+    japan:{
+      currency:'¥',market:['花見市集','Hanami market'],
+      districts:[['京都','Kyoto'],['奈良','Nara'],['大阪','Osaka'],['東京','Tokyo']],
+      landmarks:[['金閣寺','Kinkaku-ji'],['東大寺','Tōdai-ji'],['大阪城','Osaka Castle'],['東京鐵塔','Tokyo Tower']],
+      streetNames:[
+        ['和菓子舖','Sweet Shop'],['燈籠小路','Lantern Lane'],['湯屋','Bathhouse'],['神社參道','Shrine Walk'],
+        ['櫻花公園','Sakura Park'],['手染工坊','Dye Studio'],['商店街','Shopping Street'],['蕎麥麵店','Soba Shop'],['竹林小徑','Bamboo Path']
+      ],
+      buildings:[['町屋','Machiya'],['茶屋','Teahouse'],['溫泉旅館','Onsen inn']]
+    }
+  }[chapter];
   const names = [['黃金獵犬','Goldie'],['白貓','Mimi'],['小狐狸','Rémy'],['熊貓','Bao']];
   const colors = ['#ba2130','#155bb4','#096745','#702b9b'];
   const ownerTags=[['我','Me'],['貓','Cat'],['狐','Fox'],['熊','Bao']];
-  const currency=egypt?'E£':'€';
   const euro = n => currency + n.toLocaleString('en-US');
   const labels={
-    plot:['建地','Lot'], start:['出發廣場','Start'], shop:egypt?['露天市集','Bazaar']:['聖誕市集','Holiday market'],
+    plot:['建地','Lot'], start:['出發廣場','Start'], shop:market,
     chance:['機會','Chance'], fate:['命運','Fate'], jail:['監獄','Jail'], mystery:['驚喜卡','Mystery'],
     luck:['幸運女神','Lady Luck'], jinx:['倒楣鬼','Jinx'], keeper:['土地守護神','Hearthkeeper']
   };
-  const streetNames = egypt?[
-    ['香料街','Spice Lane'],['駱駝驛站','Camel Post'],['陶藝坊','Pottery'],['廣場','Square'],
-    ['棕櫚園','Palm Grove'],['織毯街','Weaver Row'],['燈飾街','Lantern Lane'],['茶館','Tea House'],['珠寶坊','Jewellers']
-  ]:[
-    ['花市','Flowers'],['河岸','Quay'],['劇院','Opera'],['廣場','Plaza'],['公園','Park'],['小巷','Lane'],
-    ['書店','Bookshop'],['麵包坊','Bakery'],['畫廊','Gallery']
-  ];
   const board = points.map(({x,y},i) => {
     const district=Math.floor(i/10), slot=i%10;
     const kind=({0:'start',2:'chance',10:'shop',20:'jail',22:'fate',30:'shop'})[i]||'plot';
@@ -55,9 +73,9 @@
   const jailIndex=board.findIndex(t=>t.kind==='jail'),lapBonus=1800,bailPrice=450;
   const types={
     land:{name:['空地','Land'],cost:0,rate:.10},
-    house:{name:egypt?['泥磚小屋','Mudbrick house']:['巴黎小屋','Townhouse'],cost:450,rate:.35},
-    cafe:{name:egypt?['庭院別墅','Courtyard villa']:['精品公寓','Apartments'],cost:750,rate:.75},
-    hotel:{name:egypt?['沙漠飯店','desert hotel']:['大飯店','Grand hotel'],cost:1100,rate:1.50}
+    house:{name:buildings[0],cost:450,rate:.35},
+    cafe:{name:buildings[1],cost:750,rate:.75},
+    hotel:{name:buildings[2],cost:1100,rate:1.50}
   };
   const levels=Object.keys(types);
   // Luck grows on the next three turns of this player, independent of the other seats.

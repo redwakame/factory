@@ -3,39 +3,84 @@
 // Run offline with node paris/verify.cjs. The engine receives a reproducible
 // random stream; no browser storage or network access is required.
 const assert = require('node:assert/strict');
-const {Paris, Egypt} = require('./engine.js');
+const {Paris, Egypt, Japan} = require('./engine.js');
+const chapters=[Paris,Egypt,Japan];
+assert.deepEqual(chapters.map(r=>r.chapter),['paris','egypt','japan']);
 assert.deepEqual(Egypt.districts.map(d=>d[1]),['Cairo','Giza','Luxor','Aswan']);
 assert.equal(Egypt.euro(1800),'E£1,800');
 assert.equal(Paris.euro(1800),'€1,800');
-assert.deepEqual(Egypt.board.map(t=>t.price),Paris.board.map(t=>t.price));
+assert.equal(Japan.euro(1800),'¥1,800');
+assert.deepEqual(Japan.districts,[['京都','Kyoto'],['奈良','Nara'],['大阪','Osaka'],['東京','Tokyo']]);
+assert.deepEqual(Japan.landmarks.map(d=>d[0]),['金閣寺','東大寺','大阪城','東京鐵塔']);
+assert.deepEqual(Japan.levels.slice(1).map(k=>Japan.types[k].name[0]),['町屋','茶屋','溫泉旅館']);
+assert.equal(Japan.events,require('./japan-events.js').JapanEvents);
+assert.deepEqual(Japan.prices,Paris.prices);
+for(const lang of [0,1]){
+  assert.ok(Japan.effectText({effect:'cash',amount:-500},lang).includes('¥500'));
+  assert.ok(Japan.effectText({effect:'land'},lang).includes('¥800'));
+}
 for(const deck of ['chance','fate']){
   const outcomes=cards=>cards.map(c=>c.choices.map(({effect,amount})=>[effect,amount]));
-  assert.deepEqual(outcomes(Egypt.events[deck]),outcomes(Paris.events[deck]));
-  for(const lang of [0,1]){
-    const titles=new Set(Paris.events[deck].map(c=>c.title[lang]));
-    for(const card of Egypt.events[deck])assert.ok(!titles.has(card.title[lang]));
+  for(const chapter of [Egypt,Japan]){
+    assert.deepEqual(outcomes(chapter.events[deck]),outcomes(Paris.events[deck]));
+  }
+  // Each map needs its own story, even when the choices have equal cash values.
+  for(const lang of [0,1])for(const field of ['title','story','dog']){
+    const texts=new Set();
+    for(const chapter of chapters)for(const card of chapter.events[deck]){
+      const text=card[field][lang].trim();
+      assert.ok(text && !/[<>]/.test(text),field+' missing or unsafe in '+card.title[lang]);
+      assert.ok(!texts.has(text),'Repeated '+deck+' '+field+' in '+chapter.chapter+' / '+text);
+      texts.add(text);
+    }
   }
 }
 // A landmark changes the visual and the two rents, never the book value.
-for(const d of [0,1,2,3]){
-  const g=new Egypt.Game(()=>0),i=10*d+4;
-  g.road.clear();g.walkers.clear();g.pickup=null;
-  g.estate[i]={owner:0,level:3,kind:'hotel'};
-  const before=g.worth(g.active),rent=g.rent(i);
-  g.active.pos=i-2;
-  g.roll(2);
-  assert.ok(g.land());
-  assert.equal(g.estate[i].landmark,true);
-  assert.equal(g.worth(g.active),before);
-  for(const l of [0,1])assert.ok(g.notice[l].includes(Egypt.landmarks[d][l]));
-  assert.equal(Paris.board[i].landmark,null);
-  g.turn=1;
-  assert.equal(g.fee(i,true),rent);
-  assert.equal(g.fee(i),3*rent);
-  g.charge(i,true);
-  assert.ok(g.logs[0].text[0].includes(Egypt.landmarks[d][0]));
+for(const rules of [Egypt,Japan]){
+  assert.deepEqual(rules.board.map(t=>t.price),Paris.board.map(t=>t.price));
+  for(const tile of rules.board){
+    assert.deepEqual(tile.landmark,tile.kind==='plot'?rules.landmarks[tile.district]:null);
+    for(const l of [0,1])assert.ok(tile.label[l].includes(rules.districts[tile.district][l]));
+  }
+  for(const d of [0,1,2,3]){
+    const g=new rules.Game(()=>0),i=10*d+4;
+    g.road.clear();g.walkers.clear();g.pickup=null;
+    g.estate[i]={owner:0,level:3,kind:'hotel'};
+    const before=g.worth(g.active),rent=g.rent(i);
+    g.active.pos=i-2;
+    g.roll(2);
+    assert.ok(g.land());
+    assert.equal(g.estate[i].landmark,true);
+    assert.equal(g.worth(g.active),before);
+    for(const l of [0,1])assert.ok(g.notice[l].includes(rules.landmarks[d][l]));
+    assert.equal(Paris.board[i].landmark,null);
+    g.turn=1;
+    assert.equal(g.fee(i,true),rent);
+    assert.equal(g.fee(i),3*rent);
+    g.charge(i,true);
+    for(const l of [0,1])assert.ok(g.logs[0].text[l].includes(rules.landmarks[d][l]));
+  }
 }
-for(const rules of [Paris, Egypt]){
+// Check the actual SVG and bilingual lines used when a player changes maps.
+const actors={};
+require('node:vm').runInNewContext(require('node:fs').readFileSync(
+  require('node:path').join(__dirname,'mascots.js'),'utf8'),{window:actors});
+const reactions='chance fate barrier blocked taxi sweep bail keeper upgrade transfer receive landmark swap swapped steal stolen fizzle shield reverse flight gift luck jinx jail rent fee build buy release redlight'.split(' ');
+for(let id=0;id<4;id++){
+  const outfits=new Set();
+  for(const {chapter} of chapters){
+    outfits.add(actors.mascot(id,false,'',chapter));
+    for(const kind of reactions)for(const lang of [0,1]){
+      assert.ok(actors.parisQuip(id,kind,lang,chapter).trim(),[chapter,id,kind,lang].join(' '));
+    }
+    const poses=['chance','fate','buy','upgrade','rent'].map(event=>actors.mascot(id,false,'happy',chapter,event));
+    assert.equal(new Set(poses).size,poses.length);
+    for(const svg of poses)assert.doesNotMatch(svg,/undefined|NaN|Infinity/);
+  }
+  assert.equal(outfits.size,chapters.length);
+}
+console.log('PASS chapter outfits, event props and both languages for every seat');
+for(const rules of chapters){
   console.log('Testing',rules.chapter);
   verify(rules);
 }
@@ -145,6 +190,7 @@ function sameSeatAgain(g) {
 
 test('board indexing, bilingual labels, jail and distinct owner tags',()=>{
   assert.equal(N,40);
+  for(const k of Object.keys(types))bilingual(types[k].name);
   assert.equal(new Set(board.map(t=>t.x+','+t.y)).size,40);
   assert.equal(tiles('plot').length,34);
   for(const i of [5,15,25,35])assert.equal(board[i].kind,'plot');
