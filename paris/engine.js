@@ -1,23 +1,18 @@
 /* Bind each map to its own deck, labels and prices. Game state never crosses chapters. */
 (function (scope, makeRules) {
   const node=typeof module==='object' && module.exports;
-  scope.Paris=makeRules('paris', (node?require('./events.js'):scope).ParisEvents);
-  scope.Japan=makeRules('japan', (node?require('./japan-events.js'):scope).JapanEvents);
-  scope.Egypt=makeRules('egypt', (node?require('./egypt-events.js'):scope).EgyptEvents);
-})(typeof module==='object'&&module.exports ? module.exports : window, function (chapter, events) {
+  const routes=node?require('./routes.js'):scope.TourRoutes;
+  scope.Paris=makeRules('paris', routes.paris, (node?require('./events.js'):scope).ParisEvents);
+  scope.Japan=makeRules('japan', routes.japan, (node?require('./japan-events.js'):scope).JapanEvents);
+  scope.Egypt=makeRules('egypt', routes.egypt, (node?require('./egypt-events.js'):scope).EgyptEvents);
+})(typeof module==='object'&&module.exports ? module.exports : window, function (chapter, points, events) {
   'use strict';
 
-  const corners=[[0,0],[0,-10],[10,-10],[10,0],[0,0]];
-  const points = [];
-  for (let i = 1; i < corners.length; i++) {
-    let [u,v] = corners[i-1];
-    const [a,b] = corners[i];
-    while (u !== a || v !== b) {
-      points.push({x:u-v, y:u+v});
-      u += Math.sign(a-u);
-      v += Math.sign(b-v);
-    }
-  }
+  const [chanceIndex,fateIndex]={paris:[2,22],egypt:[7,25],japan:[13,34]}[chapter];
+  const specials={0:'start',10:'shop',20:'jail',30:'shop',[chanceIndex]:'chance',[fateIndex]:'fate'};
+  const shortcuts=chapter==='egypt'?[[4,9],[24,29]]:[];
+  const openingApproach=i=>[chanceIndex,fateIndex].some(stop=>i<stop&&Math.floor(i/10)===Math.floor(stop/10));
+  const stations=chapter==='japan'?[5,15,25,35]:[];
 
   const {districts,landmarks,currency,market,streetNames,buildings}={
     paris:{
@@ -62,9 +57,11 @@
   };
   const board = points.map(({x,y},i) => {
     const district=Math.floor(i/10), slot=i%10;
-    const kind=({0:'start',2:'chance',10:'shop',20:'jail',22:'fate',30:'shop'})[i]||'plot';
+    const kind=specials[i]||'plot';
     const lot=[1,3,4,6,7,9,2,8,5].indexOf(slot);
-    const price=kind==='plot'?800+50*((i*7+district*5)%16):0;
+    // Exchange the former card spaces for the lots displaced on this map.
+    const source=i===2?chanceIndex:i===22?fateIndex:i;
+    const price=kind==='plot'?800+50*((source*7+Math.floor(source/10)*5)%16):0;
     const label=[0,1].map(l=>districts[district][l]+(l?' · ':'')+
       (kind==='plot'?streetNames[lot]:labels[kind])[l]);
     return {i,x,y,kind,district,price,label,landmark:price&&landmarks?landmarks[district]:null};
@@ -90,12 +87,14 @@
     flight:['飛行券','Flight'],gift:['禮物盒','Mystery gift'],luck:labels.luck,jinx:labels.jinx
   };
   const cashText=n=>(n>0?'+':n<0?'−':'')+euro(Math.abs(n));
-  function effectText({effect,amount},l){
+  function effectText({effect,amount},l,player){
     switch(effect){
       case 'risk':return (l?'50% +':'各半機率 +')+euro(900)+(l?' / 50% −':' 或 −')+euro(300);
       case 'cash':return cashText(amount);
       case 'luck':case 'jinx':return labels[effect][l]+(l?' · 3 turns':'附身 3 回合');
-      case 'jail':return l?'Go to jail for one turn':'送進監獄一回合';
+      case 'jail':
+        if(player&&luckLevel(player))return l?'Lady Luck keeps you out of jail':'幸運女神保護，免入獄';
+        return l?'Go to jail for one turn':'送進監獄一回合';
       case 'boom':return l?'Local rent +50% · 3 rounds':'本區租金 +50% · 3 回合';
       case 'slump':return l?'Local rent −50% · 3 rounds':'本區租金減半 · 3 回合';
       case 'snow':return l?'Half speed for the next four turns':'接下來 4 人次步數減半';
@@ -157,10 +156,10 @@
       const base=Math.round(board[i].price*types[levels[level??e.level]].rate*rate);
       return level==null&&e.landmark?base*3:base;
     }
-    fee(i,passing=false){
+    fee(i,passing=false,guest=this.active){
       const e=this.estate[i];
-      if(e.owner<0||e.owner===this.turn||(passing&&!e.landmark))return 0;
-      const rate=this.active.spirit?.kind==='jinx'?140:100-luckDiscount(this.active);
+      if(e.owner<0||e.owner===(guest.id??this.turn)||(passing&&!e.landmark))return 0;
+      const rate=guest.spirit?.kind==='jinx'?140:100-luckDiscount(guest);
       return Math.round((passing?this.rent(i,3):this.rent(i))*rate/100);
     }
     charge(i,passing=false){
@@ -252,10 +251,10 @@
       const prior=this.road;
       this.road=new Map();
       this.placePickup();
-      // Keep both opening routes clear, including the flight from Montmartre to Fate.
+      // Keep both opening routes clear, including flights to the two card districts.
       const pool=['barrier','redlight'];
       const free=board.filter(t=>t.kind==='plot'&&t.i!==this.pickup?.i&&!this.walkers.has(t.i)
-        &&(this.round>1||t.i>9&&t.i<34&&t.i!==21)
+        &&(this.round>1||t.i>9&&t.i<34&&!openingApproach(t.i))
         &&!this.blocks.has(t.i)&&!this.players.some(p=>!p.out&&p.pos===t.i));
       for(const kind of pool){
         const available=free.filter(t=>!this.road.has(t.i));
@@ -374,10 +373,77 @@
       if(block>=0)path.length=block+1;
       return path;
     }
-    landingScore(sum){
+    // Compute the alternative from the same dice. Keep the main path intact
+    // until the decision, so inspecting a route cannot consume a road event.
+    routeOption(){
+      if(this.phase!=='travel'||this.routeChosen||this.roadEvent?.action)return null;
+      return this.alternativePath(this.dice[0]+this.dice[1],this.path);
+    }
+    alternativePath(sum,main=this.route(sum)){
+      if(stations.length){
+        const k=main.findIndex(i=>stations.includes(i));
+        if(k<0||k===main.length-1)return null;
+        return {kind:'station',from:main.at(-1),to:main[k],path:main.slice(0,k+1)};
+      }
+      for(const [a,b] of shortcuts){
+        const [from,to]=this.backwards?[b,a]:[a,b];
+        const at=[this.active.pos,...main].indexOf(from);
+        // A block at or before the gate takes priority over the fork.
+        if(at<0||at>=main.length)continue;
+        const steps=this.snow?Math.ceil(sum/2):sum;
+        const path=main.slice(0,at);
+        for(let n=0;n<steps-at;n++){
+          const i=wrap(to+(this.backwards?-n:n));
+          path.push(i);
+          if(this.blocks.has(i))break;
+        }
+        return {kind:'shortcut',from,to,path};
+      }
+      return null;
+    }
+    setPath(path){
+      this.path=path;
+      const i=path.find(j=>this.road.has(j));
+      this.roadEvent=i==null?null:{i,kind:this.road.get(i),action:null};
+    }
+    chooseRoute(alternate){
+      const option=this.routeOption();
+      if(!option||typeof alternate!=='boolean')return false;
+      this.routeChosen=true;
+      if(alternate){
+        this.setPath(option.path);
+        const gate='#'+(option.from+1)+' → #'+(option.to+1);
+        if(option.kind==='shortcut')this.log('選擇沙道捷徑 '+gate,'Chose the desert shortcut '+gate);
+        else this.log('選擇在第 '+(option.to+1)+' 格下車','Chose to get off at #'+(option.to+1));
+      }
+      return true;
+    }
+    landingGuest(i,player=this.active){
+      const kind=this.walkers.get(i);
+      return kind&&this.canBless(kind)?{id:player.id,spirit:{kind,left:3}}:player;
+    }
+    // Tolls precede arrival. A new spirit affects landing rent only. A
+    // zero charge leaves the player's passes untouched, as in charge().
+    quoteRoute(path){
+      let rent=0,passes=0;
+      for(const [step,i] of path.entries()){
+        const passing=step<path.length-1;
+        const guest=passing?this.active:this.landingGuest(i);
+        const cost=this.fee(i,passing,guest);
+        if(cost&&passes<this.active.shield)passes++;
+        else rent+=cost;
+      }
+      return {rent,passes};
+    }
+    cpuRoute(){
+      const option=this.routeOption();
+      return !!option&&this.pathScore(option.path)>this.pathScore(this.path);
+    }
+    landingScore(sum){return this.pathScore(this.route(sum));}
+    pathScore(path){
       // Estimate only visible benefits. Neither deck nor future random draws are sampled.
-      const path=this.route(sum),i=path.at(-1),t=board[i],e=this.estate[i],p=this.active;
-      const tolls=path.slice(0,-1).reduce((n,j)=>n+this.fee(j,true),0);
+      const i=path.at(-1),t=board[i],e=this.estate[i],p=this.active;
+      const {rent}=this.quoteRoute(path);
       // A roll can never cover the half-board between the checkpoint and Start.
       const bonus=p.lapReady&&path.includes(0)?lapBonus:0;
       const road=this.road.get(path.find(j=>this.road.has(j)));
@@ -387,10 +453,9 @@
       if(t.price){
         if(e.owner===p.id)score=e.landmark?120:650;
         else if(e.owner<0)score=p.cash>=t.price?340:0;
-        else score=-this.fee(i);
       }
       const encounter=({luck:1050,keeper:950,jinx:-1000})[this.walkers.get(i)]||0;
-      return score+bonus+street+prize+encounter-tolls;
+      return score+bonus+street+prize+encounter-rent;
     }
     roll(target=0){
       const p=this.active;
@@ -412,9 +477,8 @@
       }
       this.phase='travel';
       const sum=this.dice[0]+this.dice[1];
-      this.path=this.route(sum);
-      const i=this.path.find(j=>this.road.has(j));
-      this.roadEvent=i==null?null:{i,kind:this.road.get(i),action:null};
+      this.routeChosen=false;
+      this.setPath(this.route(sum));
       return this.path;
     }
     roadChoices(){
@@ -519,7 +583,11 @@
           this.reward('繞回起點','Start bonus',lapBonus,'lap');p.totals.lap+=lapBonus;
         }
         if(this.roadEvent?.i===i)this.meet();
-        if(p.out||p.jail)return this.finish();
+        if(p.out||p.jail){
+          // Stop at the light even if a fine, rather than an arrest, ended play.
+          this.path.length=this.path.indexOf(i)+1;
+          return this.finish();
+        }
         // Red lights and roadblocks can shorten the route. Only intermediate lots charge tolls.
         const lot=this.estate[i];
         if(i!==this.path.at(-1)&&lot.landmark&&lot.owner!==p.id){
@@ -671,7 +739,10 @@
       else if(p.gift)this.use('gift');
       if(this.used)return 0;
       const ahead=this.ahead(this.snow?6:12);
+      // Precision dice cannot aim beyond a block or improve a forced stop.
+      const block=ahead.findIndex(i=>this.blocks.has(i));
       const scores=ahead.map((i,k)=>{
+        if(block>=0&&(k>block||block<(this.snow?1:2)))return 0;
         const e=this.estate[i],t=board[i];
         const visitor=this.walkers.get(i);
         if(visitor==='jinx')return -1;
@@ -728,6 +799,6 @@
       return p.cash>=price+(kind==='build'?Math.floor(buffer*.6):buffer)&&this.cpuCommits();
     }
   }
-  return {chapter,Game,board,landmarks,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
+  return {chapter,Game,board,stations,shortcuts,landmarks,types,events,labels,districts,names,colors,ownerTags,euro,levels,prices,
     effectNames,effectText,jailIndex,bailPrice,lapBonus,luckLevel,luckDiscount};
 });
