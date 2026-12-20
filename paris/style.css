@@ -193,6 +193,10 @@ button:disabled{pointer-events:none}
 #ledger{position:absolute;left:8px;top:10px;padding:4px 10px;min-height:44px}
 #ledger svg{width:28px;height:28px}
 #status{width:100%;min-width:0;white-space:normal}
+#status .rent-summary{text-wrap:balance}
+@media(max-width:375px){
+  #status .payment,#status .rent-summary{font-size:14px}
+}
 .options{display:grid;gap:7px}
 .options button{justify-content:flex-start;padding:7px 10px;gap:8px;text-align:left;font-weight:500;line-height:1.4}
 .options button{justify-content:center;text-align:center}

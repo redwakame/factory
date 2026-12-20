@@ -123,8 +123,13 @@
       text('幸運度 ','Luck ')+luckLevel(p)+' · '+text('減免 ','−')+luckDiscount(p)+'%':
       p.spirit?labels[p.spirit.kind][lang]+' ×'+p.spirit.left:'';
     const opening=!busy&&g.round===1&&g.phase==='roll'&&!g.logs.length;
-    set('status',map.owners?text('地牌金額是停留租金','Signs show rent'):opening?
-      difficulty()+text(' · 擲骰出發',' · Roll to start'):status&&!busy&&g.phase!=='over'?status:g.notice[lang]);
+    // During playback, showEvents announces transfers once, in travel order.
+    const last=g.logs[0];
+    const waiting=busy&&(g.phase==='roll'||g.phase==='travel'||last?.id!==g.turn||last?.transfer);
+    const message=map.owners?text('地牌金額是停留租金','Signs show rent'):opening?
+      difficulty()+text(' · 擲骰出發',' · Roll to start'):status&&!busy&&g.phase!=='over'?status:
+      waiting?g.active.name[lang]+text('的回合','’s turn'):g.notice[lang];
+    set('status',message);
     $('weather').hidden=!g.snow&&!g.backwards&&!g.market.some(Boolean);
     set('weather',(g.snow?destination.weather[lang]+text(' · 步數減半 ×',' · Half speed ×')+g.snow+' ':'')+
       (g.backwards?text('↶ 逆時針 ','↶ Counterclockwise '):'')+
@@ -377,6 +382,14 @@
       creatorPanel());
     prepareScore(placement);
   }
+  function lastRents(){
+    return game.logs.filter(e=>e.round===game.round-1&&e.id===0&&e.category==='rent'&&e.delta>0);
+  }
+  function rentSummary(rents){
+    const total=euro(rents.reduce((sum,e)=>sum+e.delta,0));
+    const n=rents.length;
+    return ['上輪收租合計 · '+n+' 筆 +'+total,'Last round’s rent · '+n+(n===1?' payment':' payments')+' +'+total];
+  }
   function recordList(logs){
     return '<div class="list">'+logs.map(e=>'<div class="row"><div><small>#'+e.round+' · '+
       game.players[e.id].name[lang]+'</small><br><span class="'+(e.delta>0?'plus':e.delta<0?'debit':'')+'">'+
@@ -442,11 +455,17 @@
           text('擲骰前可以連用多件道具。遙控雙骰會直接出發，留到最後用。','Use multiple items before rolling. Save precision dice for last, as they move you immediately.'))+
         itemList(false)+button('dismiss',text('回棋盤','Back')));
       case 'book':return show(text('玩法手冊','How to play'),rules());
+      case 'rents':{
+        const rents=lastRents();
+        return show(text('上輪收租明細','Last round’s rent'),note(rentSummary(rents)[lang])+
+          recordList(rents.reverse())+actions(button('coin',text('我的帳本','My ledger')),button('log',text('全體紀錄','Full log'))));
+      }
       case 'coin':{
-        const n=p.totals;
+        const n=p.totals,rents=lastRents();
         return show(text('我的帳本','My ledger'),activity(p)+
           card(icon('coin'),text('總資產 ','Net worth ')+euro(g.worth(p)))+
           note(text('起點獎金 ','Start bonuses ')+euro(n.lap)+'<br>'+bonusStatus(p)+'<br>'+text('收租 ','Rent earned ')+euro(n.rent)+text(' · 付租 ',' · Paid ')+euro(n.fees))+
+          (rents.length?button('rents',text('上輪收租明細','Last round’s rent')):'')+
           recordList(g.logs.filter(e=>e.id===0||e.target===0))+button('log',text('全體紀錄','Full log')));
       }
       case 'log':return show(text('本局紀錄','Turn log'),recordList(g.logs)+
@@ -642,12 +661,18 @@
   async function showEvents(mark){
     const events=recent(mark);
     for(const e of events){
-      const k=e.category,p=game.players[e.id];
+      const k=e.category,p=game.players[e.id],payment=e.transfer;
+      // Show one side of each payment. Prefer the human’s receipt when collecting.
+      if(payment&&e.id!==(payment.owner===0?payment.owner:payment.payer))continue;
       if(['action','chance','fate','jail'].includes(k))continue;
       const sfx=feedback[k]||(k==='event'?e.delta<0?'fee':'star':k);
       sound(sfx);
       const textLine=e.text[lang];
-      set('status',textLine);
+      if(payment){
+        const {payer,owner,i,kind,amount}=payment;
+        set('status','<span class="payment">'+game.players[payer].name[lang]+' → '+game.players[owner].name[lang]+
+          '<br>#'+(i+1)+' '+kind[lang]+' '+euro(amount)+'</span>');
+      }else set('status',textLine);
       if(e.prize){
         const f=$('flight');
         f.innerHTML='<span class="flip">'+icon('mystery')+icon(e.prize)+'</span><span>'+textLine+'</span>';
@@ -683,7 +708,7 @@
           '<span>'+(tile.landmark?tile.landmark[lang]:text('地標飯店','Landmark'))+'</span>');
         $('flight').hidden=false;
       }
-      await pause(k==='upgrade'?1400:k==='build'?1050:game.turn?820:1100);
+      await pause(payment?1600:k==='upgrade'?1400:k==='build'?1050:game.turn?820:1100);
       if(k==='upgrade'||k==='landmark')$('flight').hidden=true;
       face.hidden=true;
     }
@@ -821,8 +846,8 @@
       g.notice=['旅程結束','Trip complete'];refresh();
       sound(g.ranking()[0].id===0?'win':'lose');results();return;
     }
-    const rents=g.logs.filter(e=>e.round===g.round-1&&e.id===0&&e.category==='rent').reduce((s,e)=>s+e.delta,0);
-    g.notice=rents?['上回合收租 +'+euro(rents),'Rent earned +'+euro(rents)]:['輪到你了！','Your turn!'];
+    const rents=lastRents();
+    g.notice=rents.length?rentSummary(rents).map(t=>'<span class="rent-summary">'+t+' ›</span>'):['輪到你了！','Your turn!'];
     refresh();$('roll').focus({preventScroll:true});
   }
   function renderEntry(){
@@ -969,7 +994,7 @@
   };
   $('owners').onclick=()=>{map.owners=!map.owners;refresh();};
   $('ledger').onclick=()=>panel('audio');
-  $('status').onclick=()=>{if(!busy)panel('coin');};
+  $('status').onclick=()=>{if(!busy)panel($('status').querySelector('.rent-summary')?'rents':'coin');};
   $('players').onclick=e=>{
     const b=e.target.closest('button');if(b&&!busy)panel('player',Number(b.dataset.id));
   };

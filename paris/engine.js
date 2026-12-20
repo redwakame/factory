@@ -171,11 +171,12 @@
     }
     charge(i,passing=false){
       const n=this.fee(i,passing),p=this.active,owner=this.players[this.estate[i].owner],t=board[i];
-      const zh=passing?'經過':this.estate[i].landmark?'停留':'',en=passing?'Toll · ':this.estate[i].landmark?'Stay · ':'';
+      const zh=passing?'金冠經過費':this.estate[i].landmark?'金冠停留租金':'停留租金';
+      const en=passing?'Crown toll':this.estate[i].landmark?'Crown rent':'Landing rent';
       if(luckLevel(p)){
         const saved=euro((passing?this.rent(i,3):this.rent(i))-n);
-        this.log('幸運度 '+luckLevel(p)+' · 過路費減免 '+luckDiscount(p)+'%，省下 '+saved,
-          'Luck '+luckLevel(p)+' · '+luckDiscount(p)+'% off rent, saved '+saved,p,0,'luck');
+        this.log('幸運度 '+luckLevel(p)+' · '+zh+'減免 '+luckDiscount(p)+'%，省下 '+saved,
+          'Luck '+luckLevel(p)+' · '+luckDiscount(p)+'% off '+en.toLowerCase()+', saved '+saved,p,0,'luck');
       }
       if(!n)return;
       if(p.shield){
@@ -184,8 +185,15 @@
       const paid=this.pay(n,owner);
       p.totals.fees+=paid;owner.totals.rent+=paid;
       const site=this.estate[i].landmark&&t.landmark?t.landmark:t.label;
-      this.log(zh+site[0]+' · 付給'+owner.name[0]+' −'+euro(paid),en+site[1]+' · Paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
-      this.log(site[0]+' · 收到'+p.name[0]+'的'+(zh?zh+'費':'租金')+' +'+euro(paid),en+site[1]+' · From '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
+      const transfer={payer:p.id,owner:owner.id,i,kind:[zh,en],site,amount:paid};
+      const lot='#'+(i+1)+' ';
+      const bill=lot+zh+' · '+site[0]+' · ',billEn=lot+en+' · '+site[1]+' · ';
+      this.log(bill+p.name[0]+'付給'+owner.name[0]+' −'+euro(paid),
+        billEn+p.name[1]+' paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
+      this.logs[0].transfer=transfer;
+      this.log(bill+owner.name[0]+'向'+p.name[0]+'收取 +'+euro(paid),
+        billEn+owner.name[1]+' received from '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
+      this.logs[0].transfer=transfer;
     }
     canBless(kind){
       if(!spiritKinds.includes(kind)||this.players.some(q=>q!==this.active&&q.spirit?.kind===kind))return false;

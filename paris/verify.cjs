@@ -2112,6 +2112,37 @@ test('both card decks and every option, invalid/repeated choice and sold-out lan
   }
 });
 
+test('one payment pairs both ledger entries with the correct tile, payer and owner',()=>{
+  const g=clean();
+  g.turn=2;
+  const payer=g.players[2],me=g.players[0],other=g.players[1];
+  const toll=24,stay=26;
+  Object.assign(g.estate[toll],{owner:0,level:3,landmark:true,kind:'hotel'});
+  Object.assign(g.estate[stay],{owner:1,level:2,kind:'cafe'});
+  const before=g.players.map(p=>p.cash);
+  const a=g.rent(toll,3),b=g.rent(stay);
+  g.charge(stay,true);
+  assert.equal(g.logs.length,0);
+  g.charge(toll,true);
+  g.charge(stay);
+  assert.equal(me.cash,before[0]+a);
+  assert.equal(other.cash,before[1]+b);
+  assert.equal(payer.cash,before[2]-a-b);
+  const receipts=g.logs.filter(e=>e.category==='rent').reverse();
+  assert.equal(receipts.length,2);
+  for (const [index,i,owner,amount,kind] of [[0,toll,0,a,'Crown toll'],[1,stay,1,b,'Landing rent']]) {
+    const receipt=receipts[index],t=receipt.transfer;
+    assert.deepEqual([t.payer,t.owner,t.i,t.amount,t.kind[1]],[2,owner,i,amount,kind]);
+    const debit=g.logs.find(e=>e.category==='fee'&&e.transfer===t);
+    assert.equal(receipt.delta,amount);
+    assert.equal(debit.delta,-amount);
+    for(const lang of [0,1])for(const entry of [debit,receipt]){
+      const text=entry.text[lang];
+      for(const label of ['#'+(i+1),payer.name[lang],g.players[owner].name[lang],t.kind[lang],t.site[lang]])assert.ok(text.includes(label),text);
+    }
+  }
+});
+
 function simulate(seed){
   const g=new Game(seeded(seed));
   const spaces=new Set();
