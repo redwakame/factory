@@ -1,0 +1,353 @@
+// Trial chapter controller. Save only at scene boundaries, including both battle exits.
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const key='qingxi:trial:v1';
+  const names={shen:'沈長風',zi:'唐紫鈴',su:'蘇晚晴',ye:'葉紅綾'};
+  const portraits={'周掌櫃':'inn','阿禾':'ahe','船夫':'boat','小滿':'girl','阿豆':'boy','陸鐵匠':'smith','小狐狸':'fox','糯米':'cat','白夜':'king'};
+  const faces={normal:'平常',shock:'驚嚇',cry:'哭泣',shy:'害羞',laugh:'開懷'};
+  const voices={attack:'出招',hurt:'受傷',heavy:'重傷',pant:'喘息',laugh:'輕笑',sob:'啜泣',cry:'大哭'};
+  const profile={
+    shen:'劍術 · 沈長風　劍氣疊浪，擅長單體重擊',
+    zi:'奇術 · 唐紫鈴　破甲布陣，搖鈴召來霜狐',
+    su:'法術 · 蘇晚晴　凝水化刃，回春救起全隊',
+    ye:'蠱術 · 葉紅綾　南嶺馭蝶人，攻以夜蛾，守以護心'
+  };
+  const pic=(id,face='normal')=>'art/p-'+id+(face==='normal'?'':'-'+face)+'.webp';
+  const mini=(id,face)=>'art/c-'+id+'-'+face+'.webp';
+  const fresh=()=>({map:'town',stage:0,x:604,y:498,flags:{},party:['shen'],
+    bag:{potion:3,herb:0,fish:0,sword:0},bond:{zi:0,su:0,ye:0},coins:30});
+  function load(){
+    try{
+      const v=JSON.parse(localStorage.getItem(key));
+      if(!v||!Number.isInteger(v.stage)||v.stage<0||v.stage>9||
+        !['town','woods'].includes(v.map)||v.map==='woods'&&v.stage<5||
+        !Number.isFinite(v.x)||!Number.isFinite(v.y)||!v.flags||typeof v.flags!=='object')return;
+      const group=Object.keys(names).filter((_,i)=>v.stage>=[0,2,3,5][i]);
+      if(!Array.isArray(v.party)||v.party.join()!==group.join())return;
+      const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<1000;
+      if(!valid(v.coins)||!Object.keys(fresh().bag).every(k=>valid(v.bag[k]))||
+        !Object.keys(fresh().bond).every(k=>valid(v.bond[k])))return;
+      if(v.won && v.won!==({6:'scout',8:'king'})[v.stage])return;
+      if(v.awards && (typeof v.awards!=='object'||Array.isArray(v.awards)||
+        Object.values(v.awards).some(a=>!Array.isArray(a?.team)||a.team.some(h=>!names[h?.id]))))return;
+      for(const k of ['fur','token','crystal'])if(!valid(v.bag[k]))v.bag[k]=0;
+      return v;
+    }catch{}
+  }
+  let s=load(),queue=[],current,noticeTimer,muted=false,temporary=false;
+  function notice(text){
+    clearTimeout(noticeTimer);
+    $('notify').textContent=text;
+    $('notify').hidden=false;
+    noticeTimer=setTimeout(()=>$('notify').hidden=true,2700);
+  }
+  function save(){
+    try{localStorage.setItem(key,JSON.stringify(s));}
+    catch{if(!temporary)notice('無法存檔，這次的進度只保留到關閉頁面。');temporary=true;}
+  }
+  const add=(tag,parent,label,cls)=>{
+    const node=document.createElement(tag);
+    if(label)node.textContent=label;
+    if(cls)node.className=cls;
+    parent.append(node);
+    return node;
+  };
+  function button(parent,text,action,cls){
+    const b=add('button',parent,text,cls);
+    b.onclick=action;
+    return b;
+  }
+  const main=$('content');
+  function modal(title,kind=''){
+    Field.stop();
+    $('panel').className=kind;
+    $('panelName').textContent=title;
+    main.replaceChildren();
+    $('veil').hidden=false;
+    $('panel').scrollTop=0;
+  }
+  function close(){ $('veil').hidden=true; }
+  function gallery(who='shen',face='shy'){
+    modal('人物圖鑑 · 試音');
+    const tabs=add('div',main,'','tabs');
+    const buttons={};
+    const art=add('div',main,'','gallery');
+    const portrait=add('img',art),chibi=add('img',art);
+    const desc=add('p',main);
+    const expressions=add('div',main,'','tabs faces');
+    const faceKeys={};
+    function render(){
+      portrait.src=pic(who,face); chibi.src=mini(who,face);
+      portrait.alt=names[who]+'・'+faces[face]; chibi.alt='行走小人・'+faces[face];
+      desc.textContent=profile[who];
+      for(const [k,b] of Object.entries(buttons)) b.setAttribute('aria-pressed',k===who);
+      for(const [k,b] of Object.entries(faceKeys)) b.setAttribute('aria-pressed',k===face);
+    }
+    for(const [id,name] of Object.entries(names))
+      buttons[id]=button(tabs,name,()=>{who=id;render();Sound.play('page');});
+    for(const [id,name] of Object.entries(faces))
+      faceKeys[id]=button(expressions,name,()=>{face=id;render();Sound.play('page');});
+    add('b',main,'角色反應聲');
+    const cues=add('div',main,'','tabs');
+    for(const [id,name] of Object.entries(voices)) button(cues,name,()=>{
+      if(muted) toggle();
+      face=({laugh:'laugh',sob:'cry',cry:'cry',heavy:'shock',hurt:'shock',pant:'shock'})[id]||'normal';
+      render(); Sound.voice(who,id);
+    });
+    render();
+  }
+  function title(){
+    close(); Field.stop();
+    $('map').hidden=true; $('cover').hidden=false;
+    $('start').textContent=s?(s.stage===9?'回顧旅程':'再續前緣'):'踏入江湖';
+    $('reset').hidden=!s;
+    Sound.bg('off');
+  }
+  function reset(){
+    modal('重新踏入江湖');
+    add('p',main,'要從長風回鄉那天重新開始嗎？這次試玩的進度會被取代。');
+    button(main,'重新開始',()=>{s=null;enter();},'gilt');
+    button(main,'保留進度',close);
+  }
+  function menu(){
+    modal('青溪渡 · 浮生若夢');
+    button(main,'隊伍狀態與招式',()=>status());
+    button(main,'隨身行囊',inventory);
+    button(main,'人物圖鑑與試音',()=>gallery());
+    button(main,'回到卷首',()=>{save();title();});
+    button(main,'重新開始',reset);
+    add('p',main,'點地面行走，拖曳畫面看遠處。點頭像可查看招式、原地休整，左上角金色菱形會帶你前往下一段劇情。');
+    add('p',main,'鍵盤可用方向鍵或 WASD 移動，E 找最近的人或物，空白鍵翻頁。每段事件結束時會自動記錄進度。');
+  }
+  const party=()=>Rules.heroes(s).filter(h=>s.party.includes(h.id));
+  function refreshParty(){
+    $('squad').replaceChildren();
+    for(const h of party()){
+      const b=button($('squad'),'',()=>status(h.id));
+      b.title=h.name+' · '+h.school+'與狀態';
+      b.setAttribute('aria-label',b.title);
+      const img=add('img',b);img.src=pic(h.id);img.alt=h.name;
+      const meter=add('span',b,'','life');
+      add('i',meter).style.width=h.hp/h.max*100+'%';
+    }
+  }
+  function status(who='shen'){
+    modal('同行錄 · 角色狀態','roster');
+    const tabs=add('div',main,'','tabs');
+    const group=party(), hero=group.find(h=>h.id===who);
+    for(const h of group){
+      const tab=button(tabs,h.name,()=>{Sound.play('page');status(h.id);});
+      tab.setAttribute('aria-pressed',h===hero);
+    }
+    const sheet=add('div',main,'','dossier');
+    const img=add('img',sheet);
+    img.src=pic(hero.id,hero.id==='ye'?'cast':'normal');img.alt=hero.name;
+    const info=add('div',sheet);
+    add('b',info,hero.name+' · '+hero.role);
+    add('div',info,'等級 '+hero.level+'　經驗 '+hero.xp+' / 100');
+    for(const [label,n,max] of [['氣血',hero.hp,hero.max],['靈力',hero.qi,hero.maxQi]]){
+      add('div',info,label+'　'+n+' / '+max);
+      const bar=add('div',info,'','life');
+      add('i',bar).style.width=n/max*100+'%';
+    }
+    add('div',info,'攻擊　'+hero.hit);
+    add('div',info,hero.id==='shen'?(s.bag.sword?'佩劍　生鏽鐵劍':'佩劍　青鋒劍'):'默契　'+s.bond[hero.id]);
+    add('b',main,hero.school+' · 招式');
+    const list=add('dl',main,'','skills');
+    for(const a of hero.skills){
+      const name=add('dt',list,a.name);
+      add('span',name,'靈力 '+a.cost);
+      add('dd',list,a.desc);
+    }
+    const actions=add('div',main,'','grid');
+    button(actions,'行囊 · '+s.coins+' 文',inventory);
+    button(actions,'全隊休整',()=>{
+      Rules.rest(s);save();refreshParty();status(who);
+      Sound.play('heal');notice('休整完畢，全隊氣血與靈力已回滿。');
+    }).disabled=group.every(h=>h.hp===h.max&&h.qi===h.maxQi);
+  }
+  function refresh(){
+    Field.show(s,id=>s.stage===9?ending():dialogue(Story.talk(s,id)));
+    const q=Story.quest(s);
+    $('task').textContent=s.stage===9?'回顧旅程':q.title+' · '+Field.places()[q.id].label;
+    $('track').setAttribute('aria-label',q.hint);
+    document.querySelector('#place span').textContent=s.map==='town'?'青溪鎮':'霧林';
+    refreshParty();
+    $('guide').hidden=s.stage>0;
+  }
+  function enter(){
+    close();
+    $('cover').hidden=true; $('map').hidden=false;
+    if(!s)s=fresh();
+    Sound.bg(s.map);
+    refresh();
+    if(s.stage===9)ending();
+    else if(s.won)dialogue(Story.afterBattle(s,s.won));
+    else if(!s.flags.intro)dialogue(Story.talk(s,'intro'));
+  }
+  function ending(){
+    modal('第一章試玩 · 霧林有狼','recap');
+    const slip=add('div',main,'','memory');
+    add('b',slip,'三長兩短，意思是「我在這裡」。');
+    const list=add('ul',slip);
+    Story.recap(s).forEach(t=>add('li',list,t));
+    button(main,'回到卷首',title,'gilt');
+    button(main,'人物圖鑑與試音',()=>gallery('shen','cry'));
+    button(main,'重走青溪鎮',reset);
+  }
+  function dialogue(nodes){
+    if(!nodes.length)return;
+    Field.stop();
+    queue=nodes.slice();
+    $('hud').hidden=true; $('spots').hidden=true;
+    $('dialogue').hidden=false;
+    renderLine();
+  }
+  function renderLine(){
+    current=queue.shift();
+    const {who,text,face='normal',voice,choices}=current;
+    $('dialogue').classList.toggle('enemy',who==='白夜');
+    if(current.sound || who==='糯米')Sound.play(current.sound||'meow');
+    $('speaker').textContent=names[who]||who;
+    $('line').textContent=text;
+    const id=names[who]?who:portraits[who];
+    $('portrait').hidden=!id;
+    if(id){$('portrait').src=pic(id,face);$('portrait').alt=(names[who]||who)+'・'+faces[face];}
+
+    if(voice) Sound.voice(who,voice);
+    $('choices').replaceChildren();
+    $('next').hidden=!!choices;
+    for(const choice of choices||[]) button($('choices'),choice.label,e=>{
+      e.stopPropagation(); advance(choice);
+    });
+    Field.react(who,face);
+  }
+  function advance(choice){
+    if(!current||current.choices&&!choice)return;
+    const node=current;
+    current=null;
+    Sound.play(choice?'select':'page');
+    node.run?.(s);
+    if(choice) queue.unshift(...choice.next(s));
+    if(node.map){
+      s.map=node.map;
+      [s.x,s.y]=s.map==='woods'?[344,647]:[866,540];
+      Sound.bg(s.map);
+    }
+    if(queue.length)return renderLine();
+    s.flags.intro=true;
+    delete s.won;
+    $('dialogue').hidden=true; $('spots').hidden=false; $('hud').hidden=false;
+    Field.react(null); save();
+    refresh();
+    if(node.end){Sound.play('level');return ending();}
+    if(node.battle){
+      Sound.bg('battle');
+      Battle.start(s,node.battle,()=>{
+        Sound.bg(s.map);dialogue(Story.afterBattle(s,s.won));
+      },()=>{Sound.bg(s.map);refresh();},standing=>{
+        const report=Rules.settle(s,node.battle,standing);
+        s.won=node.battle;
+        save();
+        return report;
+      });
+    }
+  }
+  $('dialogue').onclick=()=>advance();
+  $('start').onclick=enter;
+  $('listen').onclick=()=>gallery();
+  $('reset').onclick=reset;
+  $('close').onclick=close;
+  $('menuBtn').onclick=menu;
+  $('track').onclick=()=>s.stage===9?ending():Field.go(Story.quest(s).id);
+  $('route').onclick=()=>{
+    modal('尋路 · '+(s.map==='woods'?'霧林':'青溪鎮'));
+    const q=Story.quest(s);
+    add('p',main,q.hint);
+    const grid=add('div',main,'','grid');
+    for(const [id,p] of Object.entries(Field.places())){
+      const goal=q.id===id;
+      button(grid,(goal?'◆ ':'')+p.label,()=>{close();Field.go(id);},goal?'active':'');
+    }
+  };
+  function inventory(){
+    Sound.play('bag');
+    modal('隨身行囊');
+    add('b',main,'銅錢　'+s.coins+' 文');
+    for(const [id,item] of Object.entries(Rules.items)){
+      if(!s.bag[id]&&!['potion','herb','fish','sword'].includes(id))continue;
+      const row=add('div',main,'','row');
+      const icon=add('img',row);
+      icon.src='art/'+item.image+'.webp';icon.alt='';icon.width=44;icon.height=44;
+      add('span',row,item.name+' · '+item.info); add('b',row,'× '+s.bag[id]);
+    }
+    add('p',main,s.bag.sword?'鐵劍已掛在腰間，劍穗打著娘教過的雙結。':'鎮上的陸鐵匠收了把有來歷的劍。');
+    if(s.flags.cat&&!s.flags.reward)add('p',main,'糯米正在圍巾裡打呼，帶牠回小滿身邊吧。');
+    button(main,'查看隊伍與招式',()=>status());
+  }
+  $('inventory').onclick=inventory;
+  $('journal').onclick=()=>{
+    modal('青溪見聞');
+    const q=Story.quest(s);
+    add('b',main,'◆ '+q.title);add('p',main,q.hint);
+    button(main,s.stage===9?'回顧旅程':'動身前往',()=>{close();$('track').click();},'gilt');
+    if(s.flags.reward)add('p',main,'糯米已回到小滿身邊。去摸摸牠吧。');
+    else if(s.flags.cat||s.flags.askedCat||s.flags.sawCat){
+      const goCat=s.flags.askedCat&&!s.flags.cat;
+      add('p',main,s.flags.cat?'抱著糯米回去找小滿。':goCat?'小滿說，對著鐵舖旁的糯米喊「開飯」就有用。':'糯米不理人，去街尾找小滿問問。');
+      if(s.map==='town')button(main,goCat?'去找糯米':'去找小滿',()=>{close();Field.go(goCat?'cat':'girl');});
+    }
+    if(s.stage>=1)add('p',main,'阿禾教了我一個暗號。敲碗三長兩短，就是「我在這裡」。');
+    if(s.stage>=3)add('p',main,s.stage>=4?'燈油裡有眠草，船篷上還有一枚藍手印。':'燈油裡有眠草。');
+    if(s.stage>=7)add('p',main,'狼身上的符，竟然蓋著紅綾父親的印。');
+    if(s.flags.fox)add('p',main,'白狐睡熟了，尾巴輕輕掃過我的手。');
+  };
+  function toggle(){
+    muted=!muted;
+    Sound.mute(muted);
+    $('sound').querySelector('use').setAttribute('href',muted?'#muted':'#music');
+    $('sound').setAttribute('aria-label',muted?'開啟音效':'關閉音效');
+    if(!muted)Sound.play('select');
+  }
+  $('sound').onclick=toggle;
+  document.addEventListener('pointerdown',Sound.unlock,true);
+  document.addEventListener('click',Sound.unlock,true);
+  window.addEventListener('keydown',e=>{
+    Sound.unlock();
+    if(e.key==='Escape'&&!$('veil').hidden){close();return;}
+    if(!current||e.repeat||e.target===$('sound'))return;
+    if(!current.choices&&(e.key==='Enter'||e.key===' ')){
+      e.preventDefault();advance();
+    } else if(current.choices && ['1','2','3'].includes(e.key)){
+      $('choices').children[Number(e.key)-1]?.click();
+    }
+  });
+  // Petals in town, drifting points of light in the forest.
+  const canvas=$('dust'),ctx=canvas.getContext('2d');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const seeds=Array.from({length:29},()=>[Math.random(),Math.random(),Math.random()]);
+  let last=0;
+  function draw(t){
+    requestAnimationFrame(draw);
+    if(t-last<40)return;
+    last=t;
+    if(canvas.width!==canvas.clientWidth||canvas.height!==canvas.clientHeight){
+      canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight;
+    }
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    if(motion.matches||!$('battle').hidden||!$('veil').hidden)return;
+    const night=$('cover').hidden&&s?.map==='woods';
+    for(const [a,b,c] of seeds){
+      const x=(w*a+t*.012+c*30*Math.sin(t*.001+b*5))%w;
+      const y=(b*h+t*(.019+c*.026))%h;
+      ctx.beginPath();
+      ctx.fillStyle=night?'rgba(240,245,148,.85)':'rgba(255,206,204,.72)';
+      ctx.ellipse(x,y,night?2:3+c*3,1.5+c,t*.001+a*5,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+  requestAnimationFrame(draw);
+  title();
+})();
