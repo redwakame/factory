@@ -191,6 +191,7 @@
     }
     function choose(key,skill){
       const h=heroes[d.current];
+      if(key==='cast'&&h.skills.some(a=>a.ultimate))Divine.prepare(h.id);
       play(key==='potion'?'bag':'select');
       dismiss();
       hud.inert=true;
@@ -354,6 +355,19 @@
       if(!valid()||locked)return;
       locked=true;
       const h=heroes[d.current],item=d.consumables.find(a=>a.id===action),skill=item||d.skill(action);
+      // 多段演出只有一次實際結算。缺圖、略過動畫時同樣執行一次。
+      let resolved=false;
+      function resolveHit(){
+        if(resolved||!valid())return;
+        resolved=true;
+        const before=seals();
+        changes(d.turn(action,target));
+        if(seals()<before){
+          play('seal');
+          event.textContent=enemy.hp?'黑符碎裂 · 還有 '+seals()+' 道':'封印解開了';
+        }
+        paint();
+      }
       performing=h;
       const passive=item||action==='wait'||action==='guard';
       h.fig.dataset.pose=item?'item':action==='wait'?'rest':action==='guard'?'guard':'windup';
@@ -373,7 +387,7 @@
       }else{
         event.textContent=h.name+' · '+(skill?.name||'攻擊');
         if(skill?.ultimate){
-          await window.Divine.show(scene,h,heroes,enemy);
+          await window.Divine.show(scene,h,heroes,enemy,resolveHit);
           if(!valid())return;
         }else{
           play(skill?.cue||h.slash);
@@ -395,13 +409,7 @@
           if(!valid())return;
         }
       }
-      const before=seals();
-      changes(d.turn(action,target));
-      if(seals()<before){
-        play('seal');
-        event.textContent=enemy.hp?'黑符碎裂 · 還有 '+seals()+' 道':'封印解開了';
-      }
-      paint();
+      resolveHit();
       // 收招完成才解除輸入鎖；一般攻擊、治療、反擊均回到原格。
       if(!passive){
         await wait(175);

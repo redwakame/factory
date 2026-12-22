@@ -1,17 +1,18 @@
-// Four invocations share the cast timeline and the board's actual feet positions.
-// No combat state is written here. The caller resolves the action after the return.
+// 隊員和神影都以腳下位置為準。每張圖條的六格依次是現身、蓄勢、起手、進身、發招、收勢。
 (() => {
   'use strict';
+  // 原有音檔依製作順序命名，按實際音色對應劍鳴、銅鑼、雷鼓與五音。
+  const score={shen:'divine-shen',ye:'divine-zi',zi:'divine-su',su:'divine-ye'};
   const themes={
-    shen:{name:'劍神 · 萬劍歸潮',color:'#62fff3',sounds:['draw','slash1','slash3','critical']},
-    zi:{name:'雷神 · 九霄鳴鼓',color:'#c3a2ff',sounds:['seal','thunder','stone','thunder']},
-    su:{name:'女媧 · 五色補天',color:'#88ffbf',sounds:['jade','water','select','select','select','select','ice','heal','rare']},
-    ye:{name:'武神 · 鎮岳破軍',color:'#ff9751',sounds:['guard','twins','golem','earth']}
+    shen:{name:'劍神',title:'萬劍歸潮',ink:'#f7f3cb',impact:2040,keys:[0,580,770,965,1090,2250],sounds:[[0,'draw'],[900,'slash1'],[1760,'slash3']]},
+    ye:{name:'武神',title:'鎮岳破軍',ink:'#ffd48e',impact:1620,keys:[0,570,850,1350,1550,2180],sounds:[[170,'guard'],[960,'twins'],[1620,'earth']]},
+    zi:{name:'雷神',title:'九霄鳴鼓',ink:'#d9d6f4',impact:1800,keys:[0,600,910,1120,1270,2070],sounds:[[180,'seal'],[1040,'stone'],[1800,'thunder']]},
+    su:{name:'女媧',title:'五色補天',ink:'#ddf8d6',impact:1720,keys:[0,550,760,935,1140,1850],sounds:[[25,'jade'],[840,'water'],[1840,'heal']]}
   };
-  const clamp=x=>Math.max(0,Math.min(x,1));
-  const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const mix=(a,b,t)=>a+(b-a)*t;
-  const TAU=Math.PI*2;
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  const ease=n=>{const v=clamp(n);return v*v*(3-2*v)};
+  const mix=(a,b,k)=>a+(b-a)*k;
+  const tau=Math.PI*2;
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function make(parent,tag,cls){
     const node=document.createElement(tag);
@@ -19,379 +20,319 @@
     parent.append(node);
     return node;
   }
-  async function illustration(id){
+  const cache=new Map();
+  function sheet(id){
+    if(cache.has(id))return cache.get(id);
     const picture=new Image();
-    picture.className='divine-god';
-    picture.alt='';
-    picture.src='art/god-'+id+'.webp';
-    let timer;
-    try{
-      await Promise.race([picture.decode(),new Promise((_,fail)=>{timer=setTimeout(fail,5500);})]);
-    }finally{clearTimeout(timer);}
-    return picture;
+    picture.src='art/spirit-'+id+'.webp';
+    const decoded=picture.decode().then(()=>picture).catch(()=>{cache.delete(id);return null});
+    cache.set(id,decoded);
+    return decoded;
   }
-  // Particle, projectile and impact positions all use viewport coordinates.
-  const launch=i=>700+170*i, flight=490;
-  function paintFX(ctx,id,color,t,W,H,p,target,allies,art){
-    ctx.clearRect(0,0,W,H);
-    const unit=Math.min(W,H);
-    const phase=(start,duration)=>clamp((t-start)/duration);
-    const point=(x,y)=>({x,y});
-    function line(a,b,width,ink){
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
-      ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.stroke();
+  // 開選單時先解碼，慢速或缺圖也會完成該次攻擊。
+  function prepare(id){
+    sheet(id);
+    Sound.prepare?.([score[id],...themes[id].sounds.map(s=>s[1])]);
+  }
+  const frames=6;
+  function draw(ctx,layout,id,atlas,t){
+    const {w,h,foe,origin,allies}=layout;
+    const {ink,impact,keys}=themes[id];
+    const phase=(a,b)=>clamp((t-a)/(b-a));
+    const fade=(a,b)=>1-ease(phase(a,b));
+    const u=Math.min(w*.32,h*.57);
+    const scale=Math.max(.78,u/145);
+    const vector=(x,y)=>({x,y});
+    const between=(a,b,k)=>vector(mix(a.x,b.x,k),mix(a.y,b.y,k));
+    const opacity=(v,paint)=>{
+      if(v<=0)return;
+      ctx.save();ctx.globalAlpha*=v;paint();ctx.restore();
+    };
+    function stroke(points,color,width=1){
+      ctx.beginPath();
+      for(const {x,y} of points)ctx.lineTo(x,y);
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
     }
-    function circle(pos,r,alpha,ink,flat=1){
-      if(alpha<=0||r<=0)return;
-      ctx.save();ctx.translate(pos.x,pos.y);ctx.scale(1,flat);
-      ctx.globalAlpha=clamp(alpha);
-      const g=ctx.createRadialGradient(0,0,0,0,0,r);
-      g.addColorStop(0,'#fffde4');g.addColorStop(.23,ink);g.addColorStop(1,ink+'00');
-      ctx.fillStyle=g;ctx.fillRect(-r,-r,2*r,2*r);
-      ctx.restore();
+    function polygon(points,color){
+      ctx.beginPath();
+      for(const [x,y] of points)ctx.lineTo(x,y);
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();
     }
-    function burst(pos,start,ink){
-      const k=phase(start,490);
-      if(!k||k===1)return;
-      circle(pos,unit*.225*(.4+k),1-k,ink);
-      for(let j=0;j<15;j++){
-        const a=TAU*j/15+start;
-        const r=unit*(.11+.08*Math.sin(j*235)**2)*Math.sqrt(k);
-        const at=u=>point(pos.x+r*Math.cos(a)*u,pos.y+r*Math.sin(a)*u+unit*.074*k*k);
-        line(at(k*.6+.4),at(1),unit*.006*(1-k),j%2?ink:'#fff2ae');
-      }
+    function oval(x,y,rx,ry,color,border=0){
+      ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,tau);
+      if(border){ctx.strokeStyle=color;ctx.lineWidth=border;ctx.stroke()}
+      else{ctx.fillStyle=color;ctx.fill()}
     }
-    function ward(pos,k,ink){
-      if(!k||k===1)return;
-      const r=unit*(.04+.095*smooth(k*3));
-      ctx.save();ctx.translate(pos.x,pos.y);ctx.globalAlpha=Math.sin(k*Math.PI);
-      ctx.strokeStyle=ink;ctx.lineWidth=unit*.005;
-      ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();
-      ctx.fillStyle=ink+'35';ctx.fill();ctx.rotate(k*1.6);
-      for(let i=0;i<8;i++){
-        ctx.rotate(TAU/8);
-        line(point(0,r),point(.12*r,r*.82),unit*.006,'#fff5c3');
-      }
-      ctx.restore();
-    }
-    // The weapon is drawn in its own coordinates, hilt to point.
-    // Pivot above the chosen square and let the tip meet the ground at full reach.
-    function sever(when,heavy,mirror=false){
-      const rise=phase(when-725,404),hit=phase(when-370,370),end=phase(when,420);
-      if(rise<=0||end>=1)return;
-      const right=mirror?-1:1;
-      const angle=heavy?.96:1.17;
-      const length=Math.min(unit*(heavy?.68:.51),Math.max(unit*.44,target.feet.y*.86));
-      const finish=target.feet;
-      const tilt=target.y<.38*H?.32:angle;
-      const handed=target.x>W*.84||target.x<W*.16?(target.x>W/2?1:-1):right;
-      const pivot=point(finish.x-handed*length*Math.cos(tilt),finish.y-length*Math.sin(tilt));
-      const arc=1.54,theta=tilt-arc*(1-hit*hit);
-      ctx.save();
-      ctx.translate(pivot.x,pivot.y);
-      ctx.scale(handed*length,length);
-      ctx.globalAlpha=smooth(rise)*(1-end);
-      // Sweep a fading fan behind the leading edge.
-      const trail=heavy?'#69fbff':'#ffa530';
-      if(hit>0){
+    // 角色腳下的兩圈粉筆紋，收勢時沿原路熄滅。
+    function ring(at,k){
+      opacity(Math.sin(k*Math.PI),()=>{
+        const r=u*(.14+k*.24);
+        for(const m of [1,.88])oval(at.x,at.y,r*m,r*.34*m,ink,scale);
         for(let i=0;i<28;i++){
-          const a=theta-(i+1)*hit*.036;
-          ctx.globalAlpha=(1-i/28)*.65*(1-end);
-          const inner=point(Math.cos(a)*.25,Math.sin(a)*.25);
-          const edge=point(Math.cos(a)*.99,Math.sin(a)*.99);
-          line(inner,edge,.038,trail+'62');
-          line(point(.99*Math.cos(a+.04),.99*Math.sin(a+.04)),edge,.008,'#fff9c3');
+          const a=tau*i/28;
+          const y=at.y+r*.32*Math.sin(a)-u*.65*((k+i*.31)%1);
+          ctx.fillStyle=ink;ctx.fillRect(at.x+r*.76*Math.cos(a),y,scale,scale*2.6);
         }
-      }
-      ctx.globalCompositeOperation='source-over';
-      ctx.globalAlpha=smooth(rise)*(1-end*end);
-      ctx.rotate(theta);
-      ctx.scale(.82+.18*smooth(rise),.65+.35*Math.cos((1-hit)*1.36));
-      function surface(vertices,fill,edge){
-        ctx.beginPath();
-        for(const [x,y] of vertices)ctx.lineTo(x,y);
-        ctx.closePath();ctx.fillStyle=fill;ctx.fill();
-        if(edge){ctx.strokeStyle=edge;ctx.lineWidth=.0033;ctx.stroke();}
-      }
-      if(heavy){
-        ctx.shadowColor=trail;ctx.shadowBlur=unit*.03;
-        surface([[.03,-.062],[.84,-.039],[1,0],[.84,.039],[.03,.062]],'#e9ffff','#fff');
-        ctx.shadowBlur=0;
-        const sheen=ctx.createLinearGradient(.05,0,.96,0);
-        for(const [stop,ink] of [[0,'#164155'],[.2,'#276276'],[.4,'#a5ede8'],[.62,'#297d96'],[.91,'#8cdced'],[1,'#fff']])sheen.addColorStop(stop,ink);
-        surface([[.055,-.048],[.833,-.032],[.986,0],[.055,0]],sheen);
-        surface([[.055,.05],[.833,.03],[.986,0],[.055,0]],'#8eeeed');
-        line(point(.06,0),point(.97,0),.006,'#fffede');
-        for(let j=0;j<11;j++){
-          const x=.33+j*.038;
-          surface([[x,0],[x+.016,-.011],[x+.026,0],[x+.016,.011]],'#e5feff','#b88c46');
-        }
-        for(const y of [-1,1])for(let j=0;j<5;j++){
-          const x=.088+j*.046;
-          line(point(x,0),point(x-.04,.031*y),.004,'#ffe69b');
-        }
-      }else{
-        line(point(-.18,0),point(.94,0),.045,'#733321');
-        line(point(-.18,-.009),point(.96,-.009),.012,'#ffe292');
-        surface([[.49,0],[.62,-.078],[.55,-.16],[.80,-.10],[1,0],[.82,.10],[.56,.13],[.66,.06],[.49,.035]],'#bd4e20','#ffda77');
-        surface([[.56,.13],[.8,.055],[1,0],[.82,.1]],'#fff5bb');
-        surface([[.79,0],[.72,-.18],[.88,-.095],[1,0]],'#ffe09c','#fff5bd');
-      }
-      line(point(-.2,0),point(.035,0),.047,'#a76f39');
-      for(let j=0;j<5;j++)line(point(-.19+j*.042,-.02),point(-.17+j*.042,.02),.011,'#ffd479');
-      surface([[-.02,0],[.06,-.15],[.13,-.15],[.065,-.034],[.12,0],[.065,.034],[.13,.15],[.06,.15]],'#b07631','#ffec8d');
-      surface([[0,0],[.05,-.036],[.11,0],[.05,.036]],trail,'#fffacd');
-      ctx.restore();
-      burst(finish,when-16,trail);
-      if(end>0){
-        const wave=Math.sqrt(end);
-        ctx.save();ctx.translate(finish.x,finish.y);
-        ctx.scale(1,.34);
-        ctx.globalAlpha=1-end;
-        ctx.strokeStyle=trail;ctx.lineWidth=unit*.018*(1-end);
-        ctx.beginPath();ctx.arc(0,0,unit*.34*wave,0,TAU);ctx.stroke();ctx.restore();
-        for(let j=0;j<20;j++){
-          const drift=Math.cos(j*1.71);
-          const x=finish.x+unit*drift*end*.38;
-          const y=finish.y+unit*(.92*end*end-(.62+.4*Math.sin(j*12)**2)*end);
-          circle(point(x,y),unit*(.012+.018*Math.abs(drift)),1-end,trail);
-        }
-      }
+      });
     }
-    ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
-    burst(p,0,color);burst(p,2640,color);
-    const src=point(art.x+art.size*.19,art.y+art.size*.08);
-    // A light column rises from the vacated tile and collapses back onto it.
-    for(const [start,back] of [[0,false],[2400,true]]){
-      const a=phase(start,635);
-      if(a<=0||a>=1)continue;
+    // 以實際敵人格位置調整向前的步幅，保留施術者的前後排關係。
+    const advance=ease(phase(240,770))*fade(2240,2680);
+    const lean=ease(phase(915,1120))*fade(2100,2300);
+    const x=mix(origin.x,Math.min(foe.x-u*.54,w*.436+u*.095*lean),advance);
+    const y=mix(origin.y,Math.max(u*1.01,Math.min(h*.92,origin.y+(foe.foot-origin.y)*.25)),advance);
+    const hand=vector(x+u*.24,y-u*.58);
+    const ground=vector(foe.x,foe.foot);
+    const hit=vector(foe.x,foe.y);
+    // 後退半步讓出施法位置，僅調整畫面，不改任一格位。
+    const spacing=ease(phase(100,560))*fade(2250,2650);
+    for(const m of allies){
+      if(m.fig===origin.fig)continue;
+      const dx=(w*.022-.43*m.x)*spacing;
+      m.fig.style.translate=dx+'px 0';
+      m.px=m.x+dx;
+    }
+    const light='#fffad7',dark='#211d2e';
+    function sparks(at,when,color,size=1){
+      const k=phase(when,when+345);
+      if(!k||k===1)return;
+      opacity((1-k)**.65,()=>{
+        for(let i=0;i<14;i++){
+          const a=i*2.4;
+          const radius=u*size*(.22+.055*(i%5))*Math.sqrt(k);
+          const from=vector(at.x+Math.cos(a)*radius,at.y+Math.sin(a)*radius*.8);
+          stroke([between(at,from,.54+k*.36),from],i%2?color:light,scale*(1.9-k));
+        }
+      });
+    }
+    ring(origin,phase(0,700));
+    if(id==='su'&&t>1750)for(const member of allies)ring(vector(member.px??x,member.y),phase(1750,2550));
+    const reveal=ease(phase(210,545))*fade(2340,2660);
+    if(atlas&&reveal>0){
+      let n=keys.filter(start=>start<=t).length-1;
+      if(id==='zi'&&t>=1450&&t<1740)n=3;
+      const box=atlas.width/frames,dim=u*box/atlas.height;
+      oval(x,y,u*.255,u*.052,'#18141d88');
+      // 每格保留原始長寬比，以交錯掃線顯形，不拉伸原畫。
       ctx.save();
-      ctx.globalAlpha=Math.sin(a*Math.PI);
-      const y=back?mix(0,p.y,a):mix(p.y,0,a);
-      const gradient=ctx.createLinearGradient(0,0,0,p.y+12);
-      gradient.addColorStop(0,color+'00');gradient.addColorStop(1,color);
-      const r=unit*(.15-.11*a);
-      for(let j=-3;j<=3;j++){
-        const x=p.x+j*r*.29;
-        line(point(x,y),point(x,p.y),Math.max(2,r*(4-Math.abs(j))*.085),gradient);
+      if(reveal<1){
+        ctx.beginPath();
+        for(let row=0;row<u;row+=2){
+          if(((row*17)%101)/101<=reveal)ctx.rect(x-dim/2,y-u+row,dim,2.05);
+        }
+        ctx.clip();
       }
-      circle(p,r*1.7,Math.sin(a*Math.PI),color,.24);
+      ctx.drawImage(atlas,n*box,0,box,atlas.height,x-dim/2,y-u,dim,u);
       ctx.restore();
     }
-    // Wind sweeps embers from the invocation toward the enemy.
-    for(let i=0;i<62;i++){
-      const k=((t+173*i)%2220)/2220;
-      const v=point((k*1.2-.1)*W,H*((i*13%41)/41+.12*Math.sin(i*7+k*4)-.11*k));
-      const light=unit*(.002+.002*Math.cos(i*17)**2);
-      circle(v,light*3,.84*Math.sin(k*Math.PI),i%3?color:'#ffce81');
+    // 劍脊、護手與劍穗分開畫。劍雨從陣外斜穿，最後一劍指向敵人。
+    function sword(at,angle,L){
+      ctx.save();ctx.translate(at.x,at.y);ctx.rotate(angle);ctx.scale(L,L);
+      polygon([[0,0],[-.13,-.052],[-.83,-.048],[-.83,.048],[-.13,.052]],dark);
+      polygon([[0,0],[-.14,-.034],[-.81,-.031],[-.81,0]],'#fffce9');
+      polygon([[0,0],[-.81,0],[-.81,.031],[-.14,.034]],'#b0c9ca');
+      ctx.fillStyle='#59371e';ctx.fillRect(-1,-.035,.19,.07);
+      polygon([[-.805,0],[-.765,-.119],[-.861,-.067],[-.861,.067],[-.765,.119]],'#e7b556');
+      oval(-1,0,.04,.04,'#ffdc85');
+      stroke([vector(-1,0),vector(-1.11,.032),vector(-1.21,-.012)],'#b63726',.025);
+      ctx.restore();
     }
     if(id==='shen'){
-      // Blades each follow their own quadratic path. The tangent points the tip at impact.
-      for(let i=0;i<31;i++){
-        const start=710+i*38;
-        const k=phase(start,534);
-        if(i%4===0)burst(target,start+500,color);
+      for(let i=0;i<24;i++){
+        const start=710+i*48;
+        const k=phase(start,start+525);
         if(!k||k===1)continue;
-        const x=src.x+Math.cos(i*2.4)*unit*.20,y=src.y+Math.sin(i*2.4)*unit*.25;
-        const cx=(x+target.x)*.5+Math.cos(i*3.1)*unit*.31,cy=(i%4)*H*.08-H*.07;
-        const endX=target.x+Math.sin(i*5)*unit*.055,endY=target.y+Math.cos(i*3)*unit*.042;
-        const q=k*k,u=1-q;
-        const X=u*u*x+2*q*u*cx+q*q*endX,Y=u*u*y+2*q*u*cy+q*q*endY;
-        const dir=Math.atan2(u*(cy-y)+q*(endY-cy),u*(cx-x)+q*(endX-cx));
-        ctx.save();ctx.translate(X,Y);ctx.rotate(dir);ctx.scale(unit/410,unit/410);
-        const size=34+12*(i%3);
-        line(point(-size*1.65,0),point(0,0),7,'#28cace40');
-        ctx.globalCompositeOperation='source-over';
-        ctx.shadowColor='#6cfcff';ctx.shadowBlur=7;
+        const lane=((i*5)%8-3.5)*.123;
+        const m=vector(foe.x+w*lane*.6,foe.y+h*lane);
+        const dir=vector(w*.61,h*.6);
+        const a=vector(m.x-dir.x*.65,m.y-dir.y*.65);
+        const b=vector(m.x+dir.x*.35,m.y+dir.y*.35);
+        const tip=between(a,b,k);
+        const angle=Math.atan2(dir.y,dir.x);
+        opacity(Math.min(1,k*5,(1-k)*7),()=>{
+          stroke([between(a,b,Math.max(k-.28,0)),tip],'#fcf9da88',scale);
+          sword(tip,angle,u*(.25+(i%3)*.066));
+        });
+      }
+      const k=phase(1630,impact);
+      const a=vector(foe.x-u*1.04,foe.y-u*.86);
+      const tip=between(a,hit,k*k);
+      opacity(ease(k*4)*fade(impact,impact+160),()=>{
+        stroke([a,tip],'#ffeec19e',u*.07);
+        sword(tip,Math.atan2(hit.y-a.y,hit.x-a.x),u*.88);
+      });
+      sparks(hit,impact,ink,1.36);
+    }
+    if(id==='ye'){
+      // 刀氣由刀柄向前劈出，裂痕沿地面延展。
+      const k=phase(1130,1620),r=u*.72;
+      opacity(ease(k*4)*fade(1610,1780),()=>{
+        ctx.save();
+        ctx.translate(x,y-u*.38);
         ctx.beginPath();
-        ctx.moveTo(-size,-3.3);ctx.lineTo(-8,-2.1);ctx.lineTo(4,0);ctx.lineTo(-8,2.1);ctx.lineTo(-size,3.3);
-        ctx.fillStyle='#53dede';ctx.fill();ctx.strokeStyle='#eaffff';ctx.lineWidth=1.1;ctx.stroke();
-        line(point(-size,0),point(4,0),1.3,'#ffffff');
-        ctx.shadowBlur=0;
-        line(point(-size-12,0),point(-size,0),2.6,'#a86428');
-        for(const sign of [-1,1])line(point(-size-1,0),point(-size+4,sign*7),2.8,'#ffce71');
-        circle(point(-size-12,0),3,.89,'#ffbd31');
+        const a=-2.05+k*k*2.54;
+        ctx.arc(0,0,r,a-1.38,a);
+        ctx.arc(0,0,r*.925,a,a-1.38,true);
+        ctx.fillStyle='#ffedafba';ctx.fill();
         ctx.restore();
-      }
-      sever(2215,true);
-    }else if(id==='zi'){
-      for(let i=0;i<3;i++){
-        const start=1140+417*i,k=phase(start,376);
-        const drum=point(art.x+art.size*(.15+.13*i),art.y+art.size*(.33-.04*i));
-        burst(drum,start-110,'#f8d777');
-        const peak=phase(start-140,370);
-        if(peak>0&&peak<1){
-          ctx.save();ctx.translate(drum.x,drum.y);ctx.rotate(-.32);ctx.scale(1,.39);
-          ctx.globalAlpha=1-peak;ctx.lineWidth=unit*.009;
-          ctx.strokeStyle=color;ctx.beginPath();ctx.arc(0,0,unit*.34*Math.sqrt(peak),0,TAU);ctx.stroke();ctx.restore();
-        }
-        burst(target,start+110,color);
-        if(!k||k===1)continue;
-        let last=point(target.x+unit*.21*(i-1),0);
-        const tick=Math.floor(k*6);
-        for(let j=1;j<=36;j++){
-          const u=j/36;
-          if(u>k*3)break;
-          const pt=point(target.x+unit*.21*(i-1)*(1-u)+unit*(.042*Math.sin(j*53+tick*73)+.041*Math.cos(j+tick))*Math.sin(u*Math.PI),target.y*u);
-          line(last,pt,unit*.06*(1-k),'#7845ef33');
-          line(last,pt,unit*.021*(1-k),'#a363ff99');
-          line(last,pt,unit*.006*(1-k),'#f8efff');
-          if(j%4===1){
-            let fork=pt;
-            for(let z=0;z<7;z++){
-              const tip=point(fork.x+Math.cos(j)*unit*.035+Math.sin(j+z*5)*unit*.022,fork.y+unit*.018);
-              line(fork,tip,unit*.004*(7-z)/7,color);
-              fork=tip;
-            }
+      });
+      const wave=phase(1490,impact);
+      const edge=between(vector(x,y),ground,wave);
+      opacity(wave*fade(1690,2030),()=>{
+        for(const sign of [-1,1]){
+          const cracks=[vector(x,y)];
+          for(let j=1;j<=15;j++){
+            const a=between(vector(x,y),edge,j/15);
+            a.y+=u*.016*sign*(j%3+(j%2)*1.8);
+            cracks.push(a);
           }
-          last=pt;
+          stroke(cracks,'#2f201b',5*scale);stroke(cracks,'#ecba66',1.7*scale);
         }
-      }
-    }else if(id==='ye'){
-      for(let i=0;i<3;i++)sever(1000+i*380,false,i===1);
-      for(const a of allies)ward(a,phase(1740,1020),'#ffb345');
-    }else{
-      // Match the gems in the hands, clockwise from the top of the five-point star.
-      const stone=['#2adeff','#ff5355','#fff5ee','#45ff89','#ffd132'];
-      const size=art.size;
-      const gems=[[.837,.346],[.916,.402],[.868,.489],[.777,.504],[.792,.429]];
-      function trail(at,k,ink,r){
-        for(let m=0;m<10;m++){
-          const a=at(k-m*.022),b=at(k-(m+1)*.022);
-          line(a,b,unit*.012*(1-m/10),ink+'80');
-          line(a,b,unit*.004*(1-m/10),'#fffdcc');
-        }
-        circle(at(k),unit*r,.78,ink);
-      }
-      for(let j=0;j<5;j++){
-        const start=launch(j), k=phase(start,flight), ink=stone[j];
-        burst(target,start+flight,ink);
-        if(!k||k===1)continue;
-        const angle=TAU*j/5-Math.PI/2;
-        const origin=point(art.x+(gems[j][0]-.5)*size,art.y+(gems[j][1]-.5)*size);
-        const path=u=>{
-          const v=smooth(u);
-          return point(mix(origin.x,target.x,v),mix(origin.y,target.y,v)-unit*(.12+.045*j)*Math.sin(Math.PI*v));
-        };
-        trail(path,k,ink,.082);
-        const pos=path(k);
-        ctx.save();ctx.globalCompositeOperation='source-over';
-        ctx.translate(pos.x,pos.y);ctx.rotate(angle+4*k);
-        const sizeFactor=size/560*(1+.56*Math.sin(Math.PI*k));
-        ctx.scale(sizeFactor,sizeFactor);
-        ctx.fillStyle=ink;ctx.strokeStyle='#fffcd4';ctx.lineWidth=1.8;
-        ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(14,-9);ctx.lineTo(16,6);ctx.lineTo(4,18);ctx.lineTo(-13,10);ctx.lineTo(-17,-5);ctx.closePath();
-        ctx.fill();ctx.stroke();
-        ctx.fillStyle='#fffcd4ce';ctx.beginPath();ctx.moveTo(-17,-5);ctx.lineTo(0,-17);ctx.lineTo(14,-9);ctx.lineTo(-5,3);ctx.fill();
-        ctx.fillStyle='#12275160';ctx.beginPath();ctx.moveTo(-13,10);ctx.lineTo(4,18);ctx.lineTo(16,6);ctx.lineTo(-5,3);ctx.fill();
+      });
+      const f=phase(impact,2210);
+      if(f>0&&f<1)for(let i=0;i<17;i++){
+        const ox=Math.sin(i*8.4)*u*f*.59;
+        const oy=u*(.3+(i%5)*.1)*4*f*(1-f);
+        ctx.save();ctx.translate(ground.x+ox,ground.y-oy);ctx.rotate(f*i);
+        const b=u*(.018+i%3*.014)*(1-f*.76);
+        polygon([[-b,b],[-b*.7,-b],[b,-b*.4],[b,b]],'#55443a');
+        polygon([[-b,b],[-b*.7,-b],[b,-b*.4]],'#cb9b67');
         ctx.restore();
       }
-      // All five hits precede the healing wave. Only living allies receive it.
-      for(const [i,a] of allies.entries()){
-        const start=launch(4)+flight+30+i*40;
-        const k=phase(start,440);
-        if(k&&k<1){
-          const back=u=>{
-            const v=smooth(u);
-            return point(mix(target.x,a.x,v),mix(target.y,a.y,v)-unit*(.14+.05*i)*Math.sin(v*Math.PI));
-          };
-          trail(back,k,color,.056);
+      sparks(hit,impact,ink,1.25);
+    }
+    if(id==='zi'){
+      const bolt=(a,b,branch,seed)=>{
+        const pts=[a];
+        for(let j=1;j<11;j++){
+          const p=between(a,b,j/11);
+          p.x+=u*Math.sin(2.69*j+seed*41.1)*(branch?.037:.082);
+          pts.push(p);
         }
-        burst(a,start+440,color);
-        ward(a,phase(start+390,580),'#6af5be');
-        for(let l=0;l<7;l++){
-          const r=phase(start+402+l*23,418);
-          circle(point(a.x+Math.sin(l*6.8)*unit*.096,a.y+unit*(.06-.21*r)),unit*.026,Math.sin(r*Math.PI),stone[l%5]);
+        pts.push(b);
+        const width=scale*(branch?.5:1);
+        stroke(pts,'#675482',width*6);
+        stroke(pts,'#c2c7ef',width*3.6);
+        stroke(pts,'#fffff6',width*1.7);
+        if(!branch)for(const j of [3,6]){
+          const p=pts[j];
+          bolt(p,vector(p.x+(j===3?.26:-.21)*u,p.y+.25*u),true,seed+j);
         }
+      };
+      for(const [i,start] of [1040,1420,1800].entries()){
+        const k=phase(start-45,start+290);
+        if(k<=0||k>=1)continue;
+        opacity(1-k,()=>{
+          oval(hand.x,hand.y+u*.13,u*k*.33,u*k*.27,ink,scale);
+          const from=vector(foe.x+u*(i-1)*.4,-.12*h);
+          bolt(from,hit,false,i*8+Math.floor(k*4));
+          if(i===2)bolt(vector(foe.x+u*.07,-.08*h),ground,false,17);
+        });
+        sparks(hit,start,ink,.84);
       }
     }
-    ctx.restore();
+    if(id==='su'){
+      const stones=['#23a07f','#c24b35','#f2b636','#e2e3dd','#4a5481'];
+      stones.forEach((color,i)=>{
+        const launch=815+i*155;
+        const k=phase(launch,launch+285);
+        const turn=t*.003+i*tau/5;
+        const a=vector(x+u*(.08+Math.cos(turn)*.29),y-u*(.91+.14*Math.sin(turn)));
+        const b=between(a,hit,k);
+        b.y-=u*.27*Math.sin(k*Math.PI);
+        opacity(ease(phase(450+i*46,650+i*46))*fade(launch+285,launch+388),()=>{
+          ctx.save();ctx.translate(b.x,b.y);ctx.rotate(turn);
+          const r=u*.069;ctx.scale(r,r);
+          polygon([[-1,.2],[-.48,-.9],[.42,-1],[1,.06],[.53,.89],[-.49,.86]],'#f5e1a2');
+          polygon([[-.84,.17],[-.41,-.76],[.35,-.84],[.83,.05],[.42,.73],[-.4,.72]],color);
+          polygon([[-.84,.17],[-.41,-.76],[.35,-.84],[.09,-.09]],'#fffff899');
+          polygon([[-.84,.17],[.09,-.09],[.42,.73],[-.4,.72]],'#0c122b66');
+          ctx.restore();
+        });
+        sparks(hit,launch+285,color,.68);
+        const f=phase(1730+i*38,2310+i*38);
+        if(f>0&&f<1)for(const m of allies){
+          const a=i*tau/5+f*1.8;
+          const px=(m.px??x)+Math.cos(a)*u*.164,py=(m.px?m.y:y)-u*(.06+.46*f);
+          opacity(Math.sin(f*Math.PI),()=>{
+            ctx.save();ctx.translate(px,py);ctx.rotate(a);
+            ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-.05*u,-.045*u,0,-.11*u);
+            ctx.quadraticCurveTo(.045*u,-.045*u,0,0);
+            ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=light;ctx.lineWidth=scale*.75;ctx.stroke();ctx.restore();
+          });
+        }
+      });
+    }
   }
-  async function show(scene,actor,team,enemy){
-    const id=actor.id,theme=themes[id];
+  function measure(scene,actor,team,enemy){
+    const point=({fig})=>({fig,x:fig.offsetLeft,y:fig.offsetTop});
+    const fig=enemy.fig,img=fig.querySelector('img')||fig;
+    const painted=img.naturalWidth?Math.min(fig.offsetHeight,fig.offsetWidth*img.naturalHeight/img.naturalWidth):fig.offsetHeight;
+    return {w:scene.clientWidth,h:scene.clientHeight,origin:point(actor),
+      allies:team.filter(a=>a.hp).map(point),
+      foe:{x:fig.offsetLeft,y:fig.offsetTop-painted*.43,foot:fig.offsetTop}};
+  }
+  async function show(scene,actor,team,enemy,resolveHit=()=>{}){
+    const id=actor.id,theme=themes[id],previous=actor.fig.style.visibility;
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const previous=actor.fig.style.visibility;
     const stage=make(scene,'div','divine-stage');
-    const backing='divine-'+id;
-    if(!still)Sound.prepare?.([backing,...theme.sounds]);
     stage.setAttribute('aria-hidden','true');
+    stage.dataset.spirit=id;
+    let hit=false;
     try{
-      const painting=await illustration(id);
+      const atlas=await Promise.race([sheet(id),delay(2100)]);
       if(!scene.isConnected)return;
-      stage.style.setProperty('--deity',theme.color);
-      stage.append(painting);
-      const tag=make(stage,'div','divine-legend');
-      const [name,skill]=theme.name.split(' · ');
-      make(tag,'b','divine-call').textContent=name;
-      make(tag,'span','divine-verse').textContent=skill;
-      const canvas=make(stage,'canvas','divine-fx');
-      const ctx=canvas.getContext('2d');
-      if(!ctx)return;
-      const width=stage.clientWidth,height=stage.clientHeight;
-      const dpr=Math.min(2,devicePixelRatio);
-      canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-      ctx.scale(dpr,dpr);
-      // 隊員以圖條的腳點為準，敵人另扣除等比縮放產生的留白。
-      const center=({fig})=>{
-        const img=fig.querySelector('img')||fig;
-        const painted=img.naturalWidth?Math.min(fig.offsetHeight,fig.offsetWidth*img.naturalHeight/img.naturalWidth):fig.offsetHeight;
-        const rect=scene.getBoundingClientRect();
-        return {x:rect.left+fig.offsetLeft,y:rect.top+fig.offsetTop-painted*.43};
-      };
-      const origin=center(actor),end=center(enemy),targets=team.filter(a=>a.hp>0).map(center);
-      end.feet={x:end.x,y:scene.getBoundingClientRect().top+enemy.fig.offsetTop};
-      const tall=width<height*.9;
-      const below=tall&&end.y<height*.52;
-      const available=below ? height-end.feet.y : end.y;
-      const size=tall?Math.min(width*1.03,Math.max(height*.40,available*.98)):Math.min(width*.68,height);
-      const x=tall?width*.45:Math.min(width*.34,size*.54+width*.08);
-      const y=tall?(below?height-size*.52:size*.52):height*.505;
-      if(below)tag.classList.add('north');
-      const art={x,y,size};
-      painting.style.width=painting.style.height=size+'px';
-      painting.style.left=x-size/2+'px';
-      painting.style.top=y-size/2+'px';
-      if(end.y>height*.60)tag.classList.add('high');
-      const sounds=id==='su'?[0,launch(0),...[0,1,2,3,4].map(i=>launch(i)+flight),2050,2340]:
-        id==='ye'?[0,1000,1380,1760]:id==='shen'?[0,715,1760,2215]:[0,1140,1557,1974];
-      let cue=0;
+      const ctx=make(stage,'canvas','divine-fx').getContext('2d');
+      if(!ctx)throw Error('canvas');
+      const legend=make(stage,'strong','divine-legend');
+      make(legend,'b','divine-call').textContent=theme.name;
+      make(legend,'span','divine-verse').textContent=theme.title;
+      let layout,cue=0;
       function frame(t){
-        const rise=smooth((t-50)/490),fall=smooth((t-2260)/585);
-        stage.style.opacity=String(Math.min(smooth(t/195),1-smooth((t-2680)/360)));
-        // Reveal the unwarped painting through a slanted aperture of light.
-        const edge=145*rise-40;
-        painting.style.clipPath='polygon(0 0,'+(edge+35)+'% 0,'+edge+'% 100%,0 100%)';
-        const overlap=end.x<x+size*.43 && end.y<y+size*.48;
-        const impact=smooth((t-910)/420)*(1-smooth((t-2050)/290));
-        painting.style.opacity=String(rise*(1-fall)*(1-(overlap?.69:.12)*impact)*(id==='su'?1-.82*smooth((t-1900)/390):1));
-        tag.style.opacity=String(smooth((t-240)/260)*(1-smooth((t-2070)/480)));
-        paintFX(ctx,id,theme.color,t,width,height,origin,end,targets,art);
-        if(cue<sounds.length&&t>=sounds[cue]){
-          if(t<2700)Sound.play(theme.sounds[cue]);
-          while(cue<sounds.length&&t>=sounds[cue])cue++;
+        // 直橫轉向時重算繪圖比例與地面座標。
+        if(layout?.w!==scene.clientWidth||layout?.h!==scene.clientHeight){
+          layout=measure(scene,actor,team,enemy);
+          const dpr=Math.min(2,devicePixelRatio||1);
+          ctx.canvas.width=Math.round(layout.w*dpr);ctx.canvas.height=Math.round(layout.h*dpr);
+          ctx.setTransform(dpr,0,0,dpr,0,0);
+        }
+        actor.fig.style.visibility=atlas&&t>=210&&t<2640?'hidden':previous;
+        ctx.clearRect(0,0,layout.w,layout.h);
+        ctx.imageSmoothingEnabled=true;
+        draw(ctx,layout,id,atlas,t);
+        if(!hit&&t>=theme.impact){
+          hit=true;
+          resolveHit();
+        }
+        if(!still)while(cue<theme.sounds.length&&theme.sounds[cue][0]<=t){
+          if(t-theme.sounds[cue][0]<210)Sound.play(theme.sounds[cue][1]);
+          cue++;
         }
       }
       scene.classList.add('invoking');
-      actor.fig.style.visibility='hidden';
-      if(still){frame(id==='shen'?2130:1670);await delay(950);return;}
-      Sound.play(backing);
+      if(still){
+        frame(theme.impact);await delay(810);return;
+      }
+      Sound.play(score[id]);
       const start=performance.now();
       await new Promise((resolve,reject)=>{
-        function loop(now){
-          const t=(now-start)*3040/2800;
-          if(t>=3040||!stage.isConnected){resolve();return;}
-          try{frame(t);requestAnimationFrame(loop);}catch(err){reject(err);}
+        function tick(now){
+          if(!stage.isConnected)return resolve();
+          const t=Math.max(0,now-start);
+          try{
+            frame(Math.min(t,2720));
+            if(t<2720)requestAnimationFrame(tick);else resolve();
+          }catch(error){reject(error)}
         }
-        requestAnimationFrame(loop);
+        requestAnimationFrame(tick);
       });
     }catch{
-      // An unavailable optional visual must not deadlock a battle.
-      Sound.play(theme.sounds[1]);
-      stage.style.opacity=1;
-      const fallback=make(stage,'strong','divine-fallback');
-      fallback.textContent=theme.name;
-      await delay(800);
+      // 少數不支援 Canvas 的瀏覽器仍由戰鬥邏輯結算一次。
+      if(!hit&&scene.isConnected){
+        make(stage,'strong','divine-fallback').textContent=theme.name;
+        await delay(480);
+      }
     }finally{
+      for(const m of team)m.fig.style.removeProperty('translate');
       scene.classList.remove('invoking');
       actor.fig.style.visibility=previous;
       stage.remove();
@@ -400,7 +341,7 @@
   async function preview(id,slots){
     const root=make(document.body,'div','divine-preview');
     const title=make(root,'strong','divine-name');
-    title.textContent=themes[id].name;
+    title.textContent=themes[id].name;prepare(id);
     const scene=make(root,'div','divine-board');
     const {place}=Formation;
     for(const side of [false,true])for(let n=0;n<9;n++){
@@ -428,5 +369,5 @@
       await delay(560);
     }finally{root.remove();}
   }
-  window.Divine=Object.freeze({show,preview});
+  window.Divine=Object.freeze({show,preview,prepare});
 })();

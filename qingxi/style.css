@@ -360,24 +360,28 @@ h2{font:700 23px var(--serif);letter-spacing:.15em;margin:0;color:var(--gold)}
 .duel-slot.rival{background:#ff856cba}
 .duel-actor{width:13%;height:25.5%;object-fit:contain;object-position:center bottom;transform:translate(-50%,-100%);filter:drop-shadow(0 4px 4px #1b142f80)}
 .divine-stage,.divine-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.divine-stage{z-index:8;opacity:0;background:radial-gradient(ellipse at 33% 48%,#05162ade,transparent 78%),linear-gradient(transparent,#09182d78,transparent)}
-.divine-stage{position:fixed;inset:0;z-index:25;overflow:hidden;background:radial-gradient(ellipse at 24% 45%,#101b31eb,#09112288 54%,#04081733),linear-gradient(#060c23d4,transparent 32% 70%,#060d20cf)}
-.divine-god{position:absolute;object-fit:contain;max-width:none;filter:drop-shadow(0 4px 12px #020819bb);-webkit-mask-image:linear-gradient(black 80%,transparent 100%);mask-image:linear-gradient(black 80%,transparent 100%)}
-.divine-legend{position:absolute;right:max(5vw,env(safe-area-inset-right));bottom:max(7vh,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff2c8;text-shadow:0 4px 7px #000,0 1px 18px #020419;font-family:var(--serif)}
-.divine-legend.high{bottom:auto;top:max(7vh,env(safe-area-inset-top))}
-.divine-call{font-size:clamp(36px,8vmin,106px);line-height:1.25;letter-spacing:.16em;padding-left:.16em}
-.divine-verse{font-size:clamp(16px,3.1vmin,34px);letter-spacing:.22em;padding:3px 9px;border-block:1px solid var(--deity);background:linear-gradient(90deg,transparent,#080f23dd 15% 85%,transparent)}
-.invoking~.bt-hud,.invoking~.bt-banner,.invoking~.bt-retreat,.divine-preview:has(.invoking) .divine-name{visibility:hidden}
-.invoking .duel-slot,#battle .invoking .bt-cell{opacity:.22}
-@media(max-aspect-ratio:9/10){.divine-legend.high{top:auto;bottom:max(8vh,env(safe-area-inset-bottom))}.divine-legend{right:7vw}}
-.divine-fallback{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);color:#ffedbf;font-size:24px;background:#161b30}
-
+.divine-stage{z-index:4}
+.divine-legend,.divine-fallback{
+  position:absolute;bottom:-4%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  display:flex;align-items:baseline;gap:.55em;color:#fff8dc;line-height:1.12;
+  text-shadow:0 2px 2px #120c08,1px -1px 1px #20140e,-1px -1px 1px #20140e,0 0 8px #20140e;
+  font:700 clamp(18px,3.5vmin,34px)/1.12 var(--serif);letter-spacing:.12em
+}
+.divine-verse{font-size:.74em;color:#ffe3a9}
+.divine-preview:has(.invoking) .divine-name{visibility:hidden}
+.invoking .duel-slot,#battle .invoking .bt-cell{opacity:.06}
+#battle .invoking .bt-flag{opacity:0}
+#battle .invoking~.bt-hud .bt-commands{opacity:.15}
+#battle .invoking .bt-figure:has(.bt-poses),.invoking .duel-actor:not(img){opacity:.73}
+#battle .invoking~.bt-banner .bt-warning{visibility:hidden}
+#battle .invoking .bt-figure:has(.bt-effect){opacity:1}
+#battle .invoking .bt-figure:has(.bt-effect){z-index:6}
+#battle .invoking .bt-effect{color:#fff5c5;text-shadow:1px 1px 1px #180f0a,-1px -1px 1px #24150a,0 1px 4px #110c0d}
+#battle .invoking [data-fx=heal]{color:#aeffcd}
+#battle .invoking .bt-figure:is([data-role=king],[data-role=wolf]) .bt-effect{bottom:76%}
+@media(max-width:660px),(max-height:480px){.divine-legend{bottom:2%;font-size:17px}}
 #starts .aux{gap:clamp(8px,2vw,24px);white-space:nowrap}
 @media(max-width:720px),(max-height:480px){#starts .aux svg{display:none}#starts .aux{gap:12px}}
-
-.divine-legend.north,.divine-legend.north.high{bottom:auto;right:auto;left:6vw;top:max(4vh,env(safe-area-inset-top))}
-#battle .invoking .bt-figure:is([data-role="king"],[data-role="wolf"]){filter:brightness(1.35) drop-shadow(0 0 10px #95dbf678)}
-.divine-god{-webkit-mask-image:linear-gradient(transparent,black 5% 78%,transparent),linear-gradient(90deg,transparent,#000 7% 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,black 5% 78%,transparent),linear-gradient(90deg,transparent,#000 7% 95%,transparent);mask-composite:intersect}
 
 #content .levelSlider{display:block;width:100%;min-height:44px;margin:0;accent-color:#fed988;cursor:pointer}
 #content .levelSlider+.tabs{margin:0 0 14px}
