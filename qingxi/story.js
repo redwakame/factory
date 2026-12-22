@@ -4,7 +4,7 @@
   const names = {
     inn: '周掌櫃', zi: '唐紫鈴', su: '蘇晚晴', ye: '葉紅綾', smith: '陸鐵匠',
     girl: '小滿', cat: '糯米', boat: '船夫', herb: '藥草', sign: '告示',
-    wolf: '霧狼', fox: '小狐狸', cave: '狼王白夜', shrine: '山神祠',
+    wolf: '霧狼', fox: '小狐狸', cave: '狼王白夜', shrine: '山神祠', chest:'舊木匣',
     flower: '夜光花', back: '回青溪鎮', claw: '爪印'
   };
   const route = [
@@ -42,6 +42,7 @@
   }
   function available(s, id) {
     switch (id) {
+      case 'chest': return s.map==='woods'&&s.stage>=7;
       case 'wolf': return s.stage < 7;
       case 'herb': case 'flower': return !s.flags[id];
       case 'cat': return !s.flags.cat || s.flags.reward;
@@ -82,6 +83,14 @@
     ],
 
     inn(s) {
+      if (s.map==='town' && s.stage>=3 && Object.values(s.vitals||{}).length) return [
+        line('阿禾','樓上那間我給你們留著呢。被褥才曬過，你們先歇會兒，我替你們顧著行李。',{
+          choices:[
+            opt('住一晚，養足氣血與靈力',scene('歇過一夜，阿禾替每人端來一碗熱粥。大家的氣血和靈力都恢復了。',{restAtInn:true})),
+            opt('先不住，跟周伯打聲招呼',line('周掌櫃','長風，明兒記得回來吃麵。我把你愛吃的那顆滷蛋藏起來了。'))
+          ]
+        })
+      ];
       if (s.stage === 2 && (s.flags.tea || s.flags.lesson) && !s.flags.woke) return [
         scene('阿禾端著兩碗麵，站在灶前。兩碗都涼透了。'),
         line('阿禾', '他一直問我要不要加蛋。我說了七次「好」，他還在問。'),
@@ -234,7 +243,7 @@
       if (!s.flags.brokenWing) return [
         line('ye', s.flags.witness ? '老江來改了口供。既然他沒親眼見著狼叼人，這張獵狼令，我得再想想。' : '這是你們拓下來的？鎮契司的押運符……誰拿來貼水燈了？'),
         scene('一隻銀蝶從葉統領靛藍的袖口跌出來。長風伸手接住，掌心一陣細癢。'),
-        line('ye', '別抓牠。這是我從南嶺帶來的引路蠱，昨晚跟著孩子們進山，回來就成了這樣。'),
+        line('ye', '別抓牠。這是我從南嶺帶來的引路銀蝶，昨晚跟著孩子們進山，回來就成了這樣。'),
         line('su', '左翅上有個洞，像是火星燙的。'),
         line('ye', '那是護翅的銀片。傷了銀片，牠飛不起來。我得守著路口，不能讓獵戶帶火把進林子。'),
         line('shen', '我去找陸師傅。他補過我娘的銀簪，接頭細得連頭髮都不會勾到。'),
@@ -250,7 +259,7 @@
         line('ye', '我叫葉紅綾。違令的事我自己擔。你們肯讓我和阿絳帶路嗎？'),
         choose('紅綾把一根小樹枝插在地上，等我畫出隊形。',
           opt('我走前面，請她守住後路',
-            line('ye', '知道留退路，還行。讓我殿後，你只管看著前面。', once('rear', s => trust(s, 'ye'), laugh))),
+            line('ye', '知道留退路，還行。趕路我殿後，真打起來，記得讓我提盾上前。', once('rear', s => trust(s, 'ye'), laugh))),
           opt('問她怎麼走，跟她配合',
             line('ye', '你跟著阿絳。牠一收翅就停，千萬別拔劍。', once('lead', s => trust(s, 'ye', 2), laugh)))),
         line('ye', '還有一條，誰找到孩子，誰就先帶他們走。別回頭數戰功。'),
@@ -375,15 +384,16 @@
 
     fox(s) {
       if (s.flags.fox) return [scene(s.flags.bandage ? '白狐睡得肚皮朝天，尾巴掃過地上的藥渣，後腿的傷口已經不再滲血。' : '白狐蜷著尾巴，鼻尖埋在毛裡，睡夢中還在嚼魚乾。')];
+      const foxLesson=scene('白狐將尾端一星藍火輕輕抹在紙雀上。紫鈴試著搖鈴，火光跳到同伴掌心。紫鈴悟得「狐火引」。',{sound:'rare'});
       const opts = [];
       if (s.bag.herb) opts.push(opt('用一份藥草替牠止血',
         line('su', '你扶著牠，別讓牠看見傷口……好了。你看，牠願意靠著你睡了。', once('fox', s => {
           s.bag.herb--; s.flags.bandage = true; trust(s, 'su', 2);
-        }))));
+        })), foxLesson));
       if (s.bag.fish) opts.push(opt('用一條魚乾哄牠靠近',
         line('zi', '吃慢點，誰跟你搶呀？長風，你看我跟牠的眼睛……算了，等會兒再問你。', once('fox', s => {
           s.bag.fish--; trust(s, 'zi', 2);
-        }))));
+        })), foxLesson));
       if (!opts.length) return [line('su', '小狐狸的腿傷了。找點藥草，或帶條魚乾來哄牠吧。')];
       opts.push(opt('等會兒再來', line('su', '好，我留一點水在這裡。')));
       return [
@@ -401,6 +411,22 @@
         scene('忍著氣味採下花葉。晚晴調好金瘡藥一份，另得到藥草一份。', once('flower', s => {
           s.bag.herb++; s.bag.potion++;
         }))
+      ];
+    },
+
+    chest(s) {
+      if (s.map!=='woods'||s.stage<7) return [];
+      if (s.flags.chest) return [scene('空匣裡還刻著那五道劍痕。長風伸手比了比，劍柄上也有相同的刻痕。')];
+      if (s.stage<8) return [line('shen','這匣子沒有鎖眼，倒有五個敲出來的凹痕。祠裡那聲音……先去聽聽。')];
+      return [
+        line('ye','匣蓋下藏了根簧片。敲錯了，扣子就會彈回去。'),
+        choose('長風翻過劍身，握住劍柄。該怎麼敲？',
+          opt('兩長三短', scene('喀的一下，扣子又卡住了。回想孩子們在祠裡敲碗的節奏，再試一次吧。')),
+          opt('三長兩短',
+            scene('銅扣彈開，匣蓋裡刻著五道劍痕。三道深，兩道淺。旁邊是娘的字：「重三下，留兩分力給身後的人。」'),
+            line('shen','小時候我總想把碗敲得比她響。原來最後兩下，是要給接劍的人留個空當。'),
+            scene('長風循著刻痕練成「叩泉式」。匣底還有玉肌散一份。',once('chest',s=>{s.bag.potion2=(s.bag.potion2||0)+1;},{sound:'rare'}))),
+          opt('先別動它',line('shen','等聽清楚了再回來。')))
       ];
     },
 
@@ -428,7 +454,7 @@
       return [
         scene('白狼攔在洞口。牠的角上纏著三道黑符，腳邊緊緊護著兩個小小的身影。'),
         line('zi', '跟阿禾那盞燈上的符一模一樣！再過一會兒，咱們連自己來找誰都忘了。'),
-        line('ye', '我用護心蠱守著大夥。紫鈴，召出紙雀，引狼王把頭抬高些。'),
+        line('ye', '我用金城陣守著大夥。紫鈴，召出紙雀，引狼王把頭抬高些。'),
         line('zi', '胖啾，別怕。找到阿豆，讓他給你折個伴！'),
         choose('要現在迎戰嗎？',
           opt('合力破符，救出孩子',
@@ -462,7 +488,7 @@
     ],
     ye: [
       scene('紅綾解下銀鈴。阿絳飛了個小圈，安穩地落在長風的紅巾上。'),
-      line('shen', '妳把引路蠱給了我，自己怎麼辦？'),
+      line('shen', '妳把引路銀蝶給了我，自己怎麼辦？'),
       line('ye', '我跟你並肩走。若是我也忘了回去的路，就勞你們兩個，帶我回家。', shy)
     ],
     all: [
@@ -480,7 +506,8 @@
       line('ye', '這是……我爹的官印！怎麼會在牠身上？', startled),
       line('ye', '小時候，爹用這枚印，替我蓋過一張「不怕黑」的獎狀。怎麼會……', tears),
       line('shen', '紅綾，先把符收好。妳聽，有人在敲碗。'),
-      scene('霧狼鑽進樹叢，為你們讓開了路。', advance(7, s => {
+      scene('霧狼鑽進樹叢，為你們讓開了路。長風照牠護爪的姿勢橫過劍，紅綾回身舉盾護住紫鈴，紫鈴趁勢搖鈴引氣。晚晴拾起一塊被狼爪震裂的石子。'),
+      scene('長風悟出「橫舟式」，紫鈴學會「引靈鈴」，晚晴習得「碎岩訣」，紅綾領悟「回身援護」。', advance(7, s => {
         // Legacy mid-scene saves predate the victory ledger.
         if(!s.awards?.scout)s.bag.potion+=2;
       }))

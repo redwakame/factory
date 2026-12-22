@@ -243,8 +243,8 @@ h2{font:700 23px var(--serif);letter-spacing:.15em;margin:0;color:var(--gold)}
   74%{transform:translate(7px,-12px) rotate(-30deg)}
 }
 @keyframes wing{from{transform:rotate(-23deg)}to{transform:rotate(18deg) scaleX(.25)}}
-.prop-fox{transform-origin:center bottom;animation:sniff 3.8s ease-in-out infinite}
-@keyframes sniff{50%{transform:translateX(-50%) scale(1.035,.955) rotate(2deg)}}
+.prop-fox img{transform-origin:center bottom;animation:sniff 3.8s ease-in-out infinite}
+@keyframes sniff{50%{transform:scale(1.035,.955) rotate(2deg)}}
 .spot.errand span{border:2px solid #ffed9e;background:#18554c;color:#fff3bd}
 .spot.errand span:before{content:'✦ '}
 
@@ -335,3 +335,46 @@ h2{font:700 23px var(--serif);letter-spacing:.15em;margin:0;color:var(--gold)}
  #choices{gap:7px}
  #choices button{font-size:16px;min-height:44px;padding-block:6px}
 }
+
+/* 同行錄的修習頁和藥譜 */
+.lesson{border:1px solid #d6b57e70;border-radius:9px;background:#242d48;overflow:hidden}
+.lesson summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:9px;padding:8px 12px;font:600 17px/1.5 var(--serif);color:#ffdf9f;flex-wrap:wrap}
+.lesson summary::-webkit-details-marker{display:none}
+.lesson summary:after{content:'＋';font-size:20px;margin-left:auto}
+.lesson[open] summary:after{content:'−'}
+.lesson summary span,.recipe span{font:16px/1.5 system-ui;color:#c3e1ef}
+.lesson summary img{width:42px;height:42px;object-fit:contain}
+.lesson .skills,.recipe{padding:3px 14px 9px;background:#131a31}
+.lesson .skills dt{flex-wrap:wrap;gap:3px}
+.recipe{padding-top:12px}
+.recipe span{float:right}
+.recipe p{clear:both;padding-top:6px}
+.hiddenArt{color:#e3cfac;border-left:2px solid #c59a59;padding-left:12px}
+#content .row b{white-space:nowrap}
+
+.divine-preview{position:fixed;inset:0;z-index:3000;background:linear-gradient(#0813297a,#0b172455),url(art/woods.webp) center/cover;display:grid;place-items:center}
+.divine-name{position:absolute;top:max(3%,env(safe-area-inset-top));color:#ffe3a5;background:#111831df;padding:8px 26px;border:1px solid #deb76c;border-radius:28px;font:700 clamp(20px,3vw,32px) var(--serif);z-index:9}
+.divine-board{width:min(1200px,100%);height:76%;position:relative}
+.duel-slot,.duel-actor{position:absolute;pointer-events:none}
+.duel-slot{width:12%;aspect-ratio:1;border:2px solid #ffdc87bf;transform:translate(-50%,-50%) scaleY(.44) rotate(45deg);background:#151d3352}
+.duel-slot.rival{border-color:#ff856cba}
+.duel-actor{width:15%;height:28%;object-fit:contain;object-position:center bottom;transform:translate(-50%,-100%);filter:drop-shadow(0 4px 4px #1b142f80)}
+.divine-stage,.divine-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.divine-stage{z-index:8;opacity:0;background:radial-gradient(ellipse at 33% 48%,#05162ade,transparent 78%),linear-gradient(transparent,#09182d78,transparent)}
+.divine-stage{position:fixed;inset:0;z-index:25;overflow:hidden;background:radial-gradient(ellipse at 24% 45%,#101b31eb,#09112288 54%,#04081733),linear-gradient(#060c23d4,transparent 32% 70%,#060d20cf)}
+.divine-god{position:absolute;object-fit:contain;max-width:none;filter:drop-shadow(0 4px 12px #020819bb);-webkit-mask-image:linear-gradient(black 80%,transparent 100%);mask-image:linear-gradient(black 80%,transparent 100%)}
+.divine-legend{position:absolute;right:max(5vw,env(safe-area-inset-right));bottom:max(7vh,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff2c8;text-shadow:0 4px 7px #000,0 1px 18px #020419;font-family:var(--serif)}
+.divine-legend.high{bottom:auto;top:max(7vh,env(safe-area-inset-top))}
+.divine-call{font-size:clamp(36px,8vmin,106px);line-height:1.25;letter-spacing:.16em;padding-left:.16em}
+.divine-verse{font-size:clamp(16px,3.1vmin,34px);letter-spacing:.22em;padding:3px 9px;border-block:1px solid var(--deity);background:linear-gradient(90deg,transparent,#080f23dd 15% 85%,transparent)}
+.invoking~.bt-hud,.invoking~.bt-banner,.invoking~.bt-retreat,.divine-preview:has(.invoking) .divine-name{visibility:hidden}
+.invoking .duel-slot,#battle .invoking .bt-cell{opacity:.22}
+@media(max-aspect-ratio:9/10){.divine-legend.high{top:auto;bottom:max(8vh,env(safe-area-inset-bottom))}.divine-legend{right:7vw}}
+.divine-fallback{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);color:#ffedbf;font-size:24px;background:#161b30}
+
+#starts .aux{gap:clamp(8px,2vw,24px);white-space:nowrap}
+@media(max-width:720px),(max-height:480px){#starts .aux svg{display:none}#starts .aux{gap:12px}}
+
+.divine-legend.north,.divine-legend.north.high{bottom:auto;right:auto;left:6vw;top:max(4vh,env(safe-area-inset-top))}
+#battle .invoking .bt-figure:is([data-role="king"],[data-role="wolf"]){filter:brightness(1.35) drop-shadow(0 0 10px #95dbf678)}
+.divine-god{-webkit-mask-image:linear-gradient(transparent,black 5% 78%,transparent),linear-gradient(90deg,transparent,#000 7% 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,black 5% 78%,transparent),linear-gradient(90deg,transparent,#000 7% 95%,transparent);mask-composite:intersect}

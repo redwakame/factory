@@ -10,7 +10,7 @@
       cat:[1315,417,1242,534], herb:[1070,647,988,633]
     },
     woods:{
-      back:[192,697,248,662], shrine:[421,288,456,514], flower:[657,355,659,441],
+      back:[192,697,248,662], chest:[283,421,357,533], shrine:[421,288,456,514], flower:[657,355,659,441],
       claw:[661,648,611,593], wolf:[906,376,808,515], fox:[1246,621,1143,641],
       cave:[1436,271,1293,448]
     }
@@ -128,7 +128,7 @@
     }
     const stops={...locations[s.map]};
     if(!woods && s.flags.reward) stops.cat=[1415,568,1345,660];
-    const props={cat:82,fox:112,claw:115,flower:90,herb:85};
+    const props={chest:96,cat:82,fox:112,claw:115,flower:90,herb:85};
     for(const [id,[left,top,x,y]] of Object.entries(stops)){
       if(!Story.available(s,id) || id==='zi' && s.party.includes(id)) continue;
       const label=id==='su'&&s.party.includes(id)?'藥舖':id==='ye'&&s.party.includes(id)?'入山口':Story.names[id];
@@ -142,7 +142,7 @@
         sprite.style.top=top+'px';
         sprite.style.width=props[id]+'px';
         const img=document.createElement('img');
-        img.alt='';img.src='art/prop-'+id+'.webp';
+        img.alt='';img.src=id==='chest' ? 'art/prop-chest'+(s.flags.chest?'-open':'')+'.svg' : 'art/prop-'+id+'.webp';
         if(id==='cat'){
           // Keep the hit area still, even as Nuomi bats at the butterfly.
           const cat=document.createElement('span'), butterfly=document.createElement('span');

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const root = new URL('audio/', document.currentScript.src);
-  const effects = new Set(('bag bird cancel critical dodge draw earth fire flesh golem guard heal ice jade king level rare ready seal select shade slash1 slash2 slash3 stone thunder twins water wind wolf step leaves coins page door river meow purr').split(' '));
+  const effects = new Set(('divine-shen divine-zi divine-ye divine-su bag bird cancel critical dodge draw earth fire flesh golem guard heal ice jade king level rare ready seal select shade slash1 slash2 slash3 stone thunder twins water wind wolf step leaves coins page door river meow purr').split(' '));
   const levels = { step:.18, leaves:.18, select:.25, page:.24, bag:.37, cancel:.33, ready:.3, river:.22, coins:.35, door:.32, meow:.62, purr:.72 };
   const cache = new Map();
   const playing = new Map();
@@ -167,6 +167,9 @@
       }
     }).catch(()=>{});
   }
+  function prepare(ids) {
+    if(ctx&&!muted&&!hidden)for(const id of ids)if(effects.has(id))fetchSound(id);
+  }
   function play(id) { if (effects.has(id)) emit(id,false); }
   function voice(who, cue) {
     if (['shen','zi','su','ye'].includes(who) && ['attack','hurt','heavy','pant','laugh','sob','cry'].includes(cue))
@@ -178,5 +181,5 @@
     else if (ctx) unlock();
   });
   window.addEventListener('pageshow',() => { if (ctx) unlock(); });
-  window.Sound = Object.freeze({unlock, mute, bg, play, voice, forge});
+  window.Sound = Object.freeze({unlock, mute, bg, prepare, play, voice, forge});
 })();

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <defs>
+    <linearGradient id="ink" x1=".17" y1="0" x2=".74" y2="1">
+      <stop stop-color="#141737"/><stop offset=".27" stop-color="#3a5389"/><stop offset=".43" stop-color="#405c94"/><stop offset=".75" stop-color="#1c2353"/><stop offset="1" stop-color="#091125"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".2" x2=".78" y2="1">
+      <stop stop-color="#a06522"/><stop offset=".17" stop-color="#ffe394"/><stop offset=".31" stop-color="#fffbd1"/><stop offset=".51" stop-color="#dfa356"/><stop offset=".74" stop-color="#fff2af"/><stop offset="1" stop-color="#a2601d"/>
+    </linearGradient>
+    <radialGradient id="orb" cx=".32" cy=".27" r=".79">
+      <stop stop-color="white"/><stop offset=".26" stop-color="#abfefa"/><stop offset=".62" stop-color="#26b6bb"/><stop offset="1" stop-color="#174469"/>
+    </radialGradient>
+    <path id="lace" d="M90 43C61 35 66 17 75 14Q91 9 90 43C92 22 104 5 113 17C123 33 97 42 90 43C114 32 135 48 142 69Q146 95 157 101M90 43Q54 29 54 50Q53 65 90 43"/>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round" transform="rotate(14 90 90)">
+    <path d="M43 49L55 35H125L137 49V160L91 175L43 161Z" fill="#694121" stroke="#3a261e" stroke-width="4"/>
+    <path d="M43 45L55 31H125L137 45V154L91 170L43 154Z" fill="url(#ink)" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M53 51L63 39H117L127 51V147L91 159L53 147ZM54 67L64 60L63 51H76M126 67L116 60L117 51H104M53 128H64V140H75V153M127 128H116V140H105V153" fill="none" stroke="url(#gold)" stroke-width="2.3"/>
+    <path d="M90 60L99 84L115 80L110 92L130 101L109 109L115 120L98 117L90 141L82 117L65 120L71 109L52 101L70 92L65 80L81 84Z" stroke="#71451d" stroke-width="2" fill="url(#gold)"/>
+    <path d="M90 77L111 101L90 124L69 101Z" fill="#152557"/>
+    <circle cx="90" cy="101" r="16" fill="url(#orb)" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M90 89L93 98L102 101L93 104L90 113L87 104L78 101L87 98Z" fill="#ffffe1"/>
+    <path d="M84 149L90 141L96 149L90 154Z" fill="url(#gold)"/>
+    <g fill="none">
+      <use href="#lace" stroke="#651515" stroke-width="9"/>
+      <use href="#lace" stroke="#c72d20" stroke-width="6"/>
+      <use href="#lace" stroke="#ff9b52" stroke-width="2" stroke-dasharray="3 3"/>
+    </g>
+    <circle cx="90" cy="43" r="13" fill="url(#gold)" stroke="#693514" stroke-width="2"/>
+    <circle cx="90" cy="43" r="8" fill="url(#orb)" stroke="#603914" stroke-width="2"/>
+    <path d="M152 106Q145 126 150 152L156 147L159 157L168 151L168 145L174 147Q174 129 162 105Z" fill="#be2a1c" stroke="#672318" stroke-width="3"/>
+    <path fill="none" d="M155 113L154 142M159 113L161 150M162 114L168 139" stroke-width="2" stroke="#ff7954"/>
+    <path fill="url(#gold)" stroke="#522915" stroke-width="2" d="M149 101L162 98L166 111L148 114Z"/>
+    <circle cx="154" cy="95" r="8" fill="url(#orb)" stroke="#714621" stroke-width="2"/>
+  </g>
+</svg>

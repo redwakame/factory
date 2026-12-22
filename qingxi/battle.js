@@ -10,7 +10,7 @@
   };
   const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
   let serial = 0;
-  function start(s,kind,onWin,onRetryExit,settle) {
+  function start(s,kind,onWin,onRetryExit,settle,practice=false) {
     const ticket = ++serial;
     let root = document.getElementById('battle');
     if (!root) {
@@ -20,11 +20,11 @@
     }
     const boss = kind === 'king';
 
-    const d=Rules.duel(s,kind);
+    const d=Rules.duel(s,kind,practice);
     const {enemy,team:heroes}=d;
     const sealCount=boss?3:1;
     const seals=()=>Math.ceil(enemy.hp*sealCount/enemy.max);
-    let locked=false, chooser=null;
+    let locked=true, chooser=null, foeMoving=false;
     const play = id => window.Sound?.play(id);
     const voice = (h,clip) => window.Sound?.voice(h.id,clip);
     const make = (tag,parent,cls,label='') => {
@@ -59,12 +59,27 @@
     const banner = make('div',root,'banner');
     const phase = make('b',banner,'phase');
     const title = make('div',banner,'title');
-    make('span',title,'name',enemy.name);
+    make('span',title,'name',enemy.name+' · '+enemy.level+'級');
     const marksBox = make('span',title,'seals');
     const diamonds = Array.from({length:sealCount},()=>make('i',marksBox,'sigil'));
     const value = make('span',title,'number');
     const poise = bar(banner);
     const warning = make('div',banner,'warning');
+    // 將兩軍的前中後排朝中心鏡射，落點與人物共用一組腳底座標。
+    function place(el,slot,hostile) {
+      const row=Math.floor(slot/3), lane=slot%3;
+      const x=41-row*16;
+      el.dataset.slot=slot;
+      el.style.left=(hostile?100-x:x)+'%';
+      el.style.top=(30+lane*31)+'%';
+    }
+    const fields=[false,true].map(hostile=>Array.from({length:9},(_,slot)=>{
+      const cell=make('i',scene,'cell');
+      cell.setAttribute('aria-hidden','true');
+      cell.dataset.side=hostile?'enemy':'party';
+      place(cell,slot,hostile);
+      return cell;
+    }));
     for (const h of [...heroes,enemy]) {
       const fig = h.fig = make('div',scene,'figure');
       fig.dataset.role = h.id;
@@ -72,8 +87,6 @@
       h.img = picture(stand,'b-'+h.id);
       h.flag = make('span',fig,'flag');
     }
-    const event = make('div',scene,'event');
-    event.setAttribute('role','status');
     const hud = make('div',root,'hud');
     const group = make('div',hud,'party');
     for (const h of heroes) {
@@ -87,6 +100,8 @@
       for(let i=0;i<h.maxQi;i++)make('i',h.gems,'gem');
     }
     const panel=make('div',hud,'control');
+    const event=make('div',panel,'event');
+    event.setAttribute('role','status');
     const status=make('div',panel,'status');
     const help=make('div',panel,'help');
     const commands=make('div',panel,'commands');
@@ -96,7 +111,7 @@
       attack:'攻擊恢復 1 靈力',
       guard:'自身減傷七成，靈力回滿',
       wait:'下回合開始時，若未倒地恢復 12 氣血',
-      potion:Rules.potion.desc
+      potion:'查看戰鬥中可用的道具'
     };
     for(const key of Object.keys(names)){
       const cmd=buttons[key]=button(commands,'cmd','',()=>select(key));
@@ -111,34 +126,45 @@
     }
     const valid=()=>ticket===serial&&!root.hidden;
     function paint(){
-      const h=heroes[d.current],plan=d.intent();
+      const h=heroes[d.current],plan=d.intent(true);
       phase.textContent='第 '+d.round+' 回合';
       poise.style.width=enemy.hp/enemy.max*100+'%';
-      value.textContent='符力 '+enemy.hp;
+      value.textContent='速'+d.speed(enemy)+' · '+enemy.hp;
       marksBox.setAttribute('aria-label','剩餘 '+seals()+' 道符');
       diamonds.forEach((stone,i)=>toggle(stone,'broken',i>=seals()));
-      warning.textContent=plan.aoe?(d.ward?'護陣已開 · 全隊減傷一半':'蓄力群攻 · 護心蠱或防禦'):
-        '下一擊鎖定 '+(plan.target?.name||'我方')+(d.ward?' · 護陣中':'');
+      const cover=!plan.aoe&&heroes.find(a=>a.hp&&a.cover&&a!==plan.target);
+      const label=plan.label||(plan.aoe?'蓄力群攻':'突襲');
+      warning.textContent=(d.acted(enemy)?'下輪 ':'')+label+' · '+(plan.aoe?(d.ward?'金城陣減傷 '+d.ward+'%':'金城陣或防禦'):
+        cover?cover.name+'攔截':plan.target?.name||'我方');
       toggle(warning,'danger',plan.aoe&&!d.ward);
-      enemy.flag.textContent=[d.marks?'破甲 × '+d.marks:'',d.venom?'夜蛾 × '+d.venom:''].filter(Boolean).join('　');
+      enemy.flag.textContent=d.marks?'破甲 × '+d.marks:'';
+      for(const cells of fields)for(const cell of cells)cell.classList.remove('bt-occupied','bt-threat');
+      for(const member of [...heroes,enemy]){
+        const hostile=member===enemy;
+        place(member.fig,member.slot,hostile);
+        const cell=fields[hostile?1:0][member.slot];
+        cell.classList.add('bt-occupied');
+        toggle(cell,'threat',!hostile&&member.hp&&(plan.aoe||member===(cover||plan.target)));
+      }
       for(const a of heroes){
         a.health.style.width=100*a.hp/a.max+'%';
         a.num.textContent=a.hp+' / '+a.max;
-        a.flag.textContent=!a.hp?'倒地':a.guard?'防禦':a.waiting?'待命':d.ward?'護陣':'';
+        const stance=a.cover?'攔截':a.riposte?'反擊':a.guard?'防禦':a.waiting?'待命':d.ward?'護陣':'';
+        a.flag.textContent=!a.hp?'倒地':[stance,a.shield?'盾'+a.shield+'%':'',d.blessed(a)?'媧 '+(a.until-d.round+1):''].filter(Boolean).join(' ');
+        a.tile.title=[a.name,'速度 '+d.speed(a),d.blessed(a)?'攻防各 +10%　速度 +20%':'',a.flag.textContent,a.riposte?'反擊 '+a.riposte:''].filter(Boolean).join(' · ');
         Array.from(a.gems.children).forEach((gem,i)=>toggle(gem,'full',i<a.qi));
         a.gems.setAttribute('aria-label','靈力 '+a.qi+' / '+a.maxQi);
         for(const node of [a.fig,a.tile]){
-          toggle(node,'active',a===h&&a.hp);
+          toggle(node,'active',a===h&&a.hp&&!foeMoving);
           toggle(node,'down',!a.hp);
         }
       }
-      status.textContent=h.name+' · '+h.school+'　靈力 '+h.qi+' / '+h.maxQi;
-      help.textContent=!h.qi?'攻擊回靈，防禦減傷並回滿靈力':'待命於下回合恢復 12 氣血';
+      status.textContent=h.name+' · 速'+d.speed(h)+' · 靈力 '+h.qi+'/'+h.maxQi;
+      help.textContent=d.order().map(a=>a===enemy?'狼':a.name.slice(1)).join(' › ');
+      if(d.blessed(h))help.textContent='攻防 +10% · 速度 +20% · 剩 '+(h.until-d.round+1)+' 回合';
       labels.cast.textContent=h.school;
       buttons.cast.setAttribute('aria-label','技能・'+h.school);
       buttons.cast.title='技能・'+h.school;
-      labels.potion.textContent='道具';
-      buttons.potion.title='金瘡藥 × '+d.stock;
       for(const cmd of Object.values(buttons))cmd.disabled=locked;
       retreat.disabled=locked;
     }
@@ -168,7 +194,8 @@
         if(skill)choose(key);
         else {dismiss();buttons[key].focus({preventScroll:true});}
       });
-      make('h2',box,'booktitle',skill?skill.name+' · 選擇對象':h.name+' · '+title);
+      const heading=make('h2',box,'booktitle',skill?skill.name+' · 選擇對象':h.name+' · '+title);
+      box.setAttribute('aria-label',heading.textContent);
       chooser.onclick=e=>{if(e.target===chooser)back.click();};
       chooser.onkeydown=e=>{if(e.key==='Escape')back.click();};
       if(skill){
@@ -181,19 +208,32 @@
           picture(pick,'p-'+a.id);
           make('strong',pick,'skill',a.name);
           make('span',pick,'cost',a.hp+' / '+a.max);
+          if(skill.item)make('span',pick,'vitals',a.hp?'靈力 '+a.qi+'/'+a.maxQi+(a.shield?' · 護符 '+a.shield+'%':''):'倒地');
         }
       }else{
-        for(const a of key==='cast'?h.skills:[Rules.potion]){
+        const entries=key==='cast'?[...h.skills].sort((a,b)=>Number(!!b.ultimate)-Number(!!a.ultimate)):d.consumables;
+        if(key==='potion'&&!entries.some(a=>d.count(a.id))){
+          make('p',box,'brief','行囊裡已沒有可用的戰鬥道具。');
+        }
+        for(const a of entries){
           const pick=button(box,'pick','',()=>{
-            if(a.heal)return choose(key,a);
+            if(a.targeted&&!a.self)return choose(key,a);
             dismiss();
-            act(a.id);
+            act(a.id,a.self?h:undefined);
           });
           pick.dataset.skill=a.id;
-          pick.disabled=key==='cast'?!d.canUse(a):!d.stock||!heroes.some(x=>d.canHeal(x,a.id));
-          make('strong',pick,'skill',a.name);
-          make('span',pick,'cost',key==='cast'?a.cost+' 靈力':'尚餘 '+d.stock+' 份');
-          make('span',pick,'brief',a.desc);
+          pick.disabled=!d.canUse(a);
+          if(a.item){
+            const icon=make('img',pick,'itemicon');
+            icon.src='art/'+a.icon;
+            icon.alt='';
+          }
+          const name=make('strong',pick,'skill',a.name);
+          const grade=a.ultimate?(h.ultimateSpent?'已施放':'奧義'):a.item?a.grade:a.rank?['初階','中階','高階','特階'][a.rank-1]:'';
+          if(grade)make('span',name,'grade',grade);
+          make('span',pick,'cost',a.item?'× '+d.count(a.id):a.cost+' 靈力');
+          const brief=make('span',pick,'brief',a.desc);
+          if(a.element&&a.element===enemy.weakness)make('span',brief,'weak','剋制 · 傷害 +25%');
         }
       }
       back.focus({preventScroll:true});
@@ -228,40 +268,61 @@
     function changes(list){
       for(const {target,change,fx} of list){
         if(!change) continue;
-        const prefix=fx==='heal'?'+':fx==='crit'?'暴擊 −':'−';
-        flare(target,fx,prefix+change);
-        motion(target,fx==='heal'?'mend':'hit',fx==='heal'?560:370);
+        const help=fx==='heal'||fx==='qi'||fx==='shield';
+        const label={heal:'+',crit:'暴擊 −',qi:'回靈 +',shield:'護符 '}[fx]||'−';
+        flare(target,fx,label+change+(fx==='shield'?'%':''));
+        motion(target,help?'mend':'hit',help?560:370);
         if(fx==='crit')play('critical');
         if(fx==='slash')play('flesh');
       }
     }
     async function retaliate(){
-      if(d.venom){
-        event.textContent='夜蛾蠱 · 蠱毒發作';
-        changes(d.poison());
-        play('shade');
-        paint();
-        await wait(580);
-        if(!valid())return;
-        if(!enemy.hp)return finish('win');
-      }
+      locked=foeMoving=true;
       const plan=d.intent();
-      const targets=plan.aoe?heroes.filter(h=>h.hp>0):[plan.target];
-      event.textContent=plan.aoe?'月影裂風 · 全體':'疾牙 · '+plan.target.name;
+      paint();
+      event.textContent=d.round===1&&d.advantage(enemy)?'敵軍先攻 · 速度 +10%':'敵軍出手 · 速'+d.speed(enemy);
+      await wait(550);
+      if(!valid())return;
+      const cover=!plan.aoe&&heroes.find(a=>a.hp&&a.cover&&a!==plan.target);
+      const targets=plan.aoe?heroes.filter(h=>h.hp>0):[cover||plan.target];
+      event.textContent=(plan.label||(plan.aoe?'月影裂風':'疾牙'))+' · '+(plan.aoe?'全體':cover?cover.name+'攔截':plan.target.name);
       play(plan.aoe?'wind':'wolf');
       motion(enemy,'strike',610);
       for(const h of targets)ray(enemy,h,290);
       await wait(290);
       if(!valid())return;
-      changes(d.counter(plan));
-      play(d.ward||targets.every(h=>h.guard)?'guard':'flesh');
-      const who=plan.aoe?targets[(d.round/2)%targets.length]:targets[0];
+      const defender=targets.find(h=>h.riposte);
+      const hits=d.counter(plan);
+      changes(hits.filter(hit=>hit.target!==enemy));
+      play(hits.some(hit=>hit.fx==='block')?'guard':'flesh');
+      const who=targets[0];
       voice(who,who.hp===0||(!d.ward&&!who.guard&&boss)?'heavy':'hurt');
+      const counters=hits.filter(hit=>hit.target===enemy);
+      if(counters.length){
+        await wait(370);
+        if(!valid())return;
+        const source=defender||who;
+        event.textContent=source.name+' · 盾反';
+        motion(source,'strike',480);
+        play('slash2');
+        ray(source,enemy,240);
+        await wait(240);
+        if(!valid())return;
+        changes(counters);
+      }
       paint();
       await wait(620);
       if(!valid())return;
+      if(!enemy.hp)return finish('win');
+      foeMoving=false;
+      return proceed(enemy);
+    }
+    async function proceed(last){
+      if(!valid())return;
+      if(!heroes.some(a=>a.hp))return finish('loss');
+      const unit=d.advance(last);
+      if(unit)return unit===enemy?retaliate():next();
       const rested=d.beginRound();
-      if(d.current<0)return finish('loss');
       if(rested.some(r=>r.change)){
         changes(rested);
         event.textContent='待命 · 調養氣血';
@@ -271,7 +332,7 @@
         if(!valid())return;
       }
       if(d.round%2===0)play('ready');
-      next();
+      return proceed();
     }
     function next(){
       locked=false;
@@ -281,34 +342,39 @@
     async function act(action,target){
       if(!valid()||locked)return;
       locked=true;
-      const h=heroes[d.current],skill=d.skill(action);
+      const h=heroes[d.current],item=d.consumables.find(a=>a.id===action),skill=item||d.skill(action);
       paint();
-      const effect=[ 'guard','wait','potion' ].includes(action);
-      if(effect){
-        if(action==='potion'){
-          event.textContent='金瘡藥 · '+target.name;
-          play('bag');
-        }else{
-          event.textContent=h.name+(action==='wait'?' · 待命':' · 防禦回靈');
-          play(action==='wait'?'select':'guard');
-          flare(h,'block',action==='wait'?'息':'守');
-        }
+      if(item){
+        event.textContent=item.name+' · '+target.name;
+        play('bag');
+      }else if(action==='wait'||action==='guard'){
+        event.textContent=h.name+(action==='wait'?' · 待命':' · 防禦回靈');
+        play(action==='wait'?'select':'guard');
+        flare(h,'block',action==='wait'?'息':'守');
       }else{
         event.textContent=h.name+' · '+(skill?.name||'攻擊');
-        play(skill?.cue||h.slash);
-        motion(h,'strike',560);
-        if(skill?.heal)ray(h,target,270);
-        else if(!skill?.group){
-          voice(h,'attack');
-          if(action==='summon'){
-            const spirit=make('div',enemy.fig,'summon');
-            picture(spirit,'prop-fox');
-            setTimeout(()=>spirit.remove(),810);
+        if(skill?.ultimate){
+          await window.Divine.show(scene,h,heroes,enemy);
+          if(!valid())return;
+        }else{
+          play(skill?.cue||h.slash);
+          if(target||skill?.group){
+            if(skill?.group){
+              for(const ally of heroes)if(ally!==h&&d.canHeal(ally,action))ray(h,ally,270);
+            }else if(target!==h)ray(h,target,270);
+          }else{
+            motion(h,'strike',560);
+            voice(h,'attack');
+            if(action==='summon'){
+              const spirit=make('div',enemy.fig,'summon');
+              picture(spirit,'prop-fox');
+              setTimeout(()=>spirit.remove(),810);
+            }
+            ray(h,enemy,skill?310:220);
           }
-          ray(h,enemy,skill?310:220);
+          await wait(skill?310:220);
+          if(!valid())return;
         }
-        await wait(skill?310:220);
-        if(!valid())return;
       }
       const before=seals();
       changes(d.turn(action,target));
@@ -320,8 +386,7 @@
       await wait(skill?540:420);
       if(!valid())return;
       if(!enemy.hp)return finish('win');
-      if(!d.next())return retaliate();
-      next();
+      return proceed(h);
     }
     function rewards(box,report){
       toggle(box,'victory',true);
@@ -357,7 +422,7 @@
       hud.inert = true;
       retreat.disabled=true;
       const win=mode==='win', leave=mode==='leave';
-      const spent=s.bag.potion-d.stock;
+      const spent=d.spent();
       let report;
       if (win) {
         d.commit();
@@ -371,7 +436,7 @@
       box.setAttribute('aria-modal','true');
       make('small',box,'caption',(win?'戰報　·　':'')+enemy.name+'　·　第 '+d.round+' 回合');
       make('h2',box,'result',win?(boss?'狼王收起了利爪':'霧狼的官符脫落'):leave?'暫退林外？':'一時失利');
-      make('p',box,'report',win?(boss?'三道黑符盡碎。牠身後的草叢動了動。':'牠抖了抖耳朵，慢慢走近了你。')+(spent?'消耗金瘡藥 '+spent+' 份。':''):'本次用藥將歸還，隨時能再挑戰。');
+      make('p',box,'report',practice?'四神試陣不會影響故事進度、氣血或行囊。':win?(boss?'三道黑符盡碎。牠身後的草叢動了動。':'牠抖了抖耳朵，慢慢走近了你。')+(spent?'用掉了'+spent+'。':''):'本次使用的道具將歸還，隨時能再挑戰。');
       if(report)rewards(box,report);
       function exit() {
         if (!valid()) return;
@@ -386,13 +451,13 @@
           veil.remove();
           hud.inert=false;
           next();
-        } else start(s,kind,onWin,onRetryExit,settle);
+        } else start(s,kind,onWin,onRetryExit,settle,practice);
       });
       if (!win) button(box,'secondary','撤退',exit);
       main.focus({preventScroll:true});
     }
     play(boss?'king':'wolf');
-    paint();
+    proceed();
   }
   window.Battle = Object.freeze({start});
 })();
