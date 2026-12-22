@@ -10,22 +10,32 @@
   const profile={
     shen:'劍術 · 沈長風　劍氣疊浪，擅長單體重擊',
     zi:'奇術 · 唐紫鈴　破甲布陣，搖鈴召來霜狐',
-    su:'法術 · 蘇晚晴　凝水化刃，回春救起全隊',
-    ye:'蠱術 · 葉紅綾　南嶺馭蝶人，攻以夜蛾，守以護心'
+    su:'法術 · 蘇晚晴　凝水化刃，回春療癒一人',
+    ye:'盾武 · 葉紅綾　南嶺盾衛，護陣截擊，借力還招'
   };
   const pic=(id,face='normal')=>'art/p-'+id+(face==='normal'?'':'-'+face)+'.webp';
   const mini=(id,face)=>'art/c-'+id+'-'+face+'.webp';
   const fresh=()=>({map:'town',stage:0,x:604,y:498,flags:{},party:['shen'],
-    bag:{potion:3,herb:0,fish:0,sword:0},bond:{zi:0,su:0,ye:0},coins:30});
+    bag:{potion:3,herb:0,fish:0,sword:0,...Rules.supplies},bond:{zi:0,su:0,ye:0},coins:30});
   function load(){
     try{
-      const v=JSON.parse(localStorage.getItem(key));
+      return validate(JSON.parse(localStorage.getItem(key)));
+    }catch{}
+  }
+  function validate(v){
+    try{
       if(!v||!Number.isInteger(v.stage)||v.stage<0||v.stage>9||
         !['town','woods'].includes(v.map)||v.map==='woods'&&v.stage<5||
         !Number.isFinite(v.x)||!Number.isFinite(v.y)||!v.flags||typeof v.flags!=='object')return;
       const group=Object.keys(names).filter((_,i)=>v.stage>=[0,2,3,5][i]);
       if(!Array.isArray(v.party)||v.party.join()!==group.join())return;
       const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<1000;
+      if(!v.bag)return;
+      // Import each new supply only when absent. Zero is a spent stack.
+      for(const [id,n] of Object.entries(Rules.supplies))v.bag[id]??=n;
+      for(const a of Object.values(Rules.items)){
+        if(a.item&&a.id in v.bag&&!valid(v.bag[a.id]))return;
+      }
       if(!valid(v.coins)||!Object.keys(fresh().bag).every(k=>valid(v.bag[k]))||
         !Object.keys(fresh().bond).every(k=>valid(v.bond[k])))return;
       if(v.won && v.won!==({6:'scout',8:'king'})[v.stage])return;
@@ -43,7 +53,7 @@
     noticeTimer=setTimeout(()=>$('notify').hidden=true,2700);
   }
   function save(){
-    try{localStorage.setItem(key,JSON.stringify(s));}
+    try{localStorage.setItem(key,JSON.stringify({...s,savedAt:Date.now()}));}
     catch{if(!temporary)notice('無法存檔，這次的進度只保留到關閉頁面。');temporary=true;}
   }
   const add=(tag,parent,label,cls)=>{
@@ -68,6 +78,14 @@
     $('panel').scrollTop=0;
   }
   function close(){ $('veil').hidden=true; }
+  function previewButton(getId){
+    const btn=button(main,'',async()=>{
+      btn.disabled=true;
+      try{await Divine.preview(getId(),Rules.formation(s||{}));}
+      finally{btn.disabled=false;}
+    });
+    return ()=>{btn.textContent='預覽'+Rules.gods[getId()]+'演出 · 終極奧義';};
+  }
   function gallery(who='shen',face='shy'){
     modal('人物圖鑑 · 試音');
     const tabs=add('div',main,'','tabs');
@@ -75,12 +93,14 @@
     const art=add('div',main,'','gallery');
     const portrait=add('img',art),chibi=add('img',art);
     const desc=add('p',main);
+    const updatePreview=previewButton(()=>who);
+    if(!$('cover').hidden)button(main,'四神試陣 · 體驗終極奧義',trial);
     const expressions=add('div',main,'','tabs faces');
     const faceKeys={};
     function render(){
       portrait.src=pic(who,face); chibi.src=mini(who,face);
       portrait.alt=names[who]+'・'+faces[face]; chibi.alt='行走小人・'+faces[face];
-      desc.textContent=profile[who];
+      desc.textContent=profile[who];updatePreview();
       for(const [k,b] of Object.entries(buttons)) b.setAttribute('aria-pressed',k===who);
       for(const [k,b] of Object.entries(faceKeys)) b.setAttribute('aria-pressed',k===face);
     }
@@ -101,7 +121,7 @@
     close(); Field.stop();
     $('map').hidden=true; $('cover').hidden=false;
     $('start').textContent=s?(s.stage===9?'回顧旅程':'再續前緣'):'踏入江湖';
-    $('reset').hidden=!s;
+
     Sound.bg('off');
   }
   function reset(){
@@ -110,14 +130,37 @@
     button(main,'重新開始',()=>{s=null;enter();},'gilt');
     button(main,'保留進度',close);
   }
+  function saves(){
+    const atTitle=!$('cover').hidden;
+    modal('存檔與讀檔');
+    QingxiSaves.open({main,snapshot:()=>s,validate,back:atTitle?close:menu,restart:atTitle&&s?reset:null,
+      restore:v=>{s=v;current=null;queue=[];save();enter();}});
+  }
+  function trial(){
+    modal('四神試陣');
+    add('p',main,'我方 48 級，白夜幻象 49 級。白夜先攻，速度從 118 升到 129.8。');
+    add('p',main,'輪到蘇晚晴時，打開「法術」施展「女媧補天」。下回合沈長風的速度會從 112 升到 134.4，搶在白夜之前出劍。');
+    add('p',main,'每人都能用一次終極奧義。試陣不消耗行囊，也不寫入存檔。');
+    button(main,'入陣切磋',()=>{
+      close();
+      const leave=()=>{title();trial();};
+      const state=fresh();
+      state.formation=Rules.formation(s||{});
+      Sound.bg('battle');
+      Battle.start(state,'king',leave,leave,null,true);
+    },'gilt');
+    button(main,'觀賞四神演出',()=>gallery('shen','normal'));
+  }
   function menu(){
     modal('青溪渡 · 浮生若夢');
     button(main,'隊伍狀態與招式',()=>status());
+    button(main,'九宮布陣',()=>deploy());
     button(main,'隨身行囊',inventory);
     button(main,'人物圖鑑與試音',()=>gallery());
+    button(main,'存檔與讀檔',saves);
     button(main,'回到卷首',()=>{save();title();});
     button(main,'重新開始',reset);
-    add('p',main,'點地面行走，拖曳畫面看遠處。點頭像可查看招式、原地休整，左上角金色菱形會帶你前往下一段劇情。');
+    add('p',main,'點地面行走，拖曳畫面看遠處。點頭像可查看招式，回青溪鎮找周掌櫃可投宿，左上角金色菱形會帶你前往下一段劇情。');
     add('p',main,'鍵盤可用方向鍵或 WASD 移動，E 找最近的人或物，空白鍵翻頁。每段事件結束時會自動記錄進度。');
   }
   const party=()=>Rules.heroes(s).filter(h=>s.party.includes(h.id));
@@ -131,6 +174,10 @@
       const meter=add('span',b,'','life');
       add('i',meter).style.width=h.hp/h.max*100+'%';
     }
+  }
+  function deploy(who='shen'){
+    modal('九宮布陣','formation');
+    Formation.open(s,save,()=>status(who));
   }
   function status(who='shen'){
     modal('同行錄 · 角色狀態','roster');
@@ -151,7 +198,8 @@
       const bar=add('div',info,'','life');
       add('i',bar).style.width=n/max*100+'%';
     }
-    add('div',info,'攻擊　'+hero.hit);
+    add('div',info,'攻擊 '+hero.hit+'　防禦 '+hero.defense+'%　速度 '+hero.speed);
+    add('div',info,'站位　'+Rules.rows[Math.floor(hero.slot/3)].name);
     add('div',info,hero.id==='shen'?(s.bag.sword?'佩劍　生鏽鐵劍':'佩劍　青鋒劍'):'默契　'+s.bond[hero.id]);
     add('b',main,hero.school+' · 招式');
     const list=add('dl',main,'','skills');
@@ -162,10 +210,54 @@
     }
     const actions=add('div',main,'','grid');
     button(actions,'行囊 · '+s.coins+' 文',inventory);
-    button(actions,'全隊休整',()=>{
-      Rules.rest(s);save();refreshParty();status(who);
-      Sound.play('heal');notice('休整完畢，全隊氣血與靈力已回滿。');
-    }).disabled=group.every(h=>h.hp===h.max&&h.qi===h.maxQi);
+    button(actions,'修習一覽',()=>study(hero));
+    button(main,'九宮布陣',()=>deploy(hero.id));
+    add('p',main,'想歇腳？回青溪鎮，在尋路裡找周掌櫃投宿。');
+  }
+  const ranks=['初階','中階','高階','特階'];
+  function study(hero){
+    modal(hero.name+' · 修習一覽');
+    button(main,'返回角色狀態',()=>status(hero.id));
+    add('p',main,'招式進階會替換舊招。第一章在霧狼一戰後領悟新招，後續章節顯示預定修習條件。');
+    previewButton(()=>hero.id)();
+    if(hero.id==='su')add('p',main,'回春術練到中階後，可在藥谷義診學群補，單補仍然保留。復活術練到特階後才能學群體復活。');
+    for(const line of Rules.paths[hero.id]){
+      const known=hero.skills.find(a=>a.id===line[0].id);
+      if(line[0].secret&&!known){
+        add('p',main,'未悟 · '+line[0].hint,'hiddenArt');
+        continue;
+      }
+      const book=add('details',main,'','lesson');
+      const label=add('summary',book,known?.name||line[0].name);
+      add('span',label,known?'已習 · '+ranks[known.rank-1]:Rules.requirement(line[0]));
+      if(hero.id==='su'&&line[0].id==='spring')book.open=true;
+      const list=add('dl',book,'','skills');
+      for(const a of line){
+        const row=add('dt',list,ranks[a.rank-1]+' · '+a.name);
+        add('span',row,a.cost+' 靈力');
+        add('dd',list,Rules.requirement(a)+'　'+Rules.describe(a));
+      }
+    }
+  }
+  function recipes(){
+    modal('藥譜 · 使用與品級');
+    button(main,'返回行囊',inventory);
+    add('p',main,'戰鬥中用「道具」指定一人。療傷藥救不了倒地者，護符只保護下一次受擊，同類效果只留較強的。');
+    const items=Object.values(Rules.items).filter(a=>a.item);
+    for(const family of new Set(items.map(a=>a.family))){
+      const book=add('details',main,'','lesson');
+      const list=items.filter(a=>a.family===family);
+      const label=add('summary',book);
+      const icon=add('img',label);
+      icon.src='art/'+list[0].icon;icon.alt='';
+      label.append(family);
+      for(const a of list){
+        const row=add('div',book,'','recipe');
+        add('b',row,a.grade+' · '+a.name);
+        add('span',row,'持有 '+(s.bag[a.id]||0));
+        add('p',row,a.info);
+      }
+    }
   }
   function refresh(){
     Field.show(s,id=>s.stage===9?ending():dialogue(Story.talk(s,id)));
@@ -229,6 +321,7 @@
     current=null;
     Sound.play(choice?'select':'page');
     node.run?.(s);
+    if(node.restAtInn&&s.map==='town'&&s.stage>=3){ Rules.rest(s);Sound.play('heal'); }
     if(choice) queue.unshift(...choice.next(s));
     if(node.map){
       s.map=node.map;
@@ -257,7 +350,7 @@
   $('dialogue').onclick=()=>advance();
   $('start').onclick=enter;
   $('listen').onclick=()=>gallery();
-  $('reset').onclick=reset;
+  $('records').onclick=saves;
   $('close').onclick=close;
   $('menuBtn').onclick=menu;
   $('track').onclick=()=>s.stage===9?ending():Field.go(Story.quest(s).id);
@@ -275,12 +368,13 @@
     Sound.play('bag');
     modal('隨身行囊');
     add('b',main,'銅錢　'+s.coins+' 文');
+    button(main,'藥譜 · 使用與品級',recipes);
     for(const [id,item] of Object.entries(Rules.items)){
       if(!s.bag[id]&&!['potion','herb','fish','sword'].includes(id))continue;
       const row=add('div',main,'','row');
       const icon=add('img',row);
-      icon.src='art/'+item.image+'.webp';icon.alt='';icon.width=44;icon.height=44;
-      add('span',row,item.name+' · '+item.info); add('b',row,'× '+s.bag[id]);
+      icon.src='art/'+(item.icon||item.image+'.webp');icon.alt='';icon.width=44;icon.height=44;
+      add('span',row,item.name+' · '+item.grade+'　'+item.info); add('b',row,'× '+s.bag[id]);
     }
     add('p',main,s.bag.sword?'鐵劍已掛在腰間，劍穗打著娘教過的雙結。':'鎮上的陸鐵匠收了把有來歷的劍。');
     if(s.flags.cat&&!s.flags.reward)add('p',main,'糯米正在圍巾裡打呼，帶牠回小滿身邊吧。');
@@ -350,4 +444,7 @@
   }
   requestAnimationFrame(draw);
   title();
+  const show=new URLSearchParams(location.search).get('show');
+  if(show==='trial')trial();
+  else if(Object.hasOwn(Rules.gods,show))gallery(show,'normal');
 })();

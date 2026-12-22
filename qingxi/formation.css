@@ -1,0 +1,32 @@
+#panel.formation{max-width:510px;padding:12px clamp(12px,4vw,24px) 18px}
+#panel.formation header{margin-bottom:8px;padding-bottom:5px}
+#panel.formation #content{grid-template-columns:minmax(0,1fr);gap:10px}
+.frm-note{line-height:1.5;color:#e1e9f5;text-align:center}
+.frm-note strong{color:#ffda96;font-family:var(--serif)}
+.frm-board,.frm-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.frm-heading{font:16px/1.42 system-ui;color:#ffedcd;text-align:center;padding:3px 0}
+.frm-heading strong{display:block;color:#ffdfad;font:700 19px/1.3 var(--serif);letter-spacing:.12em}
+.frm-heading span{display:block}
+.frm-heading :last-child{color:#badcef}
+#panel.formation #content .frm-cell{
+  height:clamp(68px,13vh,96px);min-width:0;position:relative;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:4px;padding:4px 0;line-height:1.12;font-size:16px;
+  background:radial-gradient(ellipse,#253455,#101832);border:1px solid #82694d;box-shadow:inset 0 0 0 3px #161831;
+  border-radius:14px 5px;overflow:hidden;
+}
+#panel.formation #content .frm-cell.filled{background:linear-gradient(135deg,#49455a,#252441);border-color:#ddb778}
+.frm-cell img{height:calc(100% - 22px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #ffdb9c;object-fit:cover}
+#panel.formation #content .frm-cell[aria-pressed=true]{background:linear-gradient(135deg,#863c30,#492128);border-color:#ffe7ab;box-shadow:inset 0 0 0 2px #ffcf72}
+#panel.formation #content .frm-cell[aria-pressed=true]:before{content:"◆";position:absolute;top:3px;right:5px;font-size:13px;color:#ffdb8c}
+.frm-cell:empty:after{content:"";width:12px;height:12px;transform:rotate(45deg);border:1px solid #e3be82}
+.frm-cell .frm-add{font-size:26px;color:#ffdb8c}
+@media(hover:hover){#panel.formation #content .frm-cell:enabled:hover{border-color:#ffeecb;filter:brightness(1.2)}}
+.frm-actions{grid-template-columns:1fr 1fr;gap:10px}
+#panel.formation #content .frm-actions button{font-size:16px;padding:5px 0}
+@media(max-width:380px),(max-height:610px){
+  #panel.formation{padding:5px 12px 11px}
+  #panel.formation header{margin-bottom:4px;padding-bottom:0}
+  #panel.formation #content,.frm-board{gap:5px}
+  .frm-heading{line-height:1.23}
+  .frm-note{line-height:1.35}
+}
