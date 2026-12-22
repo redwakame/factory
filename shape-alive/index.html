@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6a301b">
+  <title>Shape Alive! 拼出生命｜披薩特急</title>
+  <meta name="description" content="黃金獵犬的披薩外送遇上昨天的自己。拍下事故、動手改裝，讓披薩平安到家。">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<main id="toy">
+  <header>
+    <div class="brand" aria-label="Shape Alive!"><b>Shape Alive<i>!</i></b><small id="brandName">拼出生命</small></div>
+    <h1><span class="seal" data-icon="paw"></span><span id="chapter">昨天的我，別來亂！</span></h1>
+    <nav>
+      <button id="lang">EN</button>
+      <button id="sound" data-icon="sound" aria-label="靜音"></button>
+      <button id="pause" data-icon="help" aria-label="玩法"></button>
+    </nav>
+  </header>
+  <section id="street" class="stage">
+    <canvas id="view" width="1440" height="720" aria-label="披薩外送的廣場"></canvas>
+    <div id="stageTag" class="pill"><span data-icon="clock"></span><b id="phase"></b></div>
+    <div id="time" class="pill" hidden></div>
+    <div id="film" hidden><img id="thumb" alt=""></div>
+    <div id="caption" role="status"></div>
+  </section>
+  <section id="photo" class="stage" hidden>
+    <figure><div class="print"><img id="shot" alt=""></div><figcaption id="legend"></figcaption></figure>
+    <article class="receipt"><h2 id="stampTitle"></h2><div id="evidence"></div><strong id="stamp"></strong></article>
+  </section>
+  <section id="workshop" class="stage" hidden>
+    <section id="tray"><h2 id="partsTitle"></h2><div id="parts"></div></section>
+    <section id="mat">
+      <h2 id="mission"></h2>
+      <button id="memory"><img id="incident" alt=""></button>
+      <div id="rig"><img id="vehicle" src="rider.webp" alt="" draggable="false"><span id="parcel"></span><div id="mounts"></div></div>
+      <div id="balance"></div>
+    </section>
+    <div id="tips" role="status"></div>
+  </section>
+  <footer id="foot"></footer>
+  <dialog id="dialog" aria-labelledby="modalTitle">
+    <h2 id="modalTitle"></h2>
+    <div id="details"></div>
+    <div id="modalActions"></div>
+  </dialog>
+</main>
+<noscript>請啟用 JavaScript 來玩遊戲。Please enable JavaScript to play.</noscript>
+</body>
+</html>
