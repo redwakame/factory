@@ -23,7 +23,7 @@
   const $ = id => document.getElementById(id);
   const clamp = (n,a,b) => Math.max(a,Math.min(n,b));
   let state, onArrive, goal, buddies=[], trail=[], cast={}, places={}, lastStep=0;
-  let disengaged=false;
+  let disengaged=false, atCave=false;
   let zoom=1, dx=0, dy=0, pan=0, drag, lookingAt, centerX=0;
   const keys=new Set();
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,22 +40,61 @@
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   // Fit the entire party on narrow phones, keeping foreground reactions visible.
   const spacing=()=>clamp(Math.floor(($('app').clientWidth/zoom-112)/15),12,21);
+  // Foot positions relative to White Night at the cave mouth. Stagger the
+  // rows so even the staff and a character's widest reaction have room.
+  const caveMarks={shen:[-196,-6], zi:[-252,151], su:[-426,98], ye:[-354,-62]};
+  function frameCave(w,h){
+    const king=cast.cave;
+    const boxes=[$('speakerBox'),$('portrait'),$('choices')].map(el=>el.getBoundingClientRect());
+    // Reserve a normal full dialogue before the first line. A portrait or
+    // choice appearing on a later line must not make the cast jump.
+    const reserve=w>h && h<=520 ? 154 : w<=560 ? 300 : 250;
+    const bottom=Math.min(h-reserve,...boxes.filter(box=>box.height).map(box=>box.top))-9;
+    // Fit the entire group, including the wolf's full 215px frame, above
+    // the dialogue. Keep the actors on the road even on tall phones.
+    // 367 = back row (62) + height (154) + front row (151).
+    // Keep the wolf's antlers (154 + 151) clear of the sound button.
+    const clearTop=$('sound').getBoundingClientRect().bottom+4;
+    const scale=Math.max(.05,Math.min(zoom,w/666,(bottom-12)/367,(bottom-clearTop)/305));
+    const foot=Math.min(h*.46,bottom-151*scale);
+    zoom=Math.max(zoom,(h-foot)/(941-king.y));
+    const size=scale/zoom;
+    centerX=king.x-198*size;
+    dx=clamp(w/2-centerX*zoom,w-1672*zoom,0);
+    dy=clamp(foot-king.y*zoom,h-941*zoom,0);
+    const baseY=(foot-dy)/zoom;
+    pose(king,king.x,baseY,size);
+    if(king.fox){
+      king.fox.hidden=!king.foxArrived;
+      king.fox.style.left=(king.x-94*size)+'px';
+      king.fox.style.top=(baseY+32*size)+'px';
+      king.fox.style.width=(104*size)+'px';
+    }
+    for(const actor of buddies){
+      const [x,y]=caveMarks[actor.id];
+      pose(actor,king.x+x*size,baseY+y*size,size,1);
+    }
+  }
   function camera() {
     if (!buddies.length) return;
     const w=$('app').clientWidth,h=$('app').clientHeight;
     zoom=Math.max(w/1672,h/941,.52);
-    const xs=buddies.map(a=>a.x);
-    if(lookingAt)xs.push(lookingAt.x);
-    centerX=(Math.min(...xs)+Math.max(...xs))/2;
-    if(lookingAt){
-      const pad=Math.max(0,w/(2*zoom)-73);
-      centerX=clamp(centerX,lookingAt.x-pad,lookingAt.x+pad);
-    }
-    dx=clamp(w/2-centerX*zoom+pan,w-1672*zoom,0);
-    dy=clamp(h*.56-buddies[0].y*zoom,h-941*zoom,0);
-    if(lookingAt){
-      const top=$('speakerBox').getBoundingClientRect().top;
-      dy=Math.max(h-941*zoom,Math.min(dy,top-6-lookingAt.y*zoom));
+    if(cast.cave && (atCave || state.won==='king') && !$('dialogue').hidden){
+      frameCave(w,h);
+    } else {
+      const xs=buddies.map(a=>a.x);
+      if(lookingAt)xs.push(lookingAt.x);
+      centerX=(Math.min(...xs)+Math.max(...xs))/2;
+      if(lookingAt){
+        const pad=Math.max(0,w/(2*zoom)-73);
+        centerX=clamp(centerX,lookingAt.x-pad,lookingAt.x+pad);
+      }
+      dx=clamp(w/2-centerX*zoom+pan,w-1672*zoom,0);
+      dy=clamp(h*.56-buddies[0].y*zoom,h-941*zoom,0);
+      if(lookingAt){
+        const top=$('speakerBox').getBoundingClientRect().top;
+        dy=Math.max(h-941*zoom,Math.min(dy,top-6-lookingAt.y*zoom));
+      }
     }
     world.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+zoom+')';
   }
@@ -69,15 +108,14 @@
     for(const el of $('spots').children)
       el.style.transform='translate(-50%,-100%) scale('+1/zoom+')';
   }
-  function place(actor,frame=1) {
+  function pose(actor,x,y,size,dir=actor.dir) {
     const style=actor.node.style;
-    // The individually drawn silver headdress fills more of its frame.
-    // Match the other characters at the soles, including before recruitment.
-    const unit=actor.walk?clamp(spacing()/20,.76,1):1;
-    const size=actor.id==='ye' ? unit*.88 : unit;
-    style.transform='translate('+(actor.x-(actor.id==='cave'?108:77))+'px,'+(actor.y-154)+'px) scale('+(actor.dir*size)+','+size+')';
-    style.zIndex=String(Math.round(actor.y));
-    if(actor.walk && actor!==lookingAt) style.backgroundPositionX=(frame*100/3)+'%';
+    style.transform='translate('+(x-(actor.id==='cave'?108:77))+'px,'+(y-154)+'px) scale('+(dir*size)+','+size+')';
+    style.zIndex=String(Math.round(y));
+  }
+  function place(actor,frame=1) {
+    pose(actor,actor.x,actor.y,actor.walk?clamp(spacing()/20,.76,1):1);
+    if(actor.walk && actor!==lookingAt) actor.node.style.backgroundPositionX=(frame*100/3)+'%';
   }
   function spawn(id,p,npc=false) {
     const node=document.createElement('div');
@@ -100,6 +138,7 @@
     state=s;
     onArrive=callback;
     lookingAt=null;
+    atCave=false;
     pan=0;
     const woods=s.map==='woods';
     world.classList.toggle('woods',woods);
@@ -158,6 +197,7 @@
           tracks.src='art/prop-tracks.webp';tracks.alt='';
           sprite.append(tracks);
         }
+        if(id==='fox'&&cast.cave)cast.cave.fox=sprite;
         sprite.onclick=()=>go(id);
         $('people').append(sprite);
       }
@@ -174,7 +214,13 @@
     }
     layout();
   }
-  function react(id,face='normal') {
+  function react(id,face='normal',enterFox=false) {
+    if(enterFox && cast.cave?.fox && !cast.cave.foxArrived){
+      cast.cave.foxArrived=true;
+      if(!reducedMotion.matches)cast.cave.fox.animate?.([
+        {translate:'36% -3%',opacity:0},{translate:'17% -28%',opacity:1},{translate:'0 0'}
+      ],{duration:380,easing:'ease-out'});
+    }
     if(lookingAt){
       lookingAt.node.style.removeProperty('background');
       lookingAt.node.classList.remove('reacting');
@@ -182,7 +228,7 @@
     }
     lookingAt=cast[id]||null;
     if(lookingAt && face!=='normal'){
-      lookingAt.node.style.background='url(art/c-'+id+'-'+face+'.webp) center bottom / contain no-repeat';
+      lookingAt.node.style.background='url(art/c-'+id+'-'+face+'.webp?v=river2) center bottom / contain no-repeat';
       lookingAt.node.classList.add('reacting');
     }
     camera();
@@ -282,6 +328,7 @@
     if(goal && distance(leader,goal)<2){
       const id=goal.id;
       stop();
+      atCave=id==='cave';
       if(id) onArrive(id);
     }
   }

@@ -14,7 +14,7 @@
     ye:'盾武 · 葉紅綾　南嶺盾衛，護陣截擊，借力還招'
   };
   const pic=(id,face='normal')=>'art/p-'+id+(face==='normal'?'':'-'+face)+'.webp';
-  const mini=(id,face)=>'art/c-'+id+'-'+face+'.webp';
+  const mini=(id,face)=>'art/c-'+id+'-'+face+'.webp?v=river2';
   const fresh=()=>({map:'town',stage:0,x:604,y:498,flags:{},party:['shen'],
     bag:{potion:3,herb:0,fish:0,sword:0,...Rules.supplies},bond:{zi:0,su:0,ye:0},coins:30});
   function load(){
@@ -307,7 +307,7 @@
     }
   }
   function refresh(){
-    Field.show(s,id=>s.stage===9?ending():dialogue(Story.talk(s,id)));
+    Field.show(s,id=>s.stage===9?ending():dialogue(Story.talk(s,id),id));
     const q=Story.quest(s);
     $('task').textContent=s.stage===9?'回顧旅程':q.title+' · '+Field.places()[q.id].label;
     $('track').setAttribute('aria-label',q.hint);
@@ -322,8 +322,8 @@
     Sound.bg(s.map);
     refresh();
     if(s.stage===9)ending();
-    else if(s.won)dialogue(Story.afterBattle(s,s.won));
-    else if(!s.flags.intro)dialogue(Story.talk(s,'intro'));
+    else if(s.won)dialogue(Story.afterBattle(s,s.won),s.won);
+    else if(!s.flags.intro)dialogue(Story.talk(s,'intro'),'intro');
   }
   function ending(){
     modal('第一章試玩 · 霧林有狼','recap');
@@ -332,12 +332,45 @@
     const list=add('ul',slip);
     Story.recap(s).forEach(t=>add('li',list,t));
     button(main,'回到卷首',title,'gilt');
+    button(main,'重溫洞口的選擇',()=>recallCave(true));
+    echoEntry(ending);
     button(main,'人物圖鑑與試音',()=>gallery('shen','cry'));
     button(main,'重走青溪鎮',reset);
   }
-  function dialogue(nodes){
+  // 回看使用另一份場景資料，略過寫檔、獎勵與劇情旗標。保留原本遊玩的 s。
+  let recollection=null;
+  function recallCave(fromEnding=false){
+    const copy=fromEnding?JSON.parse(JSON.stringify(s)):Object.assign(fresh(),{
+      map:'woods',x:1293,y:448,party:Object.keys(names),bond:{zi:2,su:2,ye:4},
+      flags:{intro:true,fox:true,echo:true,knot:true,crease:true,roster:true,bowl:true}
+    });
+    copy.stage=8; copy.won='king';
+    recollection={state:copy,fromEnding};
+    close();
+    $('cover').hidden=true; $('map').hidden=false;
+    Sound.bg('woods');
+    Field.show(copy,()=>{});
+    dialogue(Story.afterBattle(copy,'king'),'king');
+  }
+  function finishRecall(){
+    const {fromEnding}=recollection;
+    recollection=null;
+    $('dialogue').hidden=true; $('hud').hidden=false; $('spots').hidden=false;
+    Field.react(null);
+    if(fromEnding){refresh();ending();}
+    else {
+      title();
+      modal('河那頭的孩子','recap');
+      add('p',main,'這段重溫不會改變你的存檔。');
+      button(main,'換個方法找阿豆',()=>recallCave(),'gilt');
+      button(main,'回到卷首',title);
+    }
+  }
+  let episode;
+  function dialogue(nodes,id){
     if(!nodes.length)return;
     Field.stop();
+    episode=recollection?null:QingxiEchoes.start(s,id);
     queue=nodes.slice();
     $('hud').hidden=true; $('spots').hidden=true;
     $('dialogue').hidden=false;
@@ -348,7 +381,10 @@
     const {who,text,face='normal',voice,choices}=current;
     $('dialogue').classList.toggle('enemy',who==='白夜');
     if(current.sound || who==='糯米')Sound.play(current.sound||'meow');
-    $('speaker').textContent=names[who]||who;
+    const narrative=who==='scene';
+    $('dialogue').classList.toggle('narrative',narrative);
+    $('speaker').hidden=narrative;
+    $('speaker').textContent=narrative?'':names[who]||who;
     $('line').textContent=text;
     const id=names[who]?who:portraits[who];
     $('portrait').hidden=!id;
@@ -360,13 +396,19 @@
     for(const choice of choices||[]) button($('choices'),choice.label,e=>{
       e.stopPropagation(); advance(choice);
     });
-    Field.react(who,face);
+    Field.react(who,current.pose||face,current.enterFox);
   }
   function advance(choice){
     if(!current||current.choices&&!choice)return;
     const node=current;
     current=null;
     Sound.play(choice?'select':'page');
+    if(recollection){
+      if(choice)queue.unshift(...choice.next(recollection.state));
+      if(queue.length)return renderLine();
+      return finishRecall();
+    }
+    QingxiEchoes.append(episode,node,choice);
     node.run?.(s);
     if(node.restAtInn&&s.map==='town'&&s.stage>=3){ Rules.rest(s);Sound.play('heal'); }
     if(choice) queue.unshift(...choice.next(s));
@@ -376,6 +418,7 @@
       Sound.bg(s.map);
     }
     if(queue.length)return renderLine();
+    QingxiEchoes.finish(s,episode);
     s.flags.intro=true;
     delete s.won;
     $('dialogue').hidden=true; $('spots').hidden=false; $('hud').hidden=false;
@@ -385,7 +428,7 @@
     if(node.battle){
       Sound.bg('battle');
       Battle.start(s,node.battle,()=>{
-        Sound.bg(s.map);dialogue(Story.afterBattle(s,s.won));
+        Sound.bg(s.map);dialogue(Story.afterBattle(s,s.won),s.won);
       },()=>{Sound.bg(s.map);refresh();},standing=>{
         const report=Rules.settle(s,node.battle,standing);
         s.won=node.battle;
@@ -428,11 +471,77 @@
     button(main,'查看隊伍與招式',()=>status());
   }
   $('inventory').onclick=inventory;
+  function openEchoes(back,filter='all',focus=-1){
+    const episodes=QingxiEchoes.read(s);
+    const castOf=e=>[...new Set(e.lines.map(n=>n.who).filter(k=>Object.hasOwn(names,k)||Object.hasOwn(portraits,k)))];
+    const icon=(root,who,face='normal')=>{
+      const hero=Object.hasOwn(names,who);
+      if(!hero&&!Object.hasOwn(portraits,who))return;
+      const img=add('img',root);
+      img.alt=hero?names[who]:who;
+      img.src=pic(hero?who:portraits[who],hero&&Object.hasOwn(faces,face)?face:'normal');
+    };
+    const all=episodes.map((chapter,i)=>({chapter,i,cast:castOf(chapter)}))
+      .filter(({cast})=>filter==='all'||cast.includes(filter)).reverse();
+    const episode=episodes[focus];
+    modal(episode?episode.title:'對話圖譜','echoes');
+    if(episode){
+      const index=all.findIndex(r=>r.i===focus);
+      const toList=()=>{
+        openEchoes(back,filter);
+        const mark=main.querySelector('[data-episode="'+focus+'"]');
+        mark?.focus({preventScroll:true});
+        mark?.scrollIntoView({block:'nearest'});
+      };
+      button(main,'‹ 回對話圖譜',toList,'echo-back');
+      const transcript=add('div',main,'','transcript');
+      for(const n of episode.lines){
+        const mood=n.who==='decision'?'picked':n.who==='scene'?'prose':n.who==='白夜'?'wolf-line':'';
+        const row=add('div',transcript,'','verse '+mood);
+        if(!mood||mood==='wolf-line')icon(row,n.who,n.face);
+        const body=add('div',row);
+        if(n.who!=='scene')add('strong',body,n.who==='decision'?'你的選擇':Object.hasOwn(names,n.who)?names[n.who]:n.who);
+        add('p',body,n.text);
+      }
+      const nav=add('div',main,'','grid');
+      if(index<all.length-1)button(nav,'‹ 上一段',()=>openEchoes(back,filter,all[index+1].i));
+      if(index>0)button(nav,'下一段 ›',()=>openEchoes(back,filter,all[index-1].i));
+      if(index===0)button(nav,'回對話圖譜',toList);
+      return;
+    }
+    const controls=add('div',main,'','echo-filters');
+    for(const [id,label] of Object.entries({all:'全部',zi:'紫鈴',su:'晚晴',ye:'紅綾'})){
+      if(id!=='all'&&!episodes.some(e=>castOf(e).includes(id)))continue;
+      const b=button(controls,label,()=>openEchoes(back,id));
+      b.setAttribute('aria-pressed',String(id===filter));
+    }
+    const list=add('div',main,'','echo-path');
+    for(const {i,cast,chapter} of all){
+      const b=button(list,'',()=>openEchoes(back,filter,i),'thread');
+      b.dataset.episode=i;
+      const faces=add('span',b,'','participants');
+      const featured=cast.filter(id=>id!=='shen');
+      if(!featured.length)featured.push('shen');
+      if(filter!=='all')featured.sort((a,b)=>Number(b===filter)-Number(a===filter));
+      for(const id of featured.slice(0,2))icon(faces,id);
+      const detail=add('span',b,'','thread-copy');
+      add('small',detail,(chapter.map==='town'?'青溪鎮':'霧林')+'　·　'+String(i+1).padStart(2,'0'));
+      add('strong',detail,chapter.title);
+      const picks=chapter.lines.filter(n=>n.who==='decision');
+      const excerpt=picks.at(-1)?.text||chapter.lines.find(n=>n.who!=='scene')?.text||chapter.lines[0].text;
+      add('span',detail,(picks.length?'◆ ':'')+excerpt);
+    }
+    button(main,'返回'+(s.stage===9?'旅程回顧':'青溪見聞'),back,'gilt');
+  }
+  function echoEntry(back){
+    if(QingxiEchoes.read(s).length)button(main,'對話圖譜',()=>openEchoes(back));
+  }
   $('journal').onclick=()=>{
     modal('青溪見聞');
     const q=Story.quest(s);
     add('b',main,'◆ '+q.title);add('p',main,q.hint);
     button(main,s.stage===9?'回顧旅程':'動身前往',()=>{close();$('track').click();},'gilt');
+    echoEntry($('journal').onclick);
     if(s.flags.reward)add('p',main,'糯米已回到小滿身邊。去摸摸牠吧。');
     else if(s.flags.cat||s.flags.askedCat||s.flags.sawCat){
       const goCat=s.flags.askedCat&&!s.flags.cat;
@@ -479,7 +588,7 @@
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
     if(motion.matches||!$('battle').hidden||!$('veil').hidden)return;
-    const night=$('cover').hidden&&s?.map==='woods';
+    const night=$('cover').hidden&&(recollection||s?.map==='woods');
     for(const [a,b,c] of seeds){
       const x=(w*a+t*.012+c*30*Math.sin(t*.001+b*5))%w;
       const y=(b*h+t*(.019+c*.026))%h;
@@ -492,7 +601,8 @@
   requestAnimationFrame(draw);
   title();
   const show=new URLSearchParams(location.search).get('show');
-  if(show==='trial')trial();
+  if(show==='river')recallCave();
+  else if(show==='trial')trial();
   else if(show==='finale')finale(Number(new URLSearchParams(location.search).get('level'))||40);
   else if(Object.hasOwn(Rules.gods,show))gallery(show,'normal');
 })();

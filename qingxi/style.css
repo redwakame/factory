@@ -56,22 +56,9 @@ h1 span{font:600 .135em/1.25 var(--serif);background:#a3332b;border:1px solid #e
 #notify{bottom:21%;z-index:72}
 #people,.hero,.npc,.spot,#target{position:absolute;left:0;top:0;pointer-events:none}
 .hero,.npc{width:154px;height:154px;background:url(art/walk.webp) 33.3333% 0/400% 300%;transform-origin:bottom center;filter:drop-shadow(0 5px 2px #20101842)}
-.zi{background-position-y:50%}.su{background-position-y:100%}.ye{background-image:url(art/walk-ye.webp);background-size:400% 100%}
+.zi{background-position-y:50%}.su{background-position-y:100%}.ye{background-image:url(art/walk-ye.webp?v=river2);background-size:400% 100%}
 .hero:after,.npc:after{position:absolute;content:"";bottom:1px;left:24%;width:57%;height:13px;background:radial-gradient(ellipse,#26162957,transparent 74%)}
-/* The inn courtyard is sunlit. Warm the silver trim and seat the boots
-   in a contact shadow rather than casting a halo around the braid. */
-.npc.ye{background:url(art/c-ye-normal.webp) center bottom / contain no-repeat}
-.ye:not(.reacting){
-  filter:brightness(1.075) saturate(.90) drop-shadow(1px 2px 1px #52312536);
-}
-.ye:after{
-  bottom:-5px;left:16%;width:72%;height:19px;
-  background:radial-gradient(ellipse closest-side,#352239a6,#6844325c 54%,transparent);
-}
-.npc.ye:before{
-  position:absolute;content:"";bottom:-2px;left:32%;width:40%;height:8px;
-  background:radial-gradient(ellipse,#25182bd9,transparent 71%);
-}
+.npc.ye{background:url(art/c-ye-normal.webp?v=river2) center bottom / contain no-repeat}
 .npc.wolf{background:url(art/b-wolf.webp) center bottom/contain no-repeat}
 .npc.cave{background:url(art/b-king.webp) center bottom/contain no-repeat;width:215px}
 #target{width:85px;height:40px;margin:-20px 0 0 -42px;border:3px solid #eafdff;box-shadow:0 0 12px #7bf8ff,inset 0 0 15px #fff8;border-radius:50%;background:#7ddcea55}
@@ -390,3 +377,52 @@ h2{font:700 23px var(--serif);letter-spacing:.15em;margin:0;color:var(--gold)}
 .trialStats span:nth-child(3){color:#a8efca;text-align:right}
 .trialStats span:last-child{color:#b0deff;text-align:right}
 @media(max-width:370px){.trialStats{font-size:14px}}
+
+/* 敘事只留行文與翻頁，不佔用人物姓名、頭像的空間。 */
+#dialogue.narrative #speaker,#dialogue.narrative #portrait{display:none}
+#dialogue.narrative #speakerBox{align-items:center;padding:clamp(14px,2.2vmin,23px) clamp(16px,3vmin,30px)}
+#dialogue.narrative #speakerBox .copy{min-height:0;padding-bottom:28px}
+#dialogue.narrative:has(#choices button) #speakerBox .copy{padding-bottom:0}
+#dialogue.narrative #line{margin:0;line-height:1.72;text-wrap:pretty}
+#dialogue.narrative #next{bottom:-4px}
+
+/* 窄橫向讓頭像留在對話框內，三個選項也能保有完整的按鈕高度。 */
+@media(max-width:640px) and (orientation:landscape){
+ #dialogue #portrait{position:static;width:clamp(60px,14vw,86px)}
+ #dialogue:has(#choices button){grid-template-columns:minmax(0,1fr) min(202px,48vw)}
+}
+
+/* 見聞中的對話圖譜，只沿著這一局走過的路展開。 */
+#panel.echoes{padding:clamp(12px,3vw,22px);max-width:660px;overflow-anchor:none;font-family:var(--serif)}
+.echoes header{position:sticky;top:0;z-index:1;background:#20253cf7;padding:0 7px 2px 12px;border-radius:5px 12px 5px 5px}
+.echoes h2{font-size:clamp(17px,4.3vw,22px);letter-spacing:.045em}
+.echo-filters{display:flex;flex-wrap:wrap;gap:5px}
+#content .echo-filters button{flex:1;padding:7px 4px;font-size:16px;min-width:48px}
+#content .echo-filters [aria-pressed=true]{color:#442b24;background:linear-gradient(#fff3d4,#ebc987);border-color:#fff6d6}
+.echo-path{display:grid;gap:13px;margin:7px 0 0 8px;border-left:1px solid #c6a36499;padding-left:15px}
+#content .thread{display:flex;align-items:center;position:relative;gap:12px;text-align:left;padding:12px;color:#f3ebd6;background:linear-gradient(100deg,#373645,#1a2337);border:1px solid #d6b87573;border-radius:4px 13px}
+#content .thread:before{content:"";position:absolute;left:-20px;top:calc(50% - 4px);width:7px;height:7px;transform:rotate(45deg);background:#f9d798;box-shadow:0 0 0 3px #252539,0 0 0 4px #a18454}
+#content .thread:is(:focus-visible,:hover){border-color:#ffeab6;background:#3a405a}
+.participants{display:flex;align-items:center;justify-content:center;min-width:68px}
+.participants img,.verse img{flex:none;width:44px;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #5f4637,0 0 0 2px #ebc484;object-fit:cover}
+.participants img+img{margin:15px 0 0 -15px}
+.thread-copy{display:grid;min-width:0;flex:1;line-height:1.45}
+.thread-copy small{font:500 13px/1.4 var(--serif);letter-spacing:.08em;color:#dcc297}
+.thread-copy strong{font:700 19px/1.6 var(--serif);color:#fff1c9}
+.thread-copy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 16px/1.5 var(--serif);color:#e5dfdb}
+#content .echo-back{justify-self:start;font-size:16px;padding:7px 12px}
+.transcript{display:grid;gap:14px;margin:8px 0}
+.verse{display:flex;align-items:flex-start;gap:13px;padding:3px}
+.verse strong{font-size:17px;color:#f7ce89}
+.verse.wolf-line strong{color:#a5e9fe}
+.echoes #content .verse p{font-size:17px;margin:3px 0 0;line-height:1.7}
+.verse.prose{border-block:1px solid #e2c59235;padding:11px 5px;color:#ded5c4}
+.verse.picked{background:var(--paper);color:var(--ink);border-radius:4px 14px;justify-self:end;padding:8px 14px;}
+.verse.picked strong{color:var(--cinnabar);font-size:15px}
+@media(max-width:410px){
+ #content .thread{padding:10px;gap:8px}
+ .participants{min-width:54px}
+ .participants img{width:34px}
+ .participants img+img{margin-left:-13px}
+ .verse img{width:36px}
+}
