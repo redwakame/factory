@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#181429">
+  <title>青溪渡 · 四人成長曲線｜1～99 級</title>
+  <link rel="icon" href="art/p-shen.webp">
+  <link rel="stylesheet" href="growth-chart.css">
+  <script defer src="growth.js"></script>
+  <script defer src="growth-chart.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav>
+        <a class="logo" href="./">青溪渡</a>
+        <a href="./skills.html">武學譜</a>
+        <a href="./?show=trial">返回遊戲 <span aria-hidden="true">↗</span></a>
+      </nav>
+      <h1>四人成長曲線</h1>
+      <p>1～99 級　◇　正式版規劃預覽</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>請啟用 JavaScript 查看成長曲線。</noscript>
+    <section class="panel" aria-label="互動成長曲線">
+      <div class="tools">
+        <div class="picker">
+          <button type="button" id="prev" aria-label="降低一級">−</button>
+          <output for="level" id="selected">40 級</output>
+          <button type="button" id="next" aria-label="提升一級">＋</button>
+        </div>
+        <div class="metrics" role="group" aria-label="曲線種類">
+          <button type="button" data-field="max" aria-pressed="true">氣血 HP</button>
+          <button type="button" data-field="maxQi" aria-pressed="false">靈力 MP</button>
+          <button type="button" data-field="needed" aria-pressed="false">升級經驗</button>
+        </div>
+      </div>
+      <div class="graph">
+        <svg id="plot" aria-hidden="true"></svg>
+        <input type="range" min="1" max="99" value="40" aria-label="角色等級" id="level">
+      </div>
+      <div class="party" id="party" aria-label="各角色的基礎能力"></div>
+      <div class="experience">
+        <span>累積經驗 <b id="total"></b></span>
+        <span>升下級需 <b id="needed"></b></span>
+        <label>怪物等級 <select id="monster"></select> 經驗倍率 <b id="rate"></b></label>
+        <a href="./?show=finale&amp;level=40" id="finale">以 40 級試打白夜</a>
+      </div>
+    </section>
+    <section class="route" aria-label="主線難度規劃，點選切換等級">
+      <button type="button" data-level="40"><b>40 級</b>主線通關目標</button>
+      <button type="button" data-level="55" aria-label="50～60 級較輕鬆通關，查看 55 級"><b>50～60 級</b>較輕鬆通關</button>
+      <button type="button" data-level="70"><b>70 級起</b>等級壓制</button>
+      <button type="button" data-level="99"><b>99 級</b>等級上限</button>
+    </section>
+    <p class="note" id="training"></p>
+    <p class="note">主線預計不用反覆練功，約 40 級就能通關。角色每高出怪物 4 級，獲得的經驗就再減半。未滿級時，有經驗的戰鬥至少可得 1 點。<br>表內僅列基礎值，滿級後仍需靠隱藏道具或裝備，才能達到 9,999 氣血或 999 靈力。</p>
+    <section aria-labelledby="table-title">
+      <div class="tools">
+        <h2 id="table-title">全等級對照表</h2>
+        <a id="csv" download="青溪渡-四人成長曲線-1至99級.csv">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          下載 CSV
+        </a>
+      </div>
+      <p class="pan">左右滑動表格，查看累積與升級經驗 →</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="1 到 99 級經驗與能力，左右滑動查看所有欄位">
+        <table>
+          <thead><tr id="heading"><th scope="col">等級</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,11 +1,12 @@
 // 角色面板與實戰共用資料。戰鬥只更新這一仗的副本，取勝離場時才結算。
 (() => {
   'use strict';
+  const {stats,progress,total,earned,limits}=window.Growth;
   const roster = [
-    {id:'shen',name:'沈長風',school:'劍術',role:'劍客',max:122,speed:112,defense:12,hit:24,slash:'slash1'},
-    {id:'zi',name:'唐紫鈴',school:'奇術',role:'喚靈師',max:93,speed:106,defense:7,hit:17,slash:'seal'},
-    {id:'su',name:'蘇晚晴',school:'法術',role:'醫仙',max:89,speed:98,defense:4,hit:14,slash:'water'},
-    {id:'ye',name:'葉紅綾',school:'盾武',role:'南嶺盾衛',max:144,speed:90,defense:28,hit:19,slash:'twins'}
+    {id:'shen',name:'沈長風',school:'劍術',role:'劍客',speed:112,defense:12,hit:24,slash:'slash1'},
+    {id:'zi',name:'唐紫鈴',school:'奇術',role:'喚靈師',speed:106,defense:7,hit:17,slash:'seal'},
+    {id:'su',name:'蘇晚晴',school:'法術',role:'醫仙',speed:98,defense:4,hit:14,slash:'water'},
+    {id:'ye',name:'葉紅綾',school:'盾武',role:'南嶺盾衛',speed:90,defense:28,hit:19,slash:'twins'}
   ];
   // One line per technique. Each new rank replaces the previous rank.
   function line(id,levels,names,costs,cue,values) {
@@ -18,50 +19,50 @@
     line(id,levels,names,costs,cue,i=>({power:powers[i],element,...extra(i)}));
   const recover=(id,levels,names,costs,field,percent,group=false)=>
     line(id,levels,names,costs,'heal',i=>({targeted:!group,group,[field]:percent[i]}));
-  const minor={id:'heal',level:1,name:'調息術',cost:1,rank:1,cue:'heal',self:true,healPct:15};
+  const minor={id:'heal',level:1,name:'調息術',cost:4,rank:1,cue:'heal',self:true,healPct:15};
   const swordPower=490;
   const stonePower=bonus=>Math.round((swordPower+bonus)*5*9/100);
   const paths={
     shen:[
-      strike('azure',[1,7,19,33],'青霄劍 流雲一線 斷岳劍 一劍開天',[1,1,1,1],'jade',[48,68,104,154],'金'),
-      strike('tide',[1,11,23,38],'潮生疊浪 飛瀑回瀾 九曲潮音 滄海歸墟',[2,2,2,3],'slash3',[80,128,192,314],'水'),
-      strike('riposte',[2,13,25,41],'橫舟式 攬月式 松風守渡 劍鎮長江',[1,1,2,2],'slash2',[28,57,108,158],'木',
+      strike('azure',[1,7,19,33],'青霄劍 流雲一線 斷岳劍 一劍開天',[6,10,16,23],'jade',[48,68,104,154],'金'),
+      strike('tide',[1,11,23,38],'潮生疊浪 飛瀑回瀾 九曲潮音 滄海歸墟',[10,16,26,36],'slash3',[80,128,192,314],'水'),
+      strike('riposte',[2,13,25,41],'橫舟式 攬月式 松風守渡 劍鎮長江',[7,12,18,26],'slash2',[28,57,108,158],'木',
         i=>({barrier:[20,30,45,60][i]})),
-      strike('solitary',[40],'獨孤神劍',[3],'slash3',[360],'金',()=>({marks:2})),
-      strike('deity',[48],'劍神',[3],'thunder',[swordPower],'金',()=>({barrier:65}))
+      strike('solitary',[40],'獨孤神劍',[42],'slash3',[360],'金',()=>({marks:2})),
+      strike('deity',[48],'劍神',[56],'thunder',[swordPower],'金',()=>({barrier:65}))
     ],
     zi:[
-      strike('seal',[1,9,20,34],'破甲符 透骨符 裂岩符 破軍天印',[1,1,2,2],'fire',[26,51,91,145],'火',
+      strike('seal',[1,9,20,34],'破甲符 透骨符 裂岩符 破軍天印',[6,12,20,29],'fire',[26,51,91,145],'火',
         i=>({marks:[2,2,3,4][i]})),
-      strike('summon',[1,10,24,39],'召靈・霜狐 召靈・靈狐 召靈・月狐 召靈・九尾',[2,2,2,3],'ice',[66,119,185,294],'水'),
-      strike('bell',[2,12,26,40],'引靈鈴 和鳴鈴 雙星照夜 萬籟歸心',[1,1,2,2],'seal',[18,38,69,112],'金',
-        i=>({grant:[1,1,2,3][i]}))
+      strike('summon',[1,10,24,39],'召靈・霜狐 召靈・靈狐 召靈・月狐 召靈・九尾',[12,21,34,48],'ice',[66,119,185,294],'水'),
+      strike('bell',[2,12,26,40],'引靈鈴 和鳴鈴 雙星照夜 萬籟歸心',[7,13,23,32],'seal',[18,38,69,112],'金',
+        i=>({grant:[8,15,26,38][i]}))
     ],
     su:[
-      strike('dew',[1,9,21,36],'凝露訣 寒泉刺 霜華刃 玄冰落星',[1,1,1,2],'water',[34,64,96,184],'水'),
-      recover('spring',[1,8,18,32],'回春術 青囊引 玉露回元 百脈歸春',[1,1,2,2],'healPct',[25,45,70,100]),
-      strike('stone',[2,12,24,38],'碎岩訣 石筍陣 地脈震 千峰墜',[1,1,2,2],'earth',[38,65,139,199],'土'),
-      strike('flame',[4,15,27,40],'燈火訣 紅蓮火 赤霞焚雲 朱雀燎原',[1,1,2,3],'fire',[44,80,167,315],'火'),
-      recover('revive',[6,16,28,42],'引魂燈 續命蓮 返魂引 九轉還陽',[2,2,3,3],'revivePct',[35,65,80,100]),
-      strike('vine',[7,17,29,41],'青藤訣 飛葉刃 翠竹破陣 萬木驚春',[1,1,2,2],'leaves',[49,84,153,215],'木'),
-      strike('needle',[10,20,30,44],'銀針訣 金芒穿穴 流星引 霄漢千鋒',[1,1,2,2],'thunder',[60,93,156,224],'金'),
-      recover('rain',[14,25,37,45],'杏花雨 甘霖落 碧海生煙 春滿人間',[2,2,3,3],'healPct',[15,25,40,55],true),
-      recover('rebirth',[46,50],'長明歸渡 眾燈同明',[3,3],'revivePct',[35,65],true)
+      strike('dew',[1,9,21,36],'凝露訣 寒泉刺 霜華刃 玄冰落星',[6,11,18,28],'water',[34,64,96,184],'水'),
+      recover('spring',[1,8,18,32],'回春術 青囊引 玉露回元 百脈歸春',[6,14,25,38],'healPct',[25,45,70,100]),
+      strike('stone',[2,12,24,38],'碎岩訣 石筍陣 地脈震 千峰墜',[7,12,20,30],'earth',[38,65,139,199],'土'),
+      strike('flame',[4,15,27,40],'燈火訣 紅蓮火 赤霞焚雲 朱雀燎原',[9,16,30,46],'fire',[44,80,167,315],'火'),
+      recover('revive',[6,16,28,42],'引魂燈 續命蓮 返魂引 九轉還陽',[18,32,48,64],'revivePct',[35,65,80,100]),
+      strike('vine',[7,17,29,41],'青藤訣 飛葉刃 翠竹破陣 萬木驚春',[10,16,24,32],'leaves',[49,84,153,215],'木'),
+      strike('needle',[10,20,30,44],'銀針訣 金芒穿穴 流星引 霄漢千鋒',[12,18,25,34],'thunder',[60,93,156,224],'金'),
+      recover('rain',[14,25,37,45],'杏花雨 甘霖落 碧海生煙 春滿人間',[24,35,52,68],'healPct',[15,25,40,55],true),
+      recover('rebirth',[46,50],'長明歸渡 眾燈同明',[79,108],'revivePct',[35,65],true)
     ],
     ye:[
-      strike('bash',[1,8,19,35],'破陣盾 震山盾 裂城勢 千軍辟易',[1,1,2,2],'stone',[40,67,131,192],'金',
+      strike('bash',[1,8,19,35],'破陣盾 震山盾 裂城勢 千軍辟易',[5,8,14,19],'stone',[40,67,131,192],'金',
         i=>({barrier:[15,20,25,35][i]})),
-      strike('ward',[1,12,23,39],'金城陣 雁門關 鐵壁長城 山河不動',[1,1,2,2],'guard',[25,47,86,129],'土',
+      strike('ward',[1,12,23,39],'金城陣 雁門關 鐵壁長城 山河不動',[6,10,16,22],'guard',[25,47,86,129],'土',
         i=>({ward:[50,55,60,70][i]})),
-      strike('cover',[2,14,26,41],'回身援護 攬月回鋒 橫盾拒馬 萬夫莫開',[1,1,2,3],'twins',[23,46,88,150],'火',
+      strike('cover',[2,14,26,41],'回身援護 攬月回鋒 橫盾拒馬 萬夫莫開',[7,12,19,26],'twins',[23,46,88,150],'火',
         i=>({riposte:[28,48,82,137][i],barrier:[25,30,40,50][i]}))
     ]
   };
   // Each ultimate has its own story gate. Previews never call duel.turn().
   for(const [id,move] of [
-    ['zi',strike('thunderGod',[48],'召雷神',[3],'thunder',[390],'金',()=>({marks:3}))],
-    ['su',strike('nuwa',[48],'女媧補天',[3],'jade',[stonePower(0)],'五彩',()=>({blessing:3,healPct:50}))],
-    ['ye',strike('warGod',[48],'武神鎮岳',[3],'golem',[325],'土',()=>({ward:80}))]
+    ['zi',strike('thunderGod',[48],'召雷神',[74],'thunder',[390],'金',()=>({marks:3}))],
+    ['su',strike('nuwa',[48],'女媧補天',[96],'jade',[stonePower(0)],'五彩',()=>({blessing:3,healPct:50}))],
+    ['ye',strike('warGod',[48],'武神鎮岳',[48],'golem',[325],'土',()=>({ward:80}))]
   ])paths[id].push(move);
   const gods={shen:'劍神',zi:'雷神',su:'女媧',ye:'武神'};
   for(const [id,lines] of Object.entries(paths)){
@@ -91,8 +92,8 @@
   }
   // Optional discoveries are keyed by saved story facts, never by XP.
   const discoveries=[
-    ['zi','fox','留心林中受傷的小獸。',strike('foxLight',[1],'狐火引',[1],'ice',[24],'水',()=>({grant:1}))],
-    ['shen','chest','山神祠的暗號似乎還有用處。',strike('ring',[1],'叩泉式',[2],'slash2',[54],'金',()=>({marks:1}))]
+    ['zi','fox','留心林中受傷的小獸。',strike('foxLight',[1],'狐火引',[5],'ice',[24],'水',()=>({grant:6}))],
+    ['shen','chest','山神祠的暗號似乎還有用處。',strike('ring',[1],'叩泉式',[9],'slash2',[54],'金',()=>({marks:1}))]
   ];
   for(const [id,flag,hint,line] of discoveries){
     Object.assign(line[0],{secret:flag,hint});
@@ -170,9 +171,9 @@
     });
   }
   remedies('potion','療傷','金瘡藥 玉肌散 化瘀膏 天香續命膏',i=>({healPct:[35,55,80,100][i]}));
-  remedies('qi','回靈','回靈露 清心露 碧泉露 天心玉露',i=>({restoreQi:[1,2,3,3][i],shield:i===3?25:0}));
+  remedies('qi','回靈','回靈露 清心露 碧泉露 天心玉露',i=>({restoreQi:[24,60,130,260][i],shield:i===3?25:0}));
   remedies('soul','復活','還魂散 續魂丹 引魂香 九轉回生丹',i=>({revivePct:[35,65,80,100][i]}));
-  remedies('mix','氣血與靈力','雙回丹 和氣丹 陰陽玉丸 乾坤雙生丹',i=>({healPct:[20,35,55,80][i],restoreQi:[1,1,2,3][i]}));
+  remedies('mix','氣血與靈力','雙回丹 和氣丹 陰陽玉丸 乾坤雙生丹',i=>({healPct:[20,35,55,80][i],restoreQi:[12,30,70,150][i]}));
   remedies('talisman','護身','護身符 銅牆符 玄甲符 不動明王符',i=>({shield:[25,40,60,80][i]}));
   Object.assign(items,{
     herb:{name:'止血草',image:'prop-herb',grade:'初品藥材',info:'可為小獸包紮'},
@@ -185,8 +186,8 @@
   const supplies={soul:1,qi:1,mix:1,talisman:1};
   const stat = (v,max,min=0)=>Number.isInteger(v)&&v>=min&&v<=max?v:max;
   const loot={
-    scout:{xp:60,rolls:[['potion',2,100],['fur',1,100],['herb',1,35]]},
-    king:{xp:90,rolls:[['token',1,100],['crystal',1,25]]}
+    scout:{level:1,xp:60,rolls:[['potion',2,100],['fur',1,100],['herb',1,35]]},
+    king:{level:2,xp:90,rolls:[['token',1,100],['crystal',1,25]]}
   };
   // A named fight is unique in this chapter. Record its survivors and rolls once.
   function settle(s,kind,standing,rand=Math.random){
@@ -197,10 +198,12 @@
     const drops=rule.rolls.filter(([, ,p])=>p===100||rand()*100<p)
       .map(([id,qty,chance])=>({id,qty,chance,...items[id]}));
     const xp=rule.xp;
-    const team=lineup.map(h=>({
-      id:h.id,name:h.name,level:h.level+Math.floor((h.xp+xp)/100),
-      xp:(h.xp+xp)%100,leveled:h.xp+xp>=100
-    }));
+    const team=lineup.map(h=>{
+      const before=total(h.level)+h.xp;
+      const gain=Math.min(earned(xp,h.level,rule.level),total(limits.level)-before);
+      const next=progress(before+gain);
+      return {id:h.id,name:h.name,...next,gain,leveled:next.level>h.level};
+    });
     for(const drop of drops)s.bag[drop.id]=(s.bag[drop.id]||0)+drop.qty;
     s.awards??={};
     return s.awards[kind]={xp,team,drops};
@@ -225,32 +228,55 @@
     }
     return assigned;
   }
+  // 舊戰報每人拿固定經驗。新版依各自等差結算，重讀時不可用現在等級重新折算。
+  function experience(s,id){
+    const extra=s.experience?.[id];
+    let sum=Number.isSafeInteger(extra)&&extra>0?Math.min(extra,total(limits.level)):0;
+    for(const [kind,rule] of Object.entries(loot)){
+      const member=s.awards?.[kind]?.team?.find(a=>a.id===id);
+      if(member)sum+=stat(member.gain,rule.xp);
+    }
+    return sum;
+  }
+  function capacity(s,id){
+    const sum=key=>[s.relics?.[id],s.equipment?.[id]].reduce((n,part)=>{
+      const value=part?.[key];
+      return Number.isSafeInteger(value)&&value>0?n+Math.min(value,limits[key]):n;
+    },0);
+    return {hp:sum('hp'),mp:sum('mp')};
+  }
   function heroes(s) {
     const slots=formation(s);
     return roster.map(h=>{
       const saved=s.vitals?.[h.id];
-      const total=Object.entries(loot).reduce((v,[kind,r])=>
-        v+(s.awards?.[kind]?.team?.some(a=>a.id===h.id)?r.xp:0),0);
-      const level=1+Math.floor(total/100), max=h.max+8*(level-1);
+      const growth=progress(experience(s,h.id));
+      const {level}=growth;
+      const {max,maxQi}=stats(h.id,level,capacity(s,h.id));
       const bonus=(h.id==='shen'&&s.bag.sword?6:0)+2*(level-1);
-      // Clearing the forest patrol teaches the second technique tier before the boss.
       const skills=skillsFor(h.id,level,bonus,s.stage===undefined?undefined:s);
-      return {...h,slot:slots[h.id],level,xp:total%100,max,hp:stat(saved?.hp,max,1),maxQi:3,qi:stat(saved?.qi,3),hit:h.hit+bonus,skills};
+      // 舊三格存檔只在讀取角色時換算。戰後或投宿才寫入新制，不改舊存檔槽。
+      const qi=saved?.mpVersion===2?stat(saved.qi,maxQi):Math.round(stat(saved?.qi,3)*maxQi/3);
+      return {...h,slot:slots[h.id],...growth,max,hp:stat(saved?.hp,max,1),maxQi,qi,hit:h.hit+bonus,skills};
     });
   }
   function rest(s) {
-    s.vitals=Object.fromEntries(heroes(s).map(h=>[h.id,{hp:h.max,qi:3}]));
+    s.vitals=Object.fromEntries(heroes(s).map(h=>[h.id,{hp:h.max,qi:h.maxQi,mpVersion:2}]));
   }
   function duel(s,kind,practice=false) {
     const boss=kind==='king';
+    const finale=practice && Number.isInteger(practice.level);
+    const trialLevel=finale?Math.max(40,Math.min(limits.level,practice.level)):48;
     const enemy={slot:4,id:boss?'king':'wolf',name:boss?'霧林狼王':'巡林霧狼',max:boss?560:208,weakness:boss?'土':'金'};
     Object.assign(enemy,{level:practice?49:boss?2:1,speed:boss?118:84});
     if(practice){enemy.max=3100;enemy.name='白夜幻象';}
+    if(finale)Object.assign(enemy,{level:50,max:13800,name:'白夜・終戰'});
     enemy.hp=enemy.max;
     const team=heroes(s);
     if(practice)for(const h of team){
-      Object.assign(h,{level:48,skills:skillsFor(h.id,48,94),hit:h.hit+94});
-      h.max+=376;h.hp=h.max;h.qi=3;
+      const bonus=2*(trialLevel-1);
+      const base=roster.find(member=>member.id===h.id);
+      const {max,maxQi}=stats(h.id,trialLevel);
+      Object.assign(h,{...progress(total(trialLevel)),max,hp:max,maxQi,qi:maxQi,skills:skillsFor(h.id,trialLevel,bonus),hit:base.hit+bonus});
     }
     const d={enemy,team,current:0,round:1,marks:0,ward:false};
     // Lock level advantage at entry. Never promote a side because a slower ally fell.
@@ -286,11 +312,12 @@
     d.intent=(forecast=false)=>{
       const round=d.round+Number(forecast&&acted.has(enemy));
       const factor=rankAt(enemy).out/100;
-      if(round%2===0)return {aoe:true,label:'月影裂風',power:boss?52:30};
+      if(round%2===0)return {aoe:true,label:'月影裂風',power:finale?335:boss?52:30};
       const back=round%4===3;
       const slots=back?[7,6,8,4,3,5,1,0,2]:[1,0,2,4,3,5,7,6,8];
       if(!lockedTarget?.hp||forecast&&acted.has(enemy))lockedTarget=slots.map(n=>team.find(h=>h.slot===n&&h.hp>0)).find(Boolean);
-      return {target:lockedTarget,power:Math.round((boss?67:35)*factor),label:back?'後排奇襲':'前排突襲'};
+      const breach=finale&&!back;
+      return {target:lockedTarget,breach,power:Math.round((finale?580:boss?67:35)*factor),label:breach?'破甲突襲':back?'後排奇襲':'前排突襲'};
     };
     const current=()=>team[d.current];
     d.skill=id=>current()?.skills.find(a=>a.id===id);
@@ -342,7 +369,7 @@
       if(!h?.hp||!enemy.hp)return [];
       if(id==='guard'){
         h.guard=true;
-        h.qi=h.maxQi;
+        h.qi=Math.min(h.maxQi,h.qi+Math.ceil(h.maxQi*.15));
         return [];
       }
       if(id==='wait'){
@@ -369,7 +396,8 @@
       const crit=d.marks>0;
       const normal=h.hit*rankAt(h).out/100*rankAt(enemy).in/100;
       const weak=spell?.element===enemy.weakness;
-      const damage=Math.round((spell?.power??normal)*(crit?1.5:1)*(weak?1.25:1)*(d.blessed(h)?1.1:1));
+      const mastery=1+Math.max(0,h.level-40)*.026;
+      const damage=Math.round((spell?.power??normal)*(finale?mastery:1)*(crit?1.5:1)*(weak?1.25:1)*(d.blessed(h)?1.1:1));
       if(crit)d.marks--;
       if(spell?.marks)d.marks=spell.marks;
       if(spell?.ward)d.ward=spell.ward;
@@ -396,10 +424,13 @@
       for(const h of targets){
         if(!h?.hp)continue;
         const reduction=(h.guard ? .3 : 1)*(100-d.ward)/100*(100-(h.shield||0))/100;
-        const defense=h.defense*(d.blessed(h)?1.1:1);
+        // 破甲只折半該擊的防禦，不抹掉高等角色的等級優勢。
+        const gap=Math.max(h.level-enemy.level,0);
+        const resistance=1+gap*.045+gap*gap*.004;
+        const defense=h.defense*(d.blessed(h)?1.1:1)*(plan.breach ? .5 : 1);
         const power=plan.power*rankAt(h).in/100*(100-defense)/100;
         h.shield=0;
-        result.push(wound(h,Math.max(1,Math.round(power*reduction)),reduction<1?'block':'wound'));
+        result.push(wound(h,Math.max(1,Math.round(power*reduction/resistance)),reduction<1?'block':'wound'));
       }
       if(cover?.hp&&cover.riposte&&targets.includes(cover)){
         result.push(wound(enemy,Math.round(cover.riposte*(d.blessed(cover)?1.1:1)),'slash'));
@@ -418,7 +449,7 @@
       lockedTarget=null;
       acted.clear();
       for(const h of team){
-        if(h.waiting&&h.hp)changes.push(mend(h,12));
+        if(h.waiting&&h.hp)changes.push(mend(h,Math.max(12,Math.ceil(h.max*.05))));
         h.waiting=false;
       }
       d.current=team.findIndex(h=>h.hp>0);
@@ -427,7 +458,7 @@
     d.commit=()=>{
       if(practice||enemy.hp)return;
       for(const [id,n] of stock)s.bag[id]=n;
-      s.vitals=Object.fromEntries(team.map(h=>[h.id,{hp:Math.max(1,h.hp),qi:h.qi}]));
+      s.vitals=Object.fromEntries(team.map(h=>[h.id,{hp:Math.max(1,h.hp),qi:h.qi,mpVersion:2}]));
     };
     return d;
   }

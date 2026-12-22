@@ -331,7 +331,7 @@
       const dpr=Math.min(2,devicePixelRatio);
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
       ctx.scale(dpr,dpr);
-      // Both the duel preview and battle sprites use object-fit:contain at the bottom.
+      // 隊員以圖條的腳點為準，敵人另扣除等比縮放產生的留白。
       const center=({fig})=>{
         const img=fig.querySelector('img')||fig;
         const painted=img.naturalWidth?Math.min(fig.offsetHeight,fig.offsetWidth*img.naturalHeight/img.naturalWidth):fig.offsetHeight;
@@ -402,19 +402,22 @@
     const title=make(root,'strong','divine-name');
     title.textContent=themes[id].name;
     const scene=make(root,'div','divine-board');
-    function place(node,n,rival){
-      const x=41-Math.floor(n/3)*16;
-      node.style.left=(rival?100-x:x)+'%';
-      node.style.top=(30+31*(n%3))+'%';
-    }
+    const {place}=Formation;
     for(const side of [false,true])for(let n=0;n<9;n++){
       place(make(scene,'i',side?'duel-slot rival':'duel-slot'),n,side);
     }
     function pawn(name,n){
-      const fig=make(scene,'img','duel-actor');
-      fig.src='art/b-'+name+'.webp';
-      fig.alt='';
-      place(fig,n,name==='king');
+      const rival=name==='king';
+      const fig=make(scene,rival?'img':'div','duel-actor');
+      fig.dataset.role=name;
+      if(rival){
+        fig.src='art/b-king.webp';
+        fig.alt='';
+      }else{
+        fig.dataset.pose=name===id?'ready':'idle';
+        make(fig,'span','bt-poses');
+      }
+      place(fig,n,rival);
       return {id:name,fig,hp:1};
     }
     const team=Object.keys(themes).map(key=>pawn(key,slots[key]));
