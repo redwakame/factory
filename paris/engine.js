@@ -124,7 +124,7 @@
       }
       this.blocks=new Map();this.walkers=new Map();this.pickup=null;this.scatter();
       this.market=districts.map(()=>null);this.snow=0;
-      this.logs=[];this.decks={chance:[],fate:[]};this.offer=null;
+      this.logs=[];this.decks={chance:[],fate:[]};this.offer=null;this.debt=null;
       this.dice=[];this.path=[];this.used=false;this.misfires=new Set();
       this.notice=['輪到你了！','Your turn!'];
     }
@@ -139,23 +139,74 @@
       this.notice=[zh,en];
       this.logs.unshift({round:this.round,id:p.id,text:this.notice,delta,category,target});
     }
-    pay(amount,to=null){
+    // A sale and a series of refunds use the same valuation. No level pays twice.
+    debtOptions(){
+      if(!this.debt)return [];
+      return this.plots(this.active).flatMap(({i})=>{
+        const {level}=this.estate[i],options=[];
+        if(level)options.push({i,kind:'downgrade',amount:Math.floor(types[levels[level]].cost/2)});
+        options.push({i,kind:'sell',amount:Math.floor(this.value(i)/2)});
+        return options;
+      });
+    }
+    redeem({i,kind,amount}){
+      const e=this.estate[i],[zh,en]=board[i].label;
+      this.active.cash+=amount;
+      if(kind==='downgrade'){
+        e.kind=levels[--e.level];
+        delete e.landmark;
+        this.log(zh+' 降至'+types[e.kind].name[0]+' +'+euro(amount),
+          en+' · Reduced to '+types[e.kind].name[1]+' +'+euro(amount),this.active,amount);
+      }else{
+        this.estate[i]=empty();
+        this.log('出售'+zh+' +'+euro(amount),'Sold '+en+' +'+euro(amount),this.active,amount);
+      }
+    }
+    pay(amount,to=null,reason=[],record=null){
+      if(this.debt)return null;
       const p=this.active;
-      for(const t of this.plots(p).sort((a,b)=>this.rent(a.i)-this.rent(b.i))){
-        if(p.cash>=amount)break;
-        const proceeds=Math.floor(this.value(t.i)/2);
-        p.cash+=proceeds;this.estate[t.i]=empty();
-        this.log('半價變賣'+t.label[0]+' +'+euro(proceeds),'Sold '+t.label[1]+' at half value +'+euro(proceeds),p,proceeds);
+      if(p.cash<amount&&this.plots(p).length){
+        this.debt={amount,to,reason,record,phase:this.phase};
+        this.phase='debt';
+        if(!p.id)return null; // Only the player can authorize a change to their lots.
+        // CPU seats raise cash one level at a time, preserving land where possible.
+        while(p.cash<amount){
+          const options=this.debtOptions();
+          if(!options.length)break;
+          const upgrades=options.filter(o=>o.kind==='downgrade');
+          const pool=upgrades.length?upgrades:options;
+          const loss=o=>this.rent(o.i)-(o.kind==='sell'?0:this.rent(o.i,this.estate[o.i].level-1));
+          this.redeem(pool.reduce((a,b)=>loss(b)<loss(a)?b:a));
+        }
+        this.phase=this.debt.phase;
+        this.debt=null;
       }
       const paid=Math.min(amount,p.cash);
       p.cash-=paid;
       if(to)to.cash+=paid;
       if(paid<amount)p.out=true;
+      if(record)record(paid);
       return paid;
     }
+    settle(i,kind){
+      const debt=this.debt;
+      if(!debt||this.phase!=='debt'||this.turn!==0)return false;
+      const option=this.debtOptions().find(o=>o.i===i&&o.kind===kind);
+      if(!option)return false;
+      this.redeem(option);
+      debt.last=this.notice;
+      if(this.active.cash<debt.amount&&this.plots(this.active).length)return true;
+      this.debt=null;
+      this.phase=debt.phase;
+      this.pay(debt.amount,debt.to,debt.reason,debt.record);
+      if(debt.resume)debt.resume();
+      return true;
+    }
     reward(zh,en,n,key='event'){
-      if(n<0)n=-this.pay(-n);else this.active.cash+=n;
-      this.log(zh+' '+cashText(n),en+' '+cashText(n),this.active,n,key);
+      const p=this.active;
+      const record=delta=>this.log(zh+' '+cashText(delta),en+' '+cashText(delta),p,delta,key);
+      if(n<0)this.pay(-n,null,[zh,en],paid=>record(-paid));
+      else{p.cash+=n;record(n);}
     }
     rent(i,level){
       const district=board[i].district,rate=this.market[district]?.rate||1;
@@ -182,18 +233,19 @@
       if(p.shield){
         p.shield--;this.log('免租券省下 '+euro(n),'Rent pass saved '+euro(n),p,0,'shield');return;
       }
-      const paid=this.pay(n,owner);
-      p.totals.fees+=paid;owner.totals.rent+=paid;
       const site=this.estate[i].landmark&&t.landmark?t.landmark:t.label;
-      const transfer={payer:p.id,owner:owner.id,i,kind:[zh,en],site,amount:paid};
       const lot='#'+(i+1)+' ';
       const bill=lot+zh+' · '+site[0]+' · ',billEn=lot+en+' · '+site[1]+' · ';
-      this.log(bill+p.name[0]+'付給'+owner.name[0]+' −'+euro(paid),
-        billEn+p.name[1]+' paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
-      this.logs[0].transfer=transfer;
-      this.log(bill+owner.name[0]+'向'+p.name[0]+'收取 +'+euro(paid),
-        billEn+owner.name[1]+' received from '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
-      this.logs[0].transfer=transfer;
+      this.pay(n,owner,[bill+'付給'+owner.name[0],billEn+'Pay '+owner.name[1]],paid=>{
+        p.totals.fees+=paid;owner.totals.rent+=paid;
+        const transfer={payer:p.id,owner:owner.id,i,kind:[zh,en],site,amount:paid};
+        this.log(bill+p.name[0]+'付給'+owner.name[0]+' −'+euro(paid),
+          billEn+p.name[1]+' paid '+owner.name[1]+' −'+euro(paid),p,-paid,'fee');
+        this.logs[0].transfer=transfer;
+        this.log(bill+owner.name[0]+'向'+p.name[0]+'收取 +'+euro(paid),
+          billEn+owner.name[1]+' received from '+p.name[1]+' +'+euro(paid),owner,paid,'rent');
+        this.logs[0].transfer=transfer;
+      });
     }
     canBless(kind){
       if(!spiritKinds.includes(kind)||this.players.some(q=>q!==this.active&&q.spirit?.kind===kind))return false;
@@ -546,7 +598,10 @@
       return this.finish();
     }
     finish(){
-      this.offer=null;this.phase='end';
+      this.offer=null;
+      // A card or a landing can leave one last bill before ending this turn.
+      if(this.debt){this.debt.resume=()=>this.finish();return true;}
+      this.phase='end';
       if(this.active.out){
         this.active.spirit=null;
         this.log('資產耗盡，破產退場','Bankrupt and out of the game');
@@ -574,6 +629,18 @@
     }
     land(){
       if(this.phase!=='travel'||(this.roadEvent&&!this.roadEvent.action))return false;
+      // Suspend at each unpaid ticket or toll. Resume at the exact instruction
+      // that follows it, even if a second bill falls on the very same space.
+      const trip=this.walkPath();
+      const advance=()=>{
+        const result=trip.next();
+        if(result.done)return result.value;
+        this.debt.resume=advance;
+        return true;
+      };
+      return advance();
+    }
+    *walkPath(){
       const p=this.active;
       for(const i of this.path){
         p.pos=i;
@@ -585,6 +652,7 @@
           this.reward('繞回起點','Start bonus',lapBonus,'lap');p.totals.lap+=lapBonus;
         }
         if(this.roadEvent?.i===i)this.meet();
+        if(this.debt)yield;
         if(p.out||p.jail){
           // Stop at the light even if a fine, rather than an arrest, ended play.
           this.path.length=this.path.indexOf(i)+1;
@@ -594,6 +662,7 @@
         const lot=this.estate[i];
         if(i!==this.path.at(-1)&&lot.landmark&&lot.owner!==p.id){
           this.charge(i,true);
+          if(this.debt)yield;
           if(p.out){
             this.path.length=this.path.indexOf(i)+1;
             this.roadEvent=null;

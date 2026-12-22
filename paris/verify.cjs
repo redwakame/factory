@@ -671,7 +671,12 @@ test('the owner passes free and a sold landmark leaves no fee or bonus behind',(
   assert.equal(p.cash,cash);
   assert.ok(g.decide(false));
   sameSeatAgain(g);
-  assert.equal(g.pay(cash+1),cash+1);
+  const resale=Math.floor(g.value(plot)/2);
+  assert.equal(g.pay(cash+1),null);
+  assert.equal(g.phase,'debt');
+  checkLot(g.estate[plot],p.id,3,true);
+  assert.ok(g.settle(plot,'sell'));
+  assert.equal(p.cash,resale-1);
   checkLot(g.estate[plot],-1,0);
   assert.equal(g.fee(plot,true),0);
   assert.equal(g.fee(plot),0);
@@ -1851,11 +1856,205 @@ test('snow halves and rounds up four subsequent moves, then restores full distan
   }
 });
 
-test('half-value liquidation, exact payment, insolvency and elimination',()=>{
+test('round 35: no forced sale, only selected assets change and one receipt settles the bill',()=>{
+  for(const easy of [true,false]){
+    const g=clean(36,easy),p=g.active,to=g.players[1];
+    g.round=35;
+    p.cash=15;p.shield=0;
+    for(const i of [17,23,27])g.estate[i]={owner:0,level:1,kind:'house'};
+    g.estate[8]={owner:1,level:3,kind:'hotel'};
+    const before=JSON.stringify(g.estate);
+    landOn(g,8);
+    assert.equal(g.phase,'debt');
+    assert.equal(g.debt.amount,1800);
+    assert.equal(g.roll(),false);
+    assert.equal(g.land(),false);
+    assert.equal(g.next(),false);
+    assert.equal(g.decide(true),false);
+    assert.equal(g.use('reverse'),false);
+    const quote=(i,kind)=>g.debtOptions().find(o=>o.i===i&&o.kind===kind)?.amount;
+    assert.deepEqual([17,23,27].map(i=>quote(i,'sell')),[925,900,800]);
+    for(const i of [17,23,27])assert.equal(quote(i,'downgrade'),225);
+    for(const [i,kind] of [[8,'sell'],[8,'downgrade'],[9,'sell'],[-1,'sell'],[17,'invalid']]){
+      assert.equal(g.settle(i,kind),false);
+    }
+    assert.equal(JSON.stringify(g.estate),before);
+    assert.equal(p.cash,15);
+    assert.equal(to.cash,8000);
+    assert.ok(g.settle(17,'downgrade'));
+    checkLot(g.estate[17],0,0);
+    assert.equal(quote(17,'sell'),700);
+    assert.equal(g.settle(17,'downgrade'),false);
+    assert.ok(g.settle(23,'sell'));
+    checkLot(g.estate[23],-1,0);
+    checkLot(g.estate[27],0,1);
+    assert.equal(g.settle(23,'sell'),false);
+    assert.equal(g.phase,'debt');
+    assert.equal(p.cash,15+225+900);
+    assert.equal(to.cash,8000);
+    assert.equal(p.totals.fees,0);
+    assert.ok(g.settle(27,'sell'));
+    assert.equal(g.phase,'end');
+    assert.equal(g.settle(17,'sell'),false);
+    checkLot(g.estate[17],0,0);
+    checkLot(g.estate[27],-1,0);
+    assert.equal(p.cash,140);
+    assert.equal(to.cash,9800);
+    assert.equal(p.totals.fees,1800);
+    assert.equal(to.totals.rent,1800);
+    assert.equal(g.logs.filter(e=>e.category==='fee').length,1);
+    assert.equal(g.logs.filter(e=>e.category==='rent').length,1);
+    const credits=g.logs.filter(e=>e.id===0&&e.delta>0).reverse();
+    assert.deepEqual(credits.map(e=>e.delta),[225,900,800]);
+    for(const e of credits)bilingual(e.text);
+  }
+});
+
+test('downgrades remove crowns and resume both toll and landing rent without replay',()=>{
+  for(const [toll,stay] of [[3,4],[4,3]]){
+    const g=clean(),p=g.active;
+    p.backwards=toll>stay;
+    p.pos=toll-2*(stay-toll);
+    g.estate[toll]={owner:1,level:3,kind:'hotel',landmark:true};
+    g.estate[stay]={owner:2,level:1,kind:'house'};
+    g.estate[16]={owner:0,level:3,kind:'hotel',landmark:true};
+    g.estate[27].owner=0;
+    const a=g.fee(toll,true),b=g.fee(stay);
+    p.cash=a-300;
+    assert.ok(g.roll(3));
+    assert.ok(g.land());
+    assert.equal(g.phase,'debt');
+    assert.equal(g.debt.amount,a);
+    assert.equal(p.pos,toll);
+    assert.ok(g.settle(16,'downgrade'));
+    checkLot(g.estate[16],0,2);
+    assert.equal(g.fee(16,true,g.players[1]),0);
+    assert.equal(g.phase,'debt');
+    assert.equal(g.debt.amount,b);
+    assert.equal(p.pos,stay);
+    assert.equal(p.cash,250);
+    assert.equal(g.players[1].totals.rent,a);
+    assert.equal(g.players[2].totals.rent,0);
+    assert.ok(g.settle(16,'downgrade'));
+    assert.equal(g.phase,'end');
+    checkLot(g.estate[16],0,1);
+    checkLot(g.estate[27],0,0);
+    assert.equal(p.cash,250+375-b);
+    assert.equal(p.totals.fees,a+b);
+    assert.equal(g.players[2].totals.rent,b);
+    assert.deepEqual(g.logs.filter(e=>e.category==='fee').reverse().map(e=>e.transfer.i),[toll,stay]);
+  }
+});
+
+test('a fine and a toll on the same space resume at the prize and a buildable lot',()=>{
+  const g=clean(),p=g.active;
+  p.pos=1;p.cash=35;
+  g.road.set(3,'redlight');
+  g.estate[3]={owner:1,level:3,kind:'hotel',landmark:true};
+  g.estate[4]={owner:0,level:1,kind:'house'};
+  g.estate[23]={owner:0,level:3,kind:'hotel'};
+  g.pickup={i:4,kind:'envelope'};
+  assert.ok(g.roll(3));
+  g.rng=()=>.9;
+  assert.ok(g.chooseRoad('rush'));
+  assert.ok(g.land());
+  assert.equal(g.debt.amount,260);
+  assert.ok(g.settle(4,'downgrade'));
+  assert.equal(p.pos,3);
+  assert.equal(p.cash,0);
+  assert.equal(g.debt.amount,1575);
+  assert.ok(g.settle(23,'sell'));
+  assert.equal(p.totals.fees,1575);
+  assert.equal(p.cash,1825-1575+360);
+  assert.equal(g.pickup,null);
+  assert.equal(g.offer.kind,'build');
+  checkLot(g.estate[4],0,0);
+  assert.ok(g.decide(true));
+  checkLot(g.estate[4],0,1);
+  assert.equal(p.cash,160);
+  assert.equal(g.phase,'end');
+});
+
+test('red light and fate card can pause the same turn, without double charging or rerolling',()=>{
+  const g=clean(),p=g.active,dest=tiles('fate')[0].i;
+  const card=events.fate.find(c=>c.choices.some(o=>o.amount===-500));
+  const choice=card.choices.findIndex(o=>o.amount===-500);
+  g.decks.fate.push(card);
+  g.road.set(dest-1,'redlight');
+  g.estate[17]={owner:0,level:1,kind:'house'};
+  p.pos=dest-2;p.cash=35;
+  assert.ok(g.roll(2));
+  g.rng=()=>.9;
+  assert.ok(g.chooseRoad('rush'));
+  g.rng=()=>assert.fail('unexpected reroll during settlement');
+  assert.ok(g.land());
+  assert.equal(g.phase,'debt');
+  assert.equal(g.debt.amount,260);
+  assert.ok(g.settle(17,'downgrade'));
+  assert.equal(p.cash,0);
+  assert.equal(p.out,false);
+  assert.equal(p.pos,dest);
+  assert.equal(g.phase,'offer');
+  assert.equal(g.offer.card,card);
+  assert.ok(g.decide(choice));
+  assert.equal(g.phase,'debt');
+  assert.equal(g.debt.amount,500);
+  assert.equal(g.decide(choice),false);
+  assert.ok(g.settle(17,'sell'));
+  assert.equal(p.cash,200);
+  assert.equal(g.phase,'end');
+  assert.deepEqual(g.logs.filter(e=>e.delta<0).reverse().map(e=>e.delta),[-260,-500]);
+});
+
+test('insolvency after manual sale pays the available amount once and stops on the toll',()=>{
+  const g=clean(),p=g.active;
+  p.pos=1;p.cash=10;
+  g.estate[3]={owner:1,level:3,kind:'hotel',landmark:true};
+  g.estate[4]={owner:2,level:3,kind:'hotel',landmark:true};
+  g.estate[27].owner=0;
+  assert.ok(g.roll(4));
+  assert.ok(g.land());
+  assert.equal(g.phase,'debt');
+  assert.equal(p.out,false);
+  assert.ok(g.settle(27,'sell'));
+  assert.equal(g.phase,'end');
+  assert.equal(p.out,true);
+  assert.equal(p.cash,0);
+  assert.equal(p.pos,3);
+  assert.deepEqual(g.path,[2,3]);
+  assert.equal(p.totals.fees,585);
+  assert.equal(g.players[1].totals.rent,585);
+  assert.equal(g.players[2].totals.rent,0);
+  assert.ok(g.next());
+  assert.equal(g.phase,'over');
+});
+
+test('computer players cover a small shortfall by removing one level and keep their lots',()=>{
+  for(const seat of [1,2,3]){
+    const g=clean();
+    g.turn=seat;
+    g.estate[8]={owner:0,level:1,kind:'house'};
+    g.estate[16]={owner:seat,level:1,kind:'house'};
+    g.estate[27].owner=seat;
+    const fee=g.fee(8);
+    g.active.cash=fee-1;
+    landOn(g,8);
+    assert.equal(g.phase,'end');
+    checkLot(g.estate[16],seat,0);
+    checkLot(g.estate[27],seat,0);
+    assert.equal(g.active.cash,224);
+    assert.equal(g.players[0].totals.rent,fee);
+  }
+});
+
+test('half-value sale by choice, exact payment, insolvency and elimination',()=>{
   const g=clean(), p=g.active, to=g.players[1];
   g.estate[plot]={owner:0,level:2,kind:'cafe'};
   const full=p.cash+Math.floor(g.value(plot)/2), old=to.cash;
-  assert.equal(g.pay(full,to),full);
+  assert.equal(g.pay(full,to),null);
+  assert.equal(g.phase,'debt');
+  assert.equal(g.debt.amount,full);
+  assert.ok(g.settle(plot,'sell'));
   assert.equal(g.worth(p),0);
   assert.equal(p.out,false);
   assert.equal(g.estate[plot].owner,-1);
@@ -2147,6 +2346,17 @@ function simulate(seed){
   const g=new Game(seeded(seed));
   const spaces=new Set();
   const spiritsCollected=[0,0,0,0];
+  function settleHumanBills(){
+    let actions=0;
+    while(g.phase==='debt'){
+      assert.equal(g.turn,0);
+      assert.ok(++actions<=N*4,'stuck raising cash on seed '+seed);
+      const options=g.debtOptions();
+      assert.ok(options.length>0);
+      const {i,kind}=options[(seed+actions)%options.length];
+      assert.ok(g.settle(i,kind));
+    }
+  }
   assert.equal(g.limit,36);
   let turns=0;
   while(g.phase!=='over'){
@@ -2160,6 +2370,7 @@ function simulate(seed){
       if(g.roadEvent)assert.ok(g.chooseRoad(g.cpuRoad()));
       const prior=g.active.spirit;
       assert.ok(g.land());
+      settleHumanBills();
       if(g.active.spirit&&g.active.spirit!==prior)spiritsCollected[g.turn]++;
       spaces.add(board[g.active.pos].kind);
       let offers=0;
@@ -2171,6 +2382,7 @@ function simulate(seed){
         }
         const kind=g.offer.kind, choice=g.cpuChoice();
         assert.ok(g.decide(choice),'CPU stuck at '+kind+' seed '+seed);
+        settleHumanBills();
       }
     }
     assert.equal(g.phase,'end');

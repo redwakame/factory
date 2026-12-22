@@ -258,8 +258,10 @@
     return card(mascot(0,true,'happy'),destination.guide[lang])+note(routeGuide())+
       para(text('四人都從出發廣場帶著 '+euro(8000)+' 出發，固定擲雙骰。順逆向都一樣，先擲骰經過或停在第 21 格，再經過或停在起點領 '+euro(destination.rules.lapBonus)+'。每次領完都要再走到第 21 格。36 回合後比現金加地產原值，同額比現金。你破產或只剩一人就提早結算。',
        'All four players begin on Start with '+euro(8000)+' and roll two dice. In either direction, roll to or past #21, then pass or land on Start for '+euro(destination.rules.lapBonus)+'. Visit #21 again to qualify each time. After 36 rounds compare cash plus property value. Cash breaks ties. Your bankruptcy or the last player standing ends play early.'))+
-      para(text('先買空地，每次停回來都能升級。'+levels.slice(1).map(k=>types[k].name[0]).join('、')+'，一級一級蓋。土地守護神在身邊時，買地就送'+types.house.name[0]+'。付不起帳單時，會從低租金的地開始半價賣出。',
-        'Buy land, then return to build one level at a time. '+levels.slice(1).map(k=>types[k].name[1]).join(' → ')+'. The Hearthkeeper gives you level 1 when you buy. Unpaid bills force sales at half value, starting with low-rent lots.'))+
+      para(text('先買空地，每次停回來都能升級。'+levels.slice(1).map(k=>types[k].name[0]).join('、')+'，一級一級蓋。土地守護神在身邊時，買地就送'+types.house.name[0]+'。',
+        'Buy land, then return to build one level at a time. '+levels.slice(1).map(k=>types[k].name[1]).join(' → ')+'. The Hearthkeeper gives you level 1 when you buy.'))+
+      para(text('現金不夠時，自己選一處房產抵帳。降一級可保留土地，退回該級造價的一半，金冠也會消失。整筆出售可拿回地價和現有建築總價的一半。一次確認一筆，夠付就結帳，餘款留給你。現金和地產都用完還付不清才會破產。',
+        'Short on cash? Pick a property. Remove one level to keep the lot and get half that level’s cost back. This also removes any crown. Selling returns half the value of the land and remaining buildings. Confirm one action at a time. Once you can pay, you keep the change. You’re out only if you still owe money after selling your last lot.'))+
       para(text('三級建築下次再停回來，就會免費變成金冠地標。對手經過收三級租金，停留只收三級租金的 3 倍。其他地產只收停留租金。',
        'Land on your level 3 property again to make it a crowned landmark for free. Rivals passing it pay the level 3 rent. Landing there costs triple instead. Other lots only charge for landing.'))+
       para(text('機會在第 '+deckNumber('chance')+' 格，命運在第 '+deckNumber('fate')+' 格。點棋盤上的定位鈕就能找到。停在神靈腳下，牠會取代你原本的神靈，跟著你接下來的三回合。路過不觸發。',
@@ -621,6 +623,62 @@
     const data=game.logs.slice(0,game.logs.length-turnMark).filter(e=>e.id===0).reverse();
     return data.length?note(data.map(e=>(e.prize?labels.mystery[lang]+' · ':'')+e.text[lang]).join('<br>')):'';
   }
+  let chooseAsset;
+  function debtPanel(selection=null){
+    const g=game,p=g.active,{amount,reason,last}=g.debt;
+    const gap=amount-p.cash,options=g.debtOptions();
+    const balance='<div class="bill"><strong>'+reason[lang]+'</strong>'+
+      '<div>'+text('應付','Bill')+'<b>'+euro(amount)+'</b></div>'+
+      '<div>'+text('現金','Cash')+'<b>'+euro(p.cash)+'</b></div>'+
+      '<div>'+text('還差','Short by')+'<b>'+euro(gap)+'</b></div></div>';
+    const lotTitle=i=>{
+      const e=g.estate[i],t=board[i];
+      const image=e.landmark&&t.landmark?landmarkArt(t):art(e.level,i);
+      return '<div class="lot-heading">'+image+'<div><b>#'+(i+1)+' '+t.label[lang]+'</b><br>'+
+        (e.landmark?text('金冠地標','Crowned landmark'):types[e.kind].name[lang])+
+        ' · '+text('租金 ','Rent ')+euro(g.rent(i))+'</div></div>';
+    };
+    if(!selection){
+      const lots=g.plots(p).map(({i})=>{
+        const picks=options.filter(o=>o.i===i).map(o=>{
+          const label=o.kind==='sell'?text('出售','Sell lot'):text('降一級','Downgrade');
+          return button('pledge-'+i+'-'+o.kind,label+'<b>+'+euro(o.amount)+'</b>');
+        });
+        return '<div class="asset">'+lotTitle(i)+actions(...picks)+'</div>';
+      });
+      show(text('現金不足','Short on cash'),balance+
+        (last?'<b class="credit">'+last[lang]+'</b>':'')+
+        para(text('先試算再決定，降級能保留土地。','Preview your options. Downgrading keeps the lot.'))+
+        '<div class="assets">'+lots.join('')+'</div>',true);
+    }else{
+      const {i,kind,amount:credit}=selection,e=g.estate[i];
+      const sell=kind==='sell',left=credit-gap;
+      const consequence=sell?
+        text('土地和建築一併售出，收回總價的 50%。這塊地會變回無主空地。',
+          'Sell the lot and its buildings for 50% of their value. The land becomes unowned.') :
+        text('保留土地，退回這一級造價的 50%。','Keep the land and recover 50% of this level’s cost.')+
+        (e.landmark?text('金冠會消失，經過不再收費。',' The crown and passing toll will be lost.'):'')+
+        '<br><b>'+text('降至','New level · ')+types[levels[e.level-1]].name[lang]+' · '+text('租金 ','Rent ')+euro(g.rent(i,e.level-1))+'</b>';
+      const outcome=left>=0?text('付清後剩下 ','After payment ')+euro(left):
+        sell&&g.plots(p).length===1?text('最後一塊地售出後仍差 '+euro(-left)+'，將破產退場。','Selling your last lot leaves '+euro(-left)+' unpaid. You’ll be out.'):
+        text('還差 '+euro(-left)+'，需要再選一筆。','Still short by '+euro(-left)+'. Choose another property or level next.');
+      show(sell?text('出售這塊地？','Sell this lot?'):text('降一級？','Remove one level?'),
+        balance+lotTitle(i)+para(consequence)+
+        note('<b>'+text('可收回 ','Proceeds ')+euro(credit)+'</b><br>'+outcome)+
+        actions(button('revise',text('重新選擇','Go back')),
+          button('confirm-'+i+'-'+kind,sell?text('確認出售','Sell lot'):text('確認降級','Downgrade'),false,true)),true);
+      // A second tap at the old button's position must not commit a sale.
+      const confirm=$('content').querySelector('[data-go^="confirm-"]');
+      setTimeout(()=>{confirm.disabled=false;},350);
+    }
+    // Keep keyboard focus off the irreversible action.
+    $('headline').tabIndex=-1;
+    $('headline').focus({preventScroll:true});
+  }
+  function debtPrompt(){
+    debtPanel();
+    return new Promise(resolve=>{chooseAsset=resolve;});
+  }
   let chooseOffer;
   function offer(){
     const g=game,{kind,price,i,card:event}=g.offer,t=board[i],p=g.active;
@@ -767,21 +825,29 @@
       if(g.turn)g.chooseRoad(g.cpuRoad());
       else await roadPrompt();
     }
-    // Resolve first so a toll that ends the journey also ends the animation.
-    // Draw the old board until arrival, before showing construction or jail.
-    map.game=Object.assign(Object.create(g),{
-      players:g.players.map(q=>({...q})),estate:g.estate.map(e=>({...e})),
-      blocks:new Map(g.blocks),road:new Map(g.road),walkers:new Map(g.walkers),pickup:g.pickup
-    });
-    const before=g.logs.length;
-    g.land();
-    say(p.name[0]+'移動 '+g.path.length+' 格',p.name[1]+' moves '+g.path.length);
-    const dest=g.path.at(-1);
-    await glide([from,...g.path].map(i=>board[i]));
-    map.game=g;
-    if(p.jail)await escort(dest);
-    map.follow(board[p.pos]);refresh();
-    await showEvents(before);
+    // Animate only the part of the route that has been paid for. A ticket and
+    // a toll on one space may need two decisions, but only one movement.
+    let walked=0;
+    do{
+      const choice=g.debt?await debtPrompt():null;
+      const before=g.logs.length,start=p.pos;
+      map.game=Object.assign(Object.create(g),{
+        players:g.players.map(q=>({...q})),estate:g.estate.map(e=>({...e})),
+        blocks:new Map(g.blocks),road:new Map(g.road),walkers:new Map(g.walkers),pickup:g.pickup
+      });
+      if(choice)g.settle(choice.i,choice.kind);
+      else g.land();
+      const end=g.debt?g.path.indexOf(p.pos)+1:g.path.length;
+      if(end>walked){
+        say(p.name[0]+'移動 '+(end-walked)+' 格',p.name[1]+' moves '+(end-walked));
+        await glide([start,...g.path.slice(walked,end)].map(i=>board[i]));
+        walked=end;
+      }
+      map.game=g;
+      if(p.jail)await escort(g.path.at(-1));
+      map.follow(board[p.pos]);refresh();
+      await showEvents(before);
+    }while(g.debt);
   }
   async function resolveTurn(target=0){
     const g=game,p=g.active;
@@ -801,6 +867,12 @@
         }
         g.decide(g.cpuChoice());
       }else await offer();
+      // Chance and Fate can incur a bill after the player has chosen a card.
+      while(g.debt){
+        refresh();
+        const {i:lot,kind:action}=await debtPrompt();
+        g.settle(lot,action);
+      }
       if(p.jail)await escort(i);
       map.follow(board[p.pos]);refresh();
       if(kind==='build'&&g.logs[0].category==='build'){
@@ -935,6 +1007,16 @@
     const [act,num,param,take]=b.dataset.go.split('-'),i=Number(num);
     if(act==='road'&&finishRoad&&game.chooseRoad(num)){
       const resume=finishRoad;finishRoad=null;close();resume();return;
+    }
+    if(chooseAsset){
+      if(act==='revise'){debtPanel();return;}
+      const option=game.debtOptions().find(o=>o.i===i&&o.kind===param);
+      if(!option)return;
+      if(act==='pledge')debtPanel(option);
+      if(act==='confirm'){
+        const resume=chooseAsset;chooseAsset=null;close();resume(option);
+      }
+      return;
     }
     if(chooseOffer){
       const choice=act==='card'?i:act==='accept'?true:act==='pass'?false:act==='shop'?num:null;
