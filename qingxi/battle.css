@@ -10,7 +10,7 @@
   --bt-bottom:max(8px,env(safe-area-inset-bottom));
   position:fixed;inset:0;overflow:hidden;isolation:isolate;z-index:40;
   display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:var(--bt-top) 0 var(--bt-bottom);
-  background:linear-gradient(#04192344 0%,transparent 60%,#04121a70 76%,#020e15f5 100%),url(art/woods.webp) 50% 55%/cover #092227;
+  background:linear-gradient(#04192344 0%,transparent 60%,#04121a70 76%,#020e15f5 100%),url(art/woods.webp) 68% 70%/max(142vw,209vh) auto #092227;
   font:600 16px/1.35 var(--serif,serif);color:#fff4d4;letter-spacing:.025em;text-align:center;
   text-shadow:0 2px 5px #031210;touch-action:manipulation;user-select:none;-webkit-user-select:none;
 }
@@ -50,41 +50,110 @@
 }
 #battle .bt-danger{background:#762b23f2;border-color:#ffbd88;color:#fff9d3}
 #battle .bt-scene{position:relative;grid-row:2;margin:0 var(--bt-right) 0 var(--bt-left);pointer-events:none}
+/* 把陣位壓在石板上，遮淡地景細節，不蓋住人物。 */
+#battle .bt-scene:before{
+  content:"";position:absolute;inset:-5% -3% -5%;pointer-events:none;
+  background:radial-gradient(ellipse at 22% 53%,#0c183456,transparent 60%),radial-gradient(ellipse at 78% 53%,#1414234f,transparent 58%)
+}
 #battle .bt-cell{
-  --glint:255 225 155;position:absolute;width:14.6%;height:12%;transform:translate(-50%,-50%);
-  background:radial-gradient(ellipse,rgb(var(--glint) / .16),#16203566 60%,transparent 76%);
+  --glint:255 225 155;position:absolute;width:12.2%;height:11%;transform:translate(-50%,-50%);
+  background:linear-gradient(#142443b0,#16213375);
   clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)
 }
 #battle .bt-cell[data-side=enemy]{--glint:255 141 112}
 #battle .bt-cell:before{
-  content:"";position:absolute;inset:0;background:rgb(var(--glint) / .6);
+  content:"";position:absolute;inset:0;background:rgb(var(--glint) / .78);
   clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%,0 50%,3% 50%,50% 96%,97% 50%,50% 4%,3% 50%)
 }
 #battle .bt-occupied{background:radial-gradient(ellipse,#0b122994,rgb(var(--glint) / .49) 52%,#0b122994)}
 #battle .bt-threat{--glint:255 141 100}
 #battle .bt-threat:after{content:"";position:absolute;bottom:1%;left:45%;width:10%;height:18%;background:#ffebac;box-shadow:0 0 10px #ff4100}
-#battle .bt-figure{position:absolute;width:15.7%;height:29%;transform:translate(-50%,-100%);display:flex;justify-content:center;align-items:flex-end;transition:left .36s ease,top .36s ease}
+#battle .bt-figure{position:absolute;width:13%;height:25.5%;transform:translate(-50%,-100%);display:flex;justify-content:center;align-items:flex-end;transition:left .36s ease,top .36s ease}
 #battle [data-role="shen"]{--bt-color:#94f4f0}
 #battle [data-role="ye"]{--bt-color:#ffab72}
 #battle [data-role="su"]{--bt-color:#92faca}
 #battle [data-role="zi"]{--bt-color:#e6b2ff}
-#battle [data-role="king"],#battle [data-role="wolf"]{width:19%;height:41%;--bt-color:#5fffe9}
-#battle [data-role="king"]{height:53%}
-#battle :is([data-role="king"],[data-role="wolf"]):is([data-slot="0"],[data-slot="3"],[data-slot="6"]){height:29%}
+#battle [data-role="king"],#battle [data-role="wolf"]{width:18%;height:41%;--bt-color:#5fffe9}
+#battle [data-role="king"]{height:45%}
+#battle :is([data-role="king"],[data-role="wolf"]):is([data-slot="0"],[data-slot="3"],[data-slot="6"]){height:26%}
 #battle .bt-stand{position:relative;width:100%;height:100%;transform-origin:50% 100%}
 #battle .bt-stand:before,#battle .bt-figure:before{
-  content:"";position:absolute;left:50%;bottom:0;transform:translate(-50%,53%);width:75%;height:16%;border-radius:50%;
+  content:"";position:absolute;left:50%;bottom:0;transform:translate(-50%,53%);width:80%;height:14%;border-radius:50%;
   background:radial-gradient(ellipse,#011415cf 0%,#061a1870 40%,transparent 72%);
 }
 #battle .bt-figure.bt-active:before{
-  width:71%;height:16%;border:2px solid #fff3c0;outline:1px solid var(--bt-color);outline-offset:4px;
+  width:81%;height:12%;border:2px solid #fff3c0;outline:1px solid var(--bt-color);outline-offset:2px;
   box-shadow:0 0 17px var(--bt-color),inset 0 0 22px var(--bt-color);animation:bt-ring 2s ease-in-out infinite alternate
 }
 #battle .bt-stand img{
   display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;object-position:center bottom;
   filter:drop-shadow(0 5px 5px #101f2280);transition:filter .17s;transform-origin:50% 100%;animation:bt-breathe 2.4s ease-in-out infinite alternate
 }
-#battle [data-role="ye"] img,#battle [data-role="zi"] img{animation-delay:-1.6s}
+/* 每格 384 × 320，中心下緣是腳點。與武學譜預演共用，無逐幀計時器。 */
+.duel-actor:not(img){height:min(25.5%,20vw)}
+.bt-poses{
+  position:absolute;display:block;bottom:0;left:50%;height:100%;aspect-ratio:6/5;transform:translateX(-50%);
+  background-repeat:no-repeat;background-size:400% 100%;background-position:0 0;
+  --air:33.33333%;--peak:var(--air);--ready:66.66667%;--brace:var(--ready);--cast:100%;
+  filter:drop-shadow(0 2px 2px #10162777)
+}
+[data-role=shen] .bt-poses{
+  background-image:url(art/stance-shen.webp);background-size:700% 100%;
+  --air:16.66667%;--peak:33.33333%;--ready:50%;--brace:66.66667%;--draw:83.33333%;
+  --cycle:2.6s;--offset:-.4s
+}
+[data-role=zi] .bt-poses{background-image:url(art/stance-zi.webp);--cycle:3.1s;--offset:-1.8s}
+[data-role=su] .bt-poses{background-image:url(art/stance-su.webp);--cycle:3.8s;--offset:-.8s}
+[data-role=ye] .bt-poses{
+  background-image:url(art/stance-ye.webp);background-size:500% 100%;
+  --air:25%;--peak:25%;--ready:50%;--brace:75%;--cycle:2.9s;--offset:-2.2s
+}
+[data-pose=idle] .bt-poses,[data-pose=rest] .bt-poses{
+  animation:bt-wind var(--cycle) steps(1,end) var(--offset) infinite
+}
+[data-pose=rest] .bt-poses{--cycle:4.6s}
+[data-pose=ready] .bt-poses{
+  background-position-x:var(--ready);
+  animation:bt-alert 1.8s ease-in-out infinite
+}
+[data-pose=aim] .bt-poses,[data-pose=guard] .bt-poses,[data-pose=windup] .bt-poses{
+  background-position-x:var(--brace)
+}
+[data-pose=windup] .bt-poses{animation:bt-draw .145s steps(1,end) both}
+[data-pose=invoke] .bt-poses,[data-pose=cast] .bt-poses{background-position-x:var(--draw,var(--cast))}
+[data-pose=strike] .bt-poses,.bt-strike:not([data-pose=recover]) .bt-poses{background-position-x:var(--cast)}
+[data-pose=recover] .bt-poses{background-position-x:var(--ready);animation:bt-sheathe .225s steps(1,end) both}
+[data-pose=item] .bt-poses{background-position-x:var(--air)}
+#battle .bt-active .bt-poses{filter:drop-shadow(0 1px 2px #080d21) drop-shadow(0 0 4px var(--bt-color))}
+#battle .bt-down .bt-poses{filter:grayscale(1) brightness(.55);opacity:.8}
+#battle .bt-figure:has(.bt-poses){height:min(25.5%,20vw)}
+#battle .bt-figure[data-pose=rest]:before{box-shadow:0 0 5px #bcffe2,inset 0 0 6px #71d5ab}
+#battle .bt-figure[data-pose=guard]:before{border:1px solid #b4e5ff;box-shadow:0 0 8px #549bf3}
+#battle .bt-figure[data-pose=ready] .bt-stand:after{
+  content:"";position:absolute;inset:81% 13% 0;
+  background:linear-gradient(90deg,transparent,var(--bt-color),transparent);border-radius:50%;
+  animation:bt-focus 1.8s ease-out infinite;pointer-events:none
+}
+@keyframes bt-wind{
+  0%,78%,100%{background-position-x:0%}
+  26%,62%{background-position-x:var(--air)}
+  43%{background-position-x:var(--peak)}
+}
+@keyframes bt-alert{
+  0%,100%{transform:translateX(-50%)}
+  50%{transform:translateX(-50%) rotate(.95deg)}
+}
+@keyframes bt-focus{0%{opacity:0;transform:translateY(100%) scale(.5)}40%{opacity:.48}100%{opacity:0;transform:translateY(-270%) scale(.25)}}
+@keyframes bt-draw{
+  0%{background-position-x:var(--brace)}
+  55%,100%{background-position-x:var(--draw,var(--brace))}
+}
+@keyframes bt-sheathe{
+  0%{background-position-x:var(--draw,var(--ready))}
+  33%{background-position-x:var(--brace)}
+  67%,100%{background-position-x:var(--ready)}
+}
+
 #battle .bt-active .bt-stand img{filter:drop-shadow(0 0 6px #ffda7cc9) drop-shadow(0 2px 10px var(--bt-color))}
 #battle .bt-figure.bt-down .bt-stand img{filter:grayscale(1) brightness(.53);opacity:.8}
 #battle .bt-strike{z-index:3}
@@ -106,6 +175,7 @@
 #battle .bt-hit .bt-stand:after{width:120%;left:-10%;height:6%;box-shadow:0 3px 15px #ffd07a;animation-duration:.32s}
 #battle .bt-mend .bt-stand:after{border:1px solid #b5ffe1;box-shadow:0 0 20px #5dffbb,inset 0 0 20px #72ff93;animation:bt-bloom .52s ease-out both}
 #battle .bt-flag,#battle .bt-effect{position:absolute;bottom:3%;border-radius:26px;color:#fcde94;font-size:15px;padding:1px 9px;background:#10193dea;white-space:nowrap}
+#battle .bt-flag{bottom:-6px;font-size:13px;font-family:system-ui,sans-serif;letter-spacing:0;padding:0 3px;white-space:nowrap;line-height:1.25}
 #battle .bt-flag:empty,#battle .bt-event:empty{display:none}
 #battle .bt-effect{
   z-index:3;bottom:50%;font-size:clamp(20px,4.5vmin,42px);font-weight:bold;color:#ffedac;background:none;
@@ -133,16 +203,17 @@
 #battle .bt-active .bt-portrait{border-color:#fff8d6;box-shadow:0 0 0 3px #dfa847,0 0 18px #ffd875}
 #battle .bt-portrait img{display:block;width:100%;height:100%;object-fit:cover}
 #battle .bt-person{font-size:16px;margin-top:3px;white-space:nowrap}
-#battle .bt-qi{display:flex;width:80%;gap:4px}
-#battle .bt-gem{background:#040e1966;outline:1px solid #83c0cec9;height:4px;width:50%;border-radius:2px}
-#battle .bt-gem.bt-full{background:#70d8ff;box-shadow:0 0 4px #63d4fa91}
+#battle .bt-mana .bt-fill{background:linear-gradient(#aaf2ff,#499ddd 55%,#386cd0)}
+#battle .bt-mana{height:6px}
+#battle .bt-health,#battle .bt-mp{white-space:nowrap;letter-spacing:0;font:600 clamp(11px,1.6vmin,14px)/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#battle .bt-mp{color:#aceaff}
 #battle .bt-control{
   width:min(48%,420px);display:grid;justify-items:center;
   background:radial-gradient(ellipse at 50% 38%,#0b1226dc,transparent 74%);
   text-shadow:0 1px 5px #04051f,0 0 5px #04051f
 }
 #battle .bt-status{font-size:clamp(16px,2vh,20px);color:#ffe4a7;letter-spacing:.05em}
-#battle .bt-help{font-size:16px;color:#fff8e5;font-weight:400}
+#battle .bt-help{min-height:1.35em;font-size:16px;color:#fff8e5;font-weight:400}
 #battle .bt-commands{
   --bt-cell:clamp(46px,7.1vh,67px);width:min(100%,369px);
   display:grid;grid-template-columns:1fr .94fr 1fr;grid-template-rows:repeat(3,var(--bt-cell));
@@ -209,12 +280,12 @@
 #battle .bt-summary button{display:block;width:100%;margin-top:9px;border-radius:13px 4px}
 #battle .bt-primary{color:#34230c;background:linear-gradient(#fff0bf,#dfb773);text-shadow:none}
 @media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5){
-  #battle .bt-banner{width:min(65%,308px)}
+  #battle .bt-banner{width:min(92%,330px)}
   #battle .bt-retreat{padding:0 5px}
-  #battle .bt-scene{margin-inline:3px}
-  #battle .bt-cell{height:8%;min-height:17px}
+  #battle .bt-scene{margin-inline:max(3px,env(safe-area-inset-left)) max(3px,env(safe-area-inset-right))}
+  #battle .bt-cell{height:8%;min-height:14px;max-height:6vw}
   #battle .bt-cell:before{clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%,0 50%,8% 50%,50% 91%,92% 50%,50% 9%,8% 50%)}
-  #battle .bt-flag{font-size:12px;bottom:-6%;padding:0 2px;max-width:100%;white-space:normal;line-height:1.1}
+  #battle .bt-flag{font-size:11px;bottom:-6px;padding:1px 2px;line-height:1.1}
   #battle .bt-effect{padding:1px 2px}
   #battle .bt-hud{flex-direction:column;gap:4px;align-items:center}
   #battle .bt-party{width:min(100%,480px);gap:3px}
@@ -226,10 +297,13 @@
   #battle .bt-cmd svg{width:22px}
   #battle .bt-track{height:7px}
   #battle .bt-warning{font-size:15px}
-  #battle .bt-title{font-size:16px;margin-top:5px}
+  #battle .bt-title{font-size:16px;margin-top:12px;white-space:nowrap}
+  #battle .bt-number{font-size:13px}
+  #battle .bt-seals{gap:5px}
   #battle .bt-banner .bt-track{margin:2px 0 5px}
   #battle .bt-person{margin-top:0}
-  #battle .bt-health{font-size:13px}
+  #battle .bt-health,#battle .bt-mp{font-size:clamp(10px,3.2vw,13px)}
+  #battle .bt-mana{height:5px}
   #battle .bt-effect{bottom:22%}
   #battle .bt-effect + .bt-effect{bottom:calc(22% + 2.05em)}
 }
@@ -246,14 +320,18 @@
   #battle .bt-banner .bt-track{margin:0 0 2px;height:8px}
   #battle .bt-warning{grid-column:span 2;padding:1px 12px;font-size:14px}
   #battle .bt-hud{gap:6px}
-  #battle .bt-party{width:44%;gap:0}
+  #battle .bt-scene{margin-right:calc(var(--bt-right) + min(33vw,275px))}
+  #battle .bt-cell{height:10%}
+  #battle .bt-control{position:absolute;bottom:0;right:0;max-width:min(33vw,275px)}
+  #battle .bt-title{white-space:nowrap}
+  #battle .bt-seals{gap:5px}
+  #battle .bt-party{width:62%;gap:4px}
   #battle .bt-tile{padding:3px 3px 4px;gap:1px}
   #battle .bt-portrait{width:clamp(26px,8.3vh,42px)}
   #battle .bt-person{font-size:14px;margin:2px 0 0}
   #battle .bt-track{height:6px}
-  #battle .bt-health{font-size:clamp(10px,1.9vw,12px);letter-spacing:0;white-space:nowrap}
-  #battle .bt-qi{gap:2px}
-  #battle .bt-gem{height:3px}
+  #battle .bt-health,#battle .bt-mp{font-size:clamp(10px,1.9vw,12px);letter-spacing:0;white-space:nowrap}
+  #battle .bt-mana{height:4px}
   #battle .bt-summary{padding:17px}
   #battle .bt-control{width:51%;display:flex;align-items:center;flex-direction:column;gap:1px}
   #battle .bt-commands{--bt-cell:44px;gap:3px;margin-top:3px;width:min(100%,272px)}
@@ -264,7 +342,7 @@
   #battle .bt-flag{font-size:12px;padding:0 3px}
 }
 @media(max-height:460px) and (orientation:landscape){
-  #battle .bt-banner{width:min(57%,410px);grid-template-columns:1fr 1.45fr}
+  #battle .bt-banner{width:min(69%,470px);grid-template-columns:auto 1fr}
   #battle .bt-phase{font-size:14px;padding:3px 4px;letter-spacing:.04em}
   #battle .bt-phase:before,#battle .bt-phase:after{margin:0 4px}
   #battle .bt-title,#battle .bt-number{font-size:13px}
@@ -273,17 +351,29 @@
   #battle .bt-pick{padding:4px 8px;margin-top:4px}
   #battle .bt-warning{font-size:13px}
 }
+@media(max-height:540px) and (max-width:700px) and (orientation:landscape){
+  #battle .bt-scene{margin-right:calc(var(--bt-right) + 192px)}
+  #battle .bt-control{max-width:192px}
+  #battle .bt-commands{gap:3px}
+  #battle .bt-cmd svg{display:none}
+  #battle .bt-event,#battle .bt-status{font-size:12px;letter-spacing:0;padding:0}
+  #battle .bt-number{font-size:11px}
+  #battle .bt-title{font-size:12px}
+  #battle .bt-banner{gap:0 6px;grid-template-columns:auto 1fr}
+  #battle .bt-sigil{width:7px;height:7px}
+  #battle .bt-seals{gap:3px}
+}
 @keyframes bt-breathe{0%{transform:scaleY(.987)}100%{transform:scaleY(1.01)}}
 @keyframes bt-ring{to{opacity:.74}}
 @keyframes bt-numbers{0%{opacity:0;transform:translateY(8px) scale(.78)}17%,68%{opacity:1}30%{transform:translateY(-10px) scale(1.11)}100%{opacity:0;transform:translateY(-32px)}}
-@keyframes bt-lunge{0%,100%{transform:translateX(0)}21%{transform:translateX(-5%)}48%{transform:translateX(49%)}}
+@keyframes bt-lunge{0%,100%{transform:translateX(0)}21%{transform:translateX(-5%)}48%{transform:translateX(30%)}}
 @keyframes bt-pounce{0%,100%{transform:translateX(0)}19%{transform:translateX(4%)}55%{transform:translateX(-38%)}}
 @keyframes bt-hit{0%,100%{transform:none}20%{transform:translateX(4%);filter:brightness(1.6) sepia(1)}50%{transform:translateX(-3%)}80%{transform:translateX(2%)}}
 @keyframes bt-mend{40%{filter:brightness(1.4) drop-shadow(0 0 8px #70ff9f)}}
 @keyframes bt-sweep{0%{transform:rotate(-65deg) scale(.5);opacity:0}55%{opacity:1}100%{transform:rotate(-16deg) scale(1.24);opacity:0}}
 @keyframes bt-bloom{0%{transform:translateY(40%) scale(.7);opacity:0}30%{opacity:1}100%{transform:translateY(-44%) scale(1.3);opacity:0}}
 @media(prefers-reduced-motion:reduce){
-  #battle *,#battle *:before,#battle *:after{animation:none!important;transition:none!important}
+  .duel-actor .bt-poses,#battle *,#battle *:before,#battle *:after{animation:none!important;transition:none!important}
 }
 
 /* 卷末戰報。戰利品與經驗列同頁呈現，橫向手機把隊員並排。 */

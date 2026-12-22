@@ -96,5 +96,13 @@
     };
     redraw();
   }
-  window.Formation=Object.freeze({open});
+  // 共用腳點。每一排由上往下編號，兩方的前排都朝向中線。
+  function place(node,slot,rival=false){
+    const column=Math.floor(slot/3), lane=slot%3;
+    const x=40-column*13.25;
+    node.dataset.slot=slot;
+    node.style.left=(rival?100-x:x)+'%';
+    node.style.top=(31+lane*28)+'%';
+  }
+  window.Formation=Object.freeze({open,place});
 })();

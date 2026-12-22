@@ -352,13 +352,13 @@ h2{font:700 23px var(--serif);letter-spacing:.15em;margin:0;color:var(--gold)}
 .hiddenArt{color:#e3cfac;border-left:2px solid #c59a59;padding-left:12px}
 #content .row b{white-space:nowrap}
 
-.divine-preview{position:fixed;inset:0;z-index:3000;background:linear-gradient(#0813297a,#0b172455),url(art/woods.webp) center/cover;display:grid;place-items:center}
+.divine-preview{position:fixed;inset:0;z-index:3000;background:linear-gradient(#0813297a,#0b172455),url(art/woods.webp) 68% 70%/max(142vw,209vh) auto;display:grid;place-items:center}
 .divine-name{position:absolute;top:max(3%,env(safe-area-inset-top));color:#ffe3a5;background:#111831df;padding:8px 26px;border:1px solid #deb76c;border-radius:28px;font:700 clamp(20px,3vw,32px) var(--serif);z-index:9}
 .divine-board{width:min(1200px,100%);height:76%;position:relative}
 .duel-slot,.duel-actor{position:absolute;pointer-events:none}
-.duel-slot{width:12%;aspect-ratio:1;border:2px solid #ffdc87bf;transform:translate(-50%,-50%) scaleY(.44) rotate(45deg);background:#151d3352}
-.duel-slot.rival{border-color:#ff856cba}
-.duel-actor{width:15%;height:28%;object-fit:contain;object-position:center bottom;transform:translate(-50%,-100%);filter:drop-shadow(0 4px 4px #1b142f80)}
+.duel-slot{width:12.2%;height:9%;transform:translate(-50%,-50%);background:#ffdc87bf;clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%,0 50%,6% 50%,50% 91%,94% 50%,50% 9%,6% 50%)}
+.duel-slot.rival{background:#ff856cba}
+.duel-actor{width:13%;height:25.5%;object-fit:contain;object-position:center bottom;transform:translate(-50%,-100%);filter:drop-shadow(0 4px 4px #1b142f80)}
 .divine-stage,.divine-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .divine-stage{z-index:8;opacity:0;background:radial-gradient(ellipse at 33% 48%,#05162ade,transparent 78%),linear-gradient(transparent,#09182d78,transparent)}
 .divine-stage{position:fixed;inset:0;z-index:25;overflow:hidden;background:radial-gradient(ellipse at 24% 45%,#101b31eb,#09112288 54%,#04081733),linear-gradient(#060c23d4,transparent 32% 70%,#060d20cf)}
@@ -378,3 +378,11 @@ h2{font:700 23px var(--serif);letter-spacing:.15em;margin:0;color:var(--gold)}
 .divine-legend.north,.divine-legend.north.high{bottom:auto;right:auto;left:6vw;top:max(4vh,env(safe-area-inset-top))}
 #battle .invoking .bt-figure:is([data-role="king"],[data-role="wolf"]){filter:brightness(1.35) drop-shadow(0 0 10px #95dbf678)}
 .divine-god{-webkit-mask-image:linear-gradient(transparent,black 5% 78%,transparent),linear-gradient(90deg,transparent,#000 7% 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,black 5% 78%,transparent),linear-gradient(90deg,transparent,#000 7% 95%,transparent);mask-composite:intersect}
+
+#content .levelSlider{display:block;width:100%;min-height:44px;margin:0;accent-color:#fed988;cursor:pointer}
+#content .levelSlider+.tabs{margin:0 0 14px}
+#content .trialStats>div{display:grid;grid-template-columns:34px 1fr 1.25fr 1fr;gap:5px;align-items:center;padding:5px 0;border-top:1px solid #efc88538;font-variant-numeric:tabular-nums}
+#content .trialStats img{width:34px;height:34px;border-radius:50%;border:1px solid #ebc577}
+.trialStats span:nth-child(3){color:#a8efca;text-align:right}
+.trialStats span:last-child{color:#b0deff;text-align:right}
+@media(max-width:370px){.trialStats{font-size:14px}}

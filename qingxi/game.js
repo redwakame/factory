@@ -136,19 +136,66 @@
     QingxiSaves.open({main,snapshot:()=>s,validate,back:atTitle?close:menu,restart:atTitle&&s?reset:null,
       restore:v=>{s=v;current=null;queue=[];save();enter();}});
   }
+  function spar(options,back){
+    close();
+    const leave=()=>{title();back();};
+    const state=fresh();
+    state.formation=Rules.formation(s||{});
+    Sound.bg('battle');
+    Battle.start(state,'king',leave,leave,null,options);
+  }
+  function growthLink(){
+    if(location.protocol!=='file:')add('a',main,'查看 1～99 級成長曲線 →').href='./growth.html';
+  }
+  function finale(initial=40){
+    modal('終戰推演 · 白夜幻象');
+    add('p',main,'借白夜的幻象演練終戰。對手固定 50 級，這場不會改動劇情或存檔。');
+    const level=add('input',main,'','levelSlider');
+    level.type='range';
+    level.min=40;
+    level.max=99;
+    level.value=initial;
+    level.setAttribute('aria-label','全隊推演等級');
+    const choices=add('div',main,'','tabs');
+    const presets=[40,55,70,99].map(n=>button(choices,n+' 級',()=>{
+      level.value=n;
+      refresh();
+    }));
+    const title=add('b',main);
+    const hint=add('p',main);
+    const team=add('div',main,'','trialStats');
+    const enter=button(main,'開始推演',()=>spar({level:level.valueAsNumber},()=>finale(level.valueAsNumber)),'gilt');
+    function refresh(){
+      const n=level.valueAsNumber;
+      title.textContent='全隊 '+n+' 級　·　'+(n>50?'我方先攻':n<50?'白夜先攻':'依速度出手');
+      hint.textContent=n<48?'未習得四神奧義。用破甲符打開破綻，留些靈力給晚晴救人。':'試陣開放對應等級的招式。劇情中仍須完成各自的傳承。';
+      enter.textContent='以 '+n+' 級入陣';
+      presets.forEach(b=>b.setAttribute('aria-pressed',parseInt(b.textContent,10)===n));
+      team.replaceChildren();
+      for(const [id,name] of Object.entries(names)){
+        const row=add('div',team);
+        const face=add('img',row);
+        face.alt='';
+        face.src=pic(id);
+        const {max,maxQi}=Growth.stats(id,n);
+        add('span',row,name);
+        add('span',row,max+' HP');
+        add('span',row,maxQi+' MP');
+      }
+    }
+    level.oninput=refresh;
+    refresh();
+    button(main,'回四神試陣',trial);
+    growthLink();
+  }
   function trial(){
     modal('四神試陣');
     add('p',main,'我方 48 級，白夜幻象 49 級。白夜先攻，速度從 118 升到 129.8。');
     add('p',main,'輪到蘇晚晴時，打開「法術」施展「女媧補天」。下回合沈長風的速度會從 112 升到 134.4，搶在白夜之前出劍。');
     add('p',main,'每人都能用一次終極奧義。試陣不消耗行囊，也不寫入存檔。');
-    button(main,'入陣切磋',()=>{
-      close();
-      const leave=()=>{title();trial();};
-      const state=fresh();
-      state.formation=Rules.formation(s||{});
-      Sound.bg('battle');
-      Battle.start(state,'king',leave,leave,null,true);
-    },'gilt');
+    button(main,'入陣切磋',()=>spar(true,trial),'gilt');
+    button(main,'終戰推演 · 自選 40～99 級',()=>finale());
+    growthLink();
     button(main,'觀賞四神演出',()=>gallery('shen','normal'));
   }
   function menu(){
@@ -192,8 +239,8 @@
     img.src=pic(hero.id,hero.id==='ye'?'cast':'normal');img.alt=hero.name;
     const info=add('div',sheet);
     add('b',info,hero.name+' · '+hero.role);
-    add('div',info,'等級 '+hero.level+'　經驗 '+hero.xp+' / 100');
-    for(const [label,n,max] of [['氣血',hero.hp,hero.max],['靈力',hero.qi,hero.maxQi]]){
+    add('div',info,'等級 '+hero.level+(hero.needed?'　經驗 '+hero.xp+' / '+hero.needed:'　已滿級'));
+    for(const [label,n,max] of [['氣血',hero.hp,hero.max],['靈力 MP',hero.qi,hero.maxQi]]){
       add('div',info,label+'　'+n+' / '+max);
       const bar=add('div',info,'','life');
       add('i',bar).style.width=n/max*100+'%';
@@ -446,5 +493,6 @@
   title();
   const show=new URLSearchParams(location.search).get('show');
   if(show==='trial')trial();
+  else if(show==='finale')finale(Number(new URLSearchParams(location.search).get('level'))||40);
   else if(Object.hasOwn(Rules.gods,show))gallery(show,'normal');
 })();
